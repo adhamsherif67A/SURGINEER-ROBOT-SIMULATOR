@@ -114,6 +114,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 
 ## Step 4 result (2026-12-30)
 - `STEPS.md` is the sourced step list for the three phases, with the mistakes, the critical injuries and the numbers. The models and the open gaps are in `SOURCES.md`.
+- After step 6 the owner wants a promo motion graphics video, made with the Remotion, Video Shotcraft and HyperFrames plugins. HyperFrames is an online service: check its cost, and ask before uploading anything to it.
 - To do in step 6: ask the owner before downloading the two atlases (62 MB and 18 MB), look at their quality, and give the camera its 30 degree angle.
 - PMC and SAGES pages block automatic reading. NCBI's `efetch` service works for papers with an open licence, one at a time.
 - No code changed in this step.
