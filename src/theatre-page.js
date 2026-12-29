@@ -1,0 +1,225 @@
+import * as THREE from 'three';
+import { ArmPanel, gamepad, held } from './arm-panel.js';
+import { FieldView } from './field-view.js';
+import { loadRobot } from './load-robot.js';
+import { PatientCart } from './patient-cart.js';
+import { Room } from './room.js';
+import { LIVE, drawScreen } from './room-screens.js';
+import specs from './robot-joints.json';
+import { BODY, EYE_HEIGHT, START, TABLE, USE_POINTS, USE_REACH, dockCart } from './theatre-layout.js';
+import { walk } from './walk.js';
+
+const $ = (id) => document.getElementById(id);
+const WALK = 1.5; // metres per second
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+} catch (error) {
+  $('status').textContent = 'This page needs WebGL, the 3D graphics feature of your browser, and it is not available. Try another browser, or turn on hardware acceleration in the browser settings.';
+  throw error;
+}
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.3;
+$('view').append(renderer.domElement);
+const canvas = renderer.domElement;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0a0f12');
+const camera = new THREE.PerspectiveCamera(68, 1, 0.05, 30);
+camera.rotation.order = 'YXZ';
+const me = { ...START, yaw: Math.atan2(START.x - TABLE.x, START.z - TABLE.z), pitch: -0.12 };
+
+let room;
+let cart;
+let field;
+let panel;
+let mode = 'intro'; // intro, walk, moving (between the two), robot
+let dimGoal = 0;
+let dimNow = 0;
+
+// ---------------------------------------------------------------- looking around
+
+canvas.addEventListener('pointerdown', () => { if (mode === 'walk') canvas.requestPointerLock?.()?.catch?.(() => {}); });
+addEventListener('pointermove', (e) => {
+  // Without pointer lock, dragging looks around.
+  if (mode !== 'walk' || (document.pointerLockElement !== canvas && !(e.buttons & 1))) return;
+  look(e.movementX * 0.0024, e.movementY * 0.0024);
+});
+function look(right, down) {
+  me.yaw -= right;
+  me.pitch = THREE.MathUtils.clamp(me.pitch - down, -1.35, 1.35);
+}
+
+// ---------------------------------------------------------------- the robot
+
+const nearRobot = () => USE_POINTS.some(([x, z]) => Math.hypot(me.x - x, me.z - z) < USE_REACH);
+const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
+
+async function useRobot() {
+  mode = 'moving';
+  document.exitPointerLock?.();
+  $('prompt').hidden = true;
+  dimGoal = 1;
+  await wait(1300); // see the room dim first
+  $('fade').style.opacity = 1;
+  await wait(380);
+  mode = 'robot';
+  $('robot').hidden = false;
+  resize();
+  $('fade').style.opacity = 0;
+}
+
+async function leaveRobot() {
+  mode = 'moving';
+  $('fade').style.opacity = 1;
+  await wait(380);
+  $('robot').hidden = true;
+  room.refreshShadows(); // the arms have moved
+  resize();
+  $('fade').style.opacity = 0;
+  mode = 'walk';
+  dimGoal = 0;
+}
+
+function pickArm(name) {
+  panel.setArm(cart.arms[name]);
+  $('left').setAttribute('aria-pressed', name === 'PSM2');
+  $('right').setAttribute('aria-pressed', name === 'PSM1');
+}
+
+addEventListener('keydown', (e) => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (mode === 'walk' && e.key.toLowerCase() === 'e' && nearRobot()) useRobot();
+  if (mode !== 'robot') return;
+  if (e.key === 'Escape') leaveRobot();
+  if (e.key === '1') pickArm('PSM2');
+  if (e.key === '2') pickArm('PSM1');
+});
+
+const wasDown = {};
+function pressed(pad, i) { // true only in the frame a gamepad button goes down
+  const now = Boolean(pad?.buttons[i]?.pressed);
+  const fresh = now && !wasDown[i];
+  wasDown[i] = now;
+  return fresh;
+}
+
+// ---------------------------------------------------------------- each frame
+
+const stick = (v = 0) => (Math.abs(v) < 0.14 ? 0 : v);
+function move(dt, pad) {
+  look(stick(pad?.axes[2]) * 2.2 * dt, stick(pad?.axes[3]) * 1.6 * dt);
+  const on = (...keys) => (keys.some((k) => held.has(k)) ? 1 : 0);
+  let right = on('d', 'arrowright') - on('a', 'arrowleft') + stick(pad?.axes[0]);
+  let ahead = on('w', 'arrowup') - on('s', 'arrowdown') - stick(pad?.axes[1]);
+  const size = Math.hypot(right, ahead);
+  if (size === 0) return;
+  const pace = (WALK * dt * (held.has('shift') ? 1.7 : 1)) / Math.max(1, size);
+  right *= pace;
+  ahead *= pace;
+  const [sin, cos] = [Math.sin(me.yaw), Math.cos(me.yaw)];
+  [me.x, me.z] = walk(me.x, me.z, right * cos - ahead * sin, -right * sin - ahead * cos, BODY, room.solids);
+}
+
+let last;
+let slowFrames = 0;
+let ratio = Math.min(devicePixelRatio, 1.5);
+let count = 0;
+export const stats = { fps: 0, frames: 0, time: 0 };
+function frame(now) {
+  let elapsed = last === undefined ? 0 : now - last;
+  last = now;
+  if (elapsed > 500) elapsed = 0; // the page was hidden or paused
+  const dt = Math.min(elapsed, 100) / 1000;
+  const pad = gamepad();
+  const [cross, circle, padLeft, padRight] = [0, 1, 14, 15].map((i) => pressed(pad, i));
+  if (mode === 'walk') {
+    move(dt, pad);
+    const near = nearRobot();
+    $('prompt').hidden = !near;
+    if (near && cross) useRobot();
+  } else if (mode === 'robot') {
+    panel.update(dt);
+    if (padLeft) pickArm('PSM2');
+    if (padRight) pickArm('PSM1');
+    if (circle) leaveRobot();
+  }
+  if (dimNow !== dimGoal) {
+    dimNow = THREE.MathUtils.clamp(dimNow + Math.sign(dimGoal - dimNow) * dt / 1.3, 0, 1);
+    room.setDim(dimNow * dimNow * (3 - 2 * dimNow));
+  }
+  camera.position.set(me.x, EYE_HEIGHT, me.z);
+  camera.rotation.set(me.pitch, me.yaw, 0);
+
+  count += 1;
+  if (count % 5 === 0) { // screens refresh a few at a time
+    const live = room.screens.filter((s) => LIVE.includes(s.name));
+    drawScreen(live[(count / 5) % live.length], now / 1000);
+  }
+  if (mode === 'robot') {
+    field.render(renderer, scene);
+  } else {
+    if (count % 8 === 0) field.renderToScreens(renderer, scene);
+    renderer.render(scene, camera);
+  }
+
+  // shortcut: a slow computer gets a lower resolution, never a higher one again. Add a quality setting in step 10.
+  if (elapsed) {
+    stats.frames += 1;
+    stats.time += elapsed;
+    slowFrames = elapsed > 28 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+    if (slowFrames > 40 && ratio > 0.7) { ratio *= 0.8; slowFrames = 0; resize(); }
+  }
+  if (stats.time > 1000) Object.assign(stats, { fps: Math.round((1000 * stats.frames) / stats.time), frames: 0, time: 0 });
+}
+
+function resize() {
+  const side = mode === 'robot' ? 330 : 0;
+  renderer.setPixelRatio(ratio);
+  $('view').style.left = `${side}px`;
+  const [width, height] = [Math.max(1, innerWidth - side), innerHeight];
+  renderer.setSize(width, height);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  field?.resize(width / height);
+}
+
+// ---------------------------------------------------------------- start
+
+try {
+  const [loadedRoom, parts] = await Promise.all([Room.load((share) => { $('progress').value = share * 0.95; }), loadRobot(specs)]);
+  room = loadedRoom;
+  cart = new PatientCart(specs);
+  cart.attachMeshes(parts);
+  dockCart(cart);
+  for (const name of ['PSM1', 'PSM2']) if (cart.arms[name].has('jaw')) cart.arms[name].set('jaw', 0.5);
+} catch (error) {
+  $('status').textContent = 'The room could not be loaded. Check your connection and reload the page.';
+  throw error;
+}
+cart.root.traverse((o) => { if (o.isMesh) o.material.envMapIntensity = 0.65; }); // the room's surfaces shade each other, the robot has no such shading
+scene.add(room.root, cart.root);
+field = new FieldView(cart, room.screens.filter((s) => s.name === 'camera'));
+scene.add(field.root);
+room.captureReflections(renderer, scene);
+room.refreshShadows();
+panel = new ArmPanel(Object.fromEntries(['joints', 'hint', 'depth', 'error', 'joint', 'tip'].map((id) => [id, $(id)])), field.camera);
+pickArm('PSM1');
+$('left').onclick = () => pickArm('PSM2');
+$('right').onclick = () => pickArm('PSM1');
+$('leave').onclick = leaveRobot;
+$('enter').onclick = () => {
+  $('intro').hidden = true;
+  mode = 'walk';
+  canvas.requestPointerLock?.()?.catch?.(() => {});
+};
+addEventListener('resize', resize);
+resize();
+$('progress').hidden = true;
+$('status').textContent = 'Ready.';
+$('enter').hidden = false;
+$('enter').focus();
+renderer.setAnimationLoop(frame);
+if (import.meta.env.DEV) window.theatre = { me, stats, renderer, camera, room, cart, field, setDim: (v) => { dimGoal = v; }, mode: () => mode };

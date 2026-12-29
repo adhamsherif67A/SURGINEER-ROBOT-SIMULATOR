@@ -1,0 +1,137 @@
+import {
+  Color, DoubleSide, MathUtils, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator, SpotLight, Vector3,
+} from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { drawScreen } from './room-screens.js';
+
+const BAKE_SCALE = [6, 2]; // brightest stored value per mode, as in tools/bake-room.js
+const LAMP_CANDELA = [10, 14]; // must match tools/bake-room.js, which stored their bounced light
+const LAMPS = [[-0.78, 2.16, 0.18], [0.52, 2.24, 0.12]];
+const LAMP_TARGET = [-0.16, 0.93, 0.76];
+
+const dim = { value: 0 }; // 0 is bright, 1 is dimmed. Shared by every baked material.
+
+/** Adds the pre-calculated light to a material, blended between the two lighting modes. */
+function withBakedLight(material, name) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.dim = dim;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 bake0;\nattribute vec4 bake1;\nvarying vec3 vBake0;\nvarying vec3 vBake1;\nvarying vec3 vSpot;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vBake0 = bake0.rgb * bake0.rgb * ${BAKE_SCALE[0].toFixed(1)};
+        vBake1 = bake1.rgb * bake1.rgb * ${BAKE_SCALE[1].toFixed(1)};
+        vSpot = position;`);
+    const flecks = name === 'floor' ? `
+        vec2 cell = vSpot.xz * 210.0;
+        float fade = clamp(1.6 - 1.2 * max(fwidth(cell.x), fwidth(cell.y)), 0.0, 1.0);
+        float fleck = fract(sin(dot(floor(cell), vec2(12.9898, 78.233))) * 43758.5453);
+        diffuseColor.rgb *= 1.0 + fade * (fleck > 0.93 ? 0.55 : fleck < 0.07 ? -0.4 : 0.0);` : '';
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float dim;\nvarying vec3 vBake0;\nvarying vec3 vBake1;\nvarying vec3 vSpot;')
+      .replace('#include <color_fragment>', `#include <color_fragment>${flecks}`)
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        vec3 baked = mix(vBake0, vBake1, dim);
+        irradiance = baked * PI; // replaces the engine's flat surrounding light
+        radiance *= clamp(dot(baked, vec3(0.3, 0.6, 0.1)) / mix(0.2, 0.03, dim), 0.12, 1.0); // no reflections in dark corners`);
+  };
+  material.customProgramCacheKey = () => (name === 'floor' ? 'baked-floor' : 'baked');
+}
+
+export class Room {
+  /** onProgress gets a share from 0 to 1 while the file loads. */
+  static async load(onProgress) {
+    const file = await new GLTFLoader().loadAsync('./room.glb', (e) => e.total && onProgress(e.loaded / e.total));
+    return new Room(file.scene);
+  }
+
+  constructor(scene) {
+    this.root = scene;
+    this.solids = scene.userData.solids;
+    this.screens = [];
+    this.glowing = [];
+    const made = new Map();
+    scene.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      const { attributes } = mesh.geometry;
+      for (const [from, to] of [['_n', 'normal'], ['_bake0', 'bake0'], ['_bake1', 'bake1']]) {
+        if (attributes[from]) mesh.geometry.setAttribute(to, attributes[from]).deleteAttribute(from);
+      }
+      const source = mesh.material;
+      if (attributes.uv) {
+        mesh.geometry.computeBoundingBox();
+        mesh.material = new MeshBasicMaterial();
+        this.screens.push({ mesh, name: mesh.name.replace(/^screen/, '').replace(/\d+$/, '') });
+        return;
+      }
+      if (!made.has(source.name)) {
+        const { color, roughness, metalness } = source;
+        const material = new MeshStandardMaterial({ color, roughness, metalness });
+        if (source.name === 'glass') Object.assign(material, { transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide });
+        else withBakedLight(material, source.name);
+        if (source.name.startsWith('drape')) material.side = DoubleSide; // cloth is seen from both sides
+        const { glow } = source.userData;
+        if (glow) {
+          material.emissive = new Color(color);
+          this.glowing.push({ material, glow });
+        }
+        made.set(source.name, material);
+      }
+      mesh.material = made.get(source.name);
+      mesh.receiveShadow = source.name !== 'glass';
+      mesh.castShadow = !['glass', 'floor', 'ceiling', 'wall', 'wallLow', 'led', 'lampFace', 'white', 'cream'].includes(source.name);
+    });
+    this.lamps = LAMPS.map((at) => {
+      const lamp = new SpotLight('#fffaf0', 0, 6, Math.acos(0.95), 0.5);
+      lamp.position.set(...at);
+      lamp.target.position.set(...LAMP_TARGET);
+      lamp.castShadow = true;
+      lamp.shadow.mapSize.set(1024, 1024);
+      lamp.shadow.camera.near = 0.3;
+      lamp.shadow.normalBias = 0.01;
+      lamp.shadow.radius = 4;
+      lamp.shadow.autoUpdate = false; // nothing in the light moves while walking
+      scene.add(lamp, lamp.target);
+      return lamp;
+    });
+    for (const s of this.screens) drawScreen(s, 0);
+    this.setDim(0);
+  }
+
+  /** Photographs the room from its middle, so shiny surfaces and the robot reflect it. */
+  captureReflections(renderer, scene) {
+    const maker = new PMREMGenerator(renderer);
+    const middle = { position: new Vector3(0.3, 1.5, -0.9) };
+    this.reflections = [];
+    for (let pass = 0; pass < 2; pass++) { // the second pass lets metal reflect metal
+      for (const mode of [0, 1]) {
+        this.setDim(mode);
+        scene.environment = this.reflections[mode] ?? null;
+        scene.environmentIntensity = 1;
+        this.refreshShadows();
+        const shot = maker.fromScene(scene, 0, 0.05, 20, middle).texture;
+        this.next = [...(this.next ?? []), shot];
+      }
+      this.reflections = this.next;
+      this.next = undefined;
+    }
+    maker.dispose();
+    this.scene = scene;
+    this.setDim(0);
+  }
+
+  refreshShadows() {
+    for (const lamp of this.lamps) lamp.shadow.needsUpdate = true;
+  }
+
+  /** 0 is fully bright, for walking and preparing. 1 is dimmed, for using the robot. */
+  setDim(amount) {
+    dim.value = amount;
+    this.lamps.forEach((lamp) => { lamp.intensity = MathUtils.lerp(...LAMP_CANDELA, amount); });
+    for (const { material, glow } of this.glowing) material.emissiveIntensity = MathUtils.lerp(...glow, amount);
+    for (const { mesh } of this.screens) mesh.material.color.setScalar(MathUtils.lerp(0.8, 1.15, amount));
+    if (!this.scene) return;
+    // The two reflections swap halfway, at a point where they are about equally bright.
+    this.scene.environment = this.reflections[amount < 0.5 ? 0 : 1];
+    this.scene.environmentIntensity = amount < 0.5 ? MathUtils.lerp(1, 0.2, amount * 2) : 1;
+  }
+}

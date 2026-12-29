@@ -13,7 +13,7 @@ Checked 2026-12-29. No surgeon has reviewed this project. Checking sources is no
 
 Files in this repository made from `dvrk_model`, commit `85543781b1420c6e2618087c6cec9ac50ae75e49`:
 - `src/robot-joints.json`: joint origins, axes and limits, expanded from its robot description without changes.
-- `public/robot.glb`: its meshes, converted. The instrument housing went from 280,064 to 12,200 triangles, and both wrist-pitch parts to 12,000. Other parts keep their triangles.
+- `public/robot.glb`: its meshes, converted, for the cart, all four arms, two instruments and the endoscope. The endoscope's colours are our choice. The instrument housing went from 280,064 to 12,200 triangles, and both wrist-pitch parts to 12,000. Other parts keep their triangles.
 - Its licence text ships as `public/robot-LICENSE.txt`.
 
 Values used from the Si files:
@@ -50,7 +50,17 @@ Critical view of safety, paraphrased from PMC8195809:
 - Plan: 26'-10" x 28'-8" (8.18 x 8.74 m). Area: 750 NSF (69.69 m²).
 - Finished ceiling: 10'-0" (3.05 m).
 - The guide calls it a typical template, not a specific built room. The site must say so, and must never call it a scan.
+- `tools/room-build.js` places the walls, doors and equipment from plans 4-128 and 4-129 and the elevations, read off the drawing to within a few centimetres. Equipment shapes are our own generic designs.
 - Reuse terms for the drawings were not checked. Use the dimensions; do not copy the plates.
+
+Robot position and arm order:
+
+| Used for | Source | Licence |
+|---|---|---|
+| Cart over the patient's right shoulder. Camera at the umbilicus, instruments to both sides. Written for the Xi | [PMC10950418](https://pmc.ncbi.nlm.nih.gov/articles/PMC10950418) | CC BY 4.0 |
+| Robot at the patient's right shoulder | [PMC6791390](https://pmc.ncbi.nlm.nih.gov/articles/PMC6791390) | Not checked, facts cited only |
+
+The VA plan shows the robot at the patient's feet. We follow the papers instead, because they describe this operation.
 
 ## Software and hosting
 
@@ -58,6 +68,7 @@ Critical view of safety, paraphrased from PMC8195809:
 |---|---|
 | [Three.js](https://www.npmjs.com/package/three) 0.188.0 | MIT |
 | [Vite](https://www.npmjs.com/package/vite), build tool only | MIT |
+| [three-mesh-bvh](https://www.npmjs.com/package/three-mesh-bvh), used only to pre-calculate the light | MIT |
 | Tissue method: [XPBD, Macklin et al. 2016](https://doi.org/10.1145/2994258.2994272) | Published method; the code is our own |
 | [Firebase Spark plan](https://firebase.google.com/pricing) | No billing account. 50K sign-in users a month; Firestore 1 GiB, 50K reads and 20K writes a day |
 | [Supabase Free](https://supabase.com/pricing) | 50K users a month, 500 MB. Pauses after 1 week without activity |

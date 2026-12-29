@@ -1487,6 +1487,603 @@
    "visuals": []
   }
  ],
+ "ecm": [
+  {
+   "name": "ECM_rcm_fixed",
+   "type": "fixed",
+   "parent": "world",
+   "child": "ECM_RCM_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "sphere": {
+      "radius": 0.015
+     },
+     "color": [
+      0.8,
+      0.1,
+      0.1,
+      0.6
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ECM_base_fixed",
+   "type": "fixed",
+   "parent": "ECM_RCM_link",
+   "child": "ECM_base_link",
+   "xyz": [
+    0.0,
+    -0.63002,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      -0.158,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      1.5707963267948966
+     ],
+     "mesh": "arms/Si/USM/USM_base.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "yaw",
+   "type": "revolute",
+   "parent": "ECM_base_link",
+   "child": "ECM_yaw_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    1.5707963267948966,
+    -1.5707963267948966,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "arms/Si/USM/USM_yaw.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -2.964,
+    2.964
+   ]
+  },
+  {
+   "name": "ECM_yaw_offset",
+   "type": "fixed",
+   "parent": "ECM_yaw_link",
+   "child": "ECM_yaw_offset_link",
+   "xyz": [
+    -0.0712,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    -1.5707963267948966,
+    1.5707963267948966,
+    0.0
+   ],
+   "visuals": []
+  },
+  {
+   "name": "pitch",
+   "type": "revolute",
+   "parent": "ECM_yaw_offset_link",
+   "child": "ECM_pitch_link",
+   "xyz": [
+    0.2913,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    -2.04193
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "arms/Si/USM/USM_pitch.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -1.1,
+    1.04
+   ]
+  },
+  {
+   "name": "pitch_2",
+   "type": "revolute",
+   "parent": "ECM_pitch_link",
+   "child": "ECM_pitch_2_link",
+   "xyz": [
+    0.20313,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    1.83474
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "arms/Si/USM/USM_pitch_3.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -1.04,
+    1.1
+   ],
+   "mimic": {
+    "joint": "pitch",
+    "multiplier": -1.0,
+    "offset": 0.0
+   }
+  },
+  {
+   "name": "pitch_3",
+   "type": "revolute",
+   "parent": "ECM_pitch_2_link",
+   "child": "ECM_pitch_3_link",
+   "xyz": [
+    0.346122,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.207187
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0,
+      0,
+      0
+     ],
+     "rpy": [
+      0,
+      0,
+      0
+     ],
+     "mesh": "arms/Si/ECM/ECM_pitch_3.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -1.1,
+    1.04
+   ],
+   "mimic": {
+    "joint": "pitch",
+    "multiplier": 1.0,
+    "offset": 0.0
+   }
+  },
+  {
+   "name": "insertion",
+   "type": "prismatic",
+   "parent": "ECM_pitch_3_link",
+   "child": "ECM_insertion_link",
+   "xyz": [
+    0.0922,
+    -0.2012,
+    0.0
+   ],
+   "rpy": [
+    1.5707963267948966,
+    -3.596410206974099e-06,
+    3.141592653589793
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0,
+      0,
+      0
+     ],
+     "rpy": [
+      0,
+      0,
+      0
+     ],
+     "mesh": "arms/Si/ECM/ECM_main_insertion.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.25,
+      0.25,
+      0.25,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    0.001,
+    0.259
+   ]
+  },
+  {
+   "name": "ECM_carriage_fixed",
+   "type": "fixed",
+   "parent": "ECM_insertion_link",
+   "child": "ECM_carriage_link",
+   "xyz": [
+    -1.2204389569757e-06,
+    4.3891939457356e-12,
+    1.1728164845404e-06
+   ],
+   "rpy": [
+    0.0,
+    -3e-06,
+    3.141589057179586
+   ],
+   "visuals": []
+  },
+  {
+   "name": "roll",
+   "type": "revolute",
+   "parent": "ECM_carriage_link",
+   "child": "ECM_roll_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "visuals": [],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -1.54,
+    1.54
+   ]
+  },
+  {
+   "name": "ECM_adaptor_fixed",
+   "type": "fixed",
+   "parent": "ECM_roll_link",
+   "child": "ECM_adaptor_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "visuals": []
+  },
+  {
+   "name": "endoscope",
+   "type": "fixed",
+   "parent": "ECM_adaptor_link",
+   "child": "ECM_endoscope_link",
+   "xyz": [
+    0.0,
+    0.0,
+    -0.3751
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    1.5707963267948966
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "endoscopes/Si_straight/Si_straight_body.stl",
+     "color": [
+      0.75,
+      0.76,
+      0.78,
+      1
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "endoscopes/Si_straight/Si_straight_black.stl",
+     "color": [
+      0.05,
+      0.05,
+      0.06,
+      1
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "endoscopes/Si_straight/Si_straight_metal.stl",
+     "color": [
+      0.7,
+      0.71,
+      0.73,
+      1
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "endoscopes/Si_straight/Si_straight_green.stl",
+     "color": [
+      0.1,
+      0.45,
+      0.25,
+      1
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "endoscopes/Si_straight/Si_straight_lens.stl",
+     "color": [
+      0.08,
+      0.12,
+      0.2,
+      1
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tip",
+   "type": "fixed",
+   "parent": "ECM_adaptor_link",
+   "child": "ECM_tip_link",
+   "xyz": [
+    0.0,
+    0.0,
+    0.3829
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    1.5707963267948966
+   ],
+   "visuals": []
+  },
+  {
+   "name": "ECM_optical_joint",
+   "type": "fixed",
+   "parent": "ECM_tip_link",
+   "child": "ECM_optical",
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    3.141592653589793
+   ],
+   "visuals": []
+  }
+ ],
  "setup": [
   {
    "name": "SUJ_fixed_cart",
@@ -1756,6 +2353,771 @@
    "type": "fixed",
    "parent": "SUJ_PSM1_L4",
    "child": "SUJ_PSM1_RCM",
+   "xyz": [
+    0.8343,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    -1.5707963267948966
+   ],
+   "visuals": []
+  },
+  {
+   "name": "SUJ_PSM2_J0",
+   "type": "prismatic",
+   "parent": "SUJ_cart",
+   "child": "SUJ_PSM2_L0",
+   "xyz": [
+    0.0,
+    -0.228,
+    0.528
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    -1.5707963267948966
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "SUJ/Si/PSM/PSM12/SUJ_PSM12_L0.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    0.0,
+    0.512
+   ]
+  },
+  {
+   "name": "SUJ_PSM2_J1",
+   "type": "revolute",
+   "parent": "SUJ_PSM2_L0",
+   "child": "SUJ_PSM2_L1",
+   "xyz": [
+    -0.024998,
+    0.0,
+    0.59
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "SUJ/Si/PSM/PSM12/SUJ_PSM12_L1.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -3.141,
+    3.141
+   ]
+  },
+  {
+   "name": "SUJ_PSM2_J2",
+   "type": "revolute",
+   "parent": "SUJ_PSM2_L1",
+   "child": "SUJ_PSM2_L2",
+   "xyz": [
+    0.4575,
+    0.0,
+    0.144
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "SUJ/Si/PSM/PSM12/SUJ_PSM12_L2.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -3.141,
+    3.141
+   ]
+  },
+  {
+   "name": "SUJ_PSM2_J3",
+   "type": "revolute",
+   "parent": "SUJ_PSM2_L2",
+   "child": "SUJ_PSM2_L3",
+   "xyz": [
+    0.458,
+    0.0,
+    -0.01875
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "SUJ/Si/PSM/PSM12/SUJ_PSM12_L3.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -3.141,
+    3.141
+   ]
+  },
+  {
+   "name": "SUJ_PSM2_fixed_J4",
+   "type": "fixed",
+   "parent": "SUJ_PSM2_L3",
+   "child": "SUJ_PSM2_L4",
+   "xyz": [
+    0.045255,
+    0.0,
+    -0.045255
+   ],
+   "rpy": [
+    0.0,
+    0.7854,
+    0.0
+   ],
+   "visuals": []
+  },
+  {
+   "name": "SUJ_PSM2_fixed_RCM",
+   "type": "fixed",
+   "parent": "SUJ_PSM2_L4",
+   "child": "SUJ_PSM2_RCM",
+   "xyz": [
+    0.8343,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    -1.5707963267948966
+   ],
+   "visuals": []
+  },
+  {
+   "name": "SUJ_PSM3_J0",
+   "type": "prismatic",
+   "parent": "SUJ_cart",
+   "child": "SUJ_PSM3_L0",
+   "xyz": [
+    -0.223,
+    0.0,
+    0.528
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    -3.141592653589793
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "SUJ/Si/PSM/PSM3/SUJ_PSM3_L0.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    0.0,
+    0.512
+   ]
+  },
+  {
+   "name": "SUJ_PSM3_J1",
+   "type": "revolute",
+   "parent": "SUJ_PSM3_L0",
+   "child": "SUJ_PSM3_L1",
+   "xyz": [
+    -0.024998,
+    0.0,
+    0.513
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "SUJ/Si/PSM/PSM3/SUJ_PSM3_L1.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -3.14,
+    3.14
+   ]
+  },
+  {
+   "name": "SUJ_PSM3_J2",
+   "type": "revolute",
+   "parent": "SUJ_PSM3_L1",
+   "child": "SUJ_PSM3_L2",
+   "xyz": [
+    0.3429,
+    0.0,
+    -0.1942
+   ],
+   "rpy": [
+    3.141592653589793,
+    0.0,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "SUJ/Si/PSM/PSM3/SUJ_PSM3_L2.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limit": [
+    -3.14,
+    3.14
+   ]
+  },
+  {
+   "name": "SUJ_PSM3_J3",
+   "type": "revolute",
+   "parent": "SUJ_PSM3_L2",
+   "child": "SUJ_PSM3_L3",
+   "xyz": [
+    0.4575,
+    0.0,
+    -0.0722
+   ],
+   "rpy": [
+    3.141592653589793,
+    0.0,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "SUJ/Si/PSM/PSM3/SUJ_PSM3_L3.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -3.14,
+    3.14
+   ]
+  },
+  {
+   "name": "SUJ_PSM3_J4",
+   "type": "revolute",
+   "parent": "SUJ_PSM3_L3",
+   "child": "SUJ_PSM3_L4",
+   "xyz": [
+    0.458,
+    0.0,
+    -0.01875
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "SUJ/Si/PSM/PSM3/SUJ_PSM3_L4.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -3.14,
+    3.14
+   ]
+  },
+  {
+   "name": "SUJ_PSM3_fixed_J5",
+   "type": "fixed",
+   "parent": "SUJ_PSM3_L4",
+   "child": "SUJ_PSM3_L5",
+   "xyz": [
+    0.045254,
+    0.0,
+    -0.11671
+   ],
+   "rpy": [
+    0.0,
+    0.2618,
+    0.0
+   ],
+   "visuals": []
+  },
+  {
+   "name": "SUJ_PSM3_fixed_RCM",
+   "type": "fixed",
+   "parent": "SUJ_PSM3_L5",
+   "child": "SUJ_PSM3_RCM",
+   "xyz": [
+    0.8343,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    -1.5707963267948966
+   ],
+   "visuals": []
+  },
+  {
+   "name": "SUJ_ECM_J0",
+   "type": "prismatic",
+   "parent": "SUJ_cart",
+   "child": "SUJ_ECM_L0",
+   "xyz": [
+    0.223,
+    0.0,
+    0.528
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "SUJ/Si/ECM/SUJ_ECM_L0.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    0.0,
+    0.512
+   ]
+  },
+  {
+   "name": "SUJ_ECM_J1",
+   "type": "revolute",
+   "parent": "SUJ_ECM_L0",
+   "child": "SUJ_ECM_L1",
+   "xyz": [
+    -0.025,
+    0.0,
+    0.5232
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "SUJ/Si/ECM/SUJ_ECM_L1.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -3.14,
+    3.14
+   ]
+  },
+  {
+   "name": "SUJ_ECM_J2",
+   "type": "revolute",
+   "parent": "SUJ_ECM_L1",
+   "child": "SUJ_ECM_L2",
+   "xyz": [
+    0.3302,
+    0.0,
+    0.1313
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "SUJ/Si/ECM/SUJ_ECM_L2.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -3.14,
+    3.14
+   ]
+  },
+  {
+   "name": "SUJ_ECM_J3",
+   "type": "revolute",
+   "parent": "SUJ_ECM_L2",
+   "child": "SUJ_ECM_L3",
+   "xyz": [
+    0.3302,
+    0.0,
+    0.064
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "visuals": [
+    {
+     "xyz": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rpy": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "mesh": "SUJ/Si/ECM/SUJ_ECM_L3.stl",
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+     ]
+    }
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limit": [
+    -3.14,
+    3.14
+   ]
+  },
+  {
+   "name": "SUJ_ECM_fixed_J4",
+   "type": "fixed",
+   "parent": "SUJ_ECM_L3",
+   "child": "SUJ_ECM_L4",
+   "xyz": [
+    0.12857,
+    0.0,
+    -0.0109
+   ],
+   "rpy": [
+    0.0,
+    1.2217,
+    0.0
+   ],
+   "visuals": []
+  },
+  {
+   "name": "SUJ_ECM_fixed_RCM",
+   "type": "fixed",
+   "parent": "SUJ_ECM_L4",
+   "child": "SUJ_ECM_RCM",
    "xyz": [
     0.8343,
     0.0,

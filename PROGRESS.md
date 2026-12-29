@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-29:** plan approved. Steps 1 and 2 are built. Next: step 3, after the owner says go.
+**Status, 2026-12-29:** plan approved. Steps 1 to 3 are built. Next: step 4, after the owner says go.
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -34,7 +34,7 @@ Read this first in a new session. Sources and licences are in `SOURCES.md`.
 Each ends with a commit and something the owner can open.
 1. **Done.** Tissue test: one gallbladder-like shape to pull and dissect. Go on only if it holds 30 frames per second.
 2. **Done.** Robot: Si arm on its real joints, driven by keyboard and gamepad. An automatic test checks that the shaft always passes through the remote centre.
-3. Theatre: VA room, walking, collisions, "E - Use robot".
+3. **Done.** Theatre: VA room, walking, collisions, "E - Use robot".
 4. Close the gaps in the surgical sources and find licensed anatomy models. Owner approves the step list.
 5. Access phase: hand steps, ports, docking.
 6. Exposure phase, with automated assistants.
@@ -64,8 +64,16 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - The arm can pass through itself and the cart. There is no collision check yet.
 - Shown but not driven: the setup arm. Not included yet: endoscope, other arms, clip applier.
 
-## Room, agreed on 2026-12-29
-- The owner accepted the described look. Equipment positions are our proposal and need checking against sources in step 3. Colours and materials have no source yet.
+## Step 3 result
+- Open `theatre.html` from the running dev server. Page: `src/theatre-page.js`. Room: `src/room.js`, its pictures on screens: `src/room-screens.js`. Endoscope view: `src/field-view.js`. Robot cart and docking: `src/patient-cart.js`, `src/theatre-layout.js`. Walking: `src/walk.js`. Joint panel shared with `robot.html`: `src/arm-panel.js`.
+- The room is modelled in `tools/room-build.js`. `node tools/bake-room.js` builds it, works out the bounced light for the bright and the dimmed mode, and writes `public/room.glb`. It takes 30 to 60 seconds. Run it again after any change to the room, the docking pose or the robot meshes.
+- 343,528 triangles and 9.1 MB for the room, 2.4 MB for the robot.
+- About 11 ms to draw one picture on Intel UHD graphics at 1536 x 1152, timed directly. Frame counters are not reliable while the browser pane is hidden: it slows the page to about 28 per second.
+- 23 tests pass. `test/room.test.js` walks the real room file: the console and the robot can be reached, the walls and table cannot be crossed.
+- Differences from the VA plan, on purpose: the robot stands over the patient's right shoulder, so the anaesthesia equipment moved to the patient's left.
+- Ours, without a source: equipment shapes, colours, light strength, the base of the robot cart, the port distances, the 60 degree camera angle, walking speed.
+- The inside of the patient is an empty stand-in until step 4.
+- Still open: arms can pass through each other and the patient. The real PS4 controller, a slower laptop and other browsers are untested.
 
 ## Documentation folder (asked for by the owner on 2026-12-29)
 - The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation": `Documentation.html`, `Photos`, `Videos`, `Designs`. After every step, add that step's text, photos, a video and designs.

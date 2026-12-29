@@ -8,6 +8,8 @@ const PLACING = ['yaw', 'pitch', 'insertion']; // the three that place the tip
 export class RobotArm {
   constructor(joints) {
     this.root = new Object3D();
+    this.prefix = joints[0].child.split('_')[0]; // PSM1 or ECM
+    this.tipLink = `${this.prefix}_${this.prefix === 'ECM' ? 'tip' : 'tool_tip'}_link`;
     this.links = {};
     this.joints = {};
     for (const spec of joints) {
@@ -65,24 +67,34 @@ export class RobotArm {
     return out.setFromMatrixPosition(this.links[linkName].matrixWorld);
   }
 
+  tipPosition(out) {
+    return this.worldPosition(this.tipLink, out);
+  }
+
   /** Distance from the shaft's centre line to the remote centre, in metres. */
   remoteCentreError() {
-    const centre = this.worldPosition('PSM1_RCM_link');
-    const shaft = this.worldPosition('PSM1_adaptor_link');
-    const along = new Vector3().setFromMatrixColumn(this.links.PSM1_adaptor_link.matrixWorld, 2).normalize();
+    const centre = this.worldPosition(`${this.prefix}_RCM_link`);
+    const shaft = this.worldPosition(`${this.prefix}_adaptor_link`);
+    const along = new Vector3().setFromMatrixColumn(this.links[`${this.prefix}_adaptor_link`].matrixWorld, 2).normalize();
     const offset = centre.sub(shaft);
     return offset.addScaledVector(along, -offset.dot(along)).length();
   }
 
+  /** How far the tip is past the remote centre, along the shaft, in metres. */
+  tipDepth() {
+    const along = new Vector3().setFromMatrixColumn(this.links[`${this.prefix}_adaptor_link`].matrixWorld, 2).normalize();
+    return this.tipPosition().sub(this.worldPosition(`${this.prefix}_RCM_link`)).dot(along);
+  }
+
   /** Moves the tip by a small world-space step, using yaw, pitch and insertion. */
   moveTip(step) {
-    const start = this.worldPosition('PSM1_tool_tip_link');
+    const start = this.tipPosition();
     const nudge = 1e-4;
     const columns = PLACING.map((name) => {
       const value = this.get(name);
       const sign = value + nudge > this.joints[name].limit[1] ? -1 : 1; // stay inside the limit while measuring
       this.set(name, value + sign * nudge);
-      const change = this.worldPosition('PSM1_tool_tip_link').sub(start).divideScalar(sign * nudge);
+      const change = this.tipPosition().sub(start).divideScalar(sign * nudge);
       this.set(name, value);
       return change;
     });
@@ -97,6 +109,16 @@ export class RobotArm {
     for (const i of [0, 4, 8]) square.elements[i] += 1e-5;
     const change = step.clone().applyMatrix3(jt).applyMatrix3(square.invert());
     PLACING.forEach((name, i) => this.set(name, this.get(name) + change.getComponent(i)));
+  }
+
+  /** Aims the shaft so the tip goes to a world position, as far as the limits allow. Returns the distance left. */
+  reach(target) {
+    for (let i = 0; i < 300; i++) {
+      const step = target.clone().sub(this.tipPosition());
+      if (step.length() < 1e-4) break;
+      this.moveTip(step.clampLength(0, 0.01));
+    }
+    return this.tipPosition().distanceTo(target);
   }
 
   /** Hangs the meshes of robot.glb on the links. */

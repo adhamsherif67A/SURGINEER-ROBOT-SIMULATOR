@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operating room</title>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="theatre">
+<main id="view"></main>
+<div id="fade"></div>
+<section class="card" id="intro">
+  <h1>Operating room</h1>
+  <p id="status" role="status">Loading the room.</p>
+  <progress id="progress" max="1" value="0"></progress>
+  <button id="enter" hidden>Enter the operating room</button>
+  <dl class="keys">
+    <dt>Walk</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd>
+    <dt>Look</dt><dd>Mouse</dd>
+    <dt>Walk faster</dt><dd><kbd>Shift</kbd></dd>
+    <dt>Use the robot</dt><dd><kbd>E</kbd> when you are close</dd>
+  </dl>
+  <p class="note">PS4 controller: left stick walks, right stick looks, Cross uses the robot, Circle leaves it.</p>
+  <p class="note">The room follows a published US Veterans Affairs template for robotic operating rooms. It is not a scan of a real room. No surgeon has reviewed this simulator.</p>
+  <p class="note"><a href="robot.html">Robot test</a> <a href="index.html">Tissue test</a></p>
+</section>
+<p id="prompt" role="status" hidden><kbd>E</kbd> Use robot</p>
+<section class="side" id="robot" hidden>
+  <h1>Camera view</h1>
+  <p id="hint" role="status"></p>
+  <div class="tools">
+    <button id="left">Left: Maryland (1)</button>
+    <button id="right">Right: hook (2)</button>
+  </div>
+  <div class="tools">
+    <button id="joint">Single joints</button>
+    <button id="tip">Tip control (T)</button>
+  </div>
+  <table><tbody id="joints"></tbody></table>
+  <dl>
+    <dt>Tip past entry point</dt><dd id="depth">-</dd>
+    <dt>Shaft off entry point</dt><dd id="error">-</dd>
+  </dl>
+  <div class="tools"><button id="leave">Leave the robot (Esc)</button></div>
+  <p class="note">The space you see is an empty stand-in. The liver and gallbladder are added in a later step.</p>
+  <p class="note">Hold <kbd>Shift</kbd> to move slowly.</p>
+</section>
+<script type="module" src="/src/theatre-page.js"></script>
+</body>
+</html>

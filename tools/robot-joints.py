@@ -9,6 +9,9 @@ import xacro
 
 REPO = pathlib.Path(sys.argv[1]).resolve()
 OUT = pathlib.Path(__file__).resolve().parent.parent / "src" / "robot-joints.json"
+# Named after the source files: Si_straight_black, _green and so on. The exact shades are our choice.
+ENDOSCOPE = {"body": [0.75, 0.76, 0.78, 1], "black": [0.05, 0.05, 0.06, 1], "metal": [0.7, 0.71, 0.73, 1],
+             "green": [0.1, 0.45, 0.25, 1], "lens": [0.08, 0.12, 0.2, 1]}
 INSTRUMENTS = {"hook": "420183", "maryland": "420172"}
 
 
@@ -29,6 +32,9 @@ def expand(folder, path, **args):
                     "rpy": numbers(origin.get("rpy", "0 0 0")) if origin is not None else [0, 0, 0]}
             if mesh is not None:
                 item["mesh"] = mesh.get("filename").split("dvrk_model/meshes/")[1]
+                if item["mesh"].endswith(".dae"):  # the same endoscope parts exist as STL, without their colours
+                    item["mesh"] = item["mesh"][:-3] + "stl"
+                    item["color"] = ENDOSCOPE[item["mesh"].split("_")[-1][:-4]]
                 item["scale"] = numbers(mesh.get("scale", "1 1 1"))
             else:
                 item[shape.tag] = {k: float(v) if k != "size" else numbers(v) for k, v in shape.attrib.items()}
@@ -59,6 +65,6 @@ with tempfile.TemporaryDirectory() as tmp:
     for file in folder.rglob("*.xacro"):  # xacro cannot find ROS packages without ROS
         file.write_text(file.read_text(encoding="utf-8").replace("$(find dvrk_model)/urdf", folder.as_posix()), encoding="utf-8")
     data = {name: expand(folder, "Si/PSM1.urdf.xacro", instrument=code) for name, code in INSTRUMENTS.items()}
-    # The file holds four setup arms. Keep the cart and the one that carries this arm.
-    data["setup"] = [j for j in expand(folder, "Si/SUJ.urdf.xacro") if j["child"] == "SUJ_cart" or "PSM1" in j["child"]]
+    data["ecm"] = expand(folder, "Si/ECM.urdf.xacro")
+    data["setup"] = expand(folder, "Si/SUJ.urdf.xacro")
 OUT.write_text(json.dumps(data, indent=1), encoding="utf-8")

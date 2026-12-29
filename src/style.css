@@ -28,3 +28,17 @@ td { white-space: nowrap; }
 td:last-child { text-align: right; }
 tr.active { background: var(--accent); color: #fff; }
 tr.limit td:last-child { font-weight: 600; }
+.theatre { background: #11181d; }
+.theatre #view, #fade { position: fixed; inset: 0; }
+.theatre #view:focus-visible { outline: none; }
+#fade { background: #000; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
+.card { position: fixed; left: 50%; top: 50%; width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; transform: translate(-50%, -50%); background: #fff; border-radius: 6px; padding: 22px 24px; }
+.card h1 { font-size: 24px; }
+.card progress { width: 100%; accent-color: var(--accent); }
+.card #enter { width: 100%; padding: 11px; background: var(--accent); border-color: var(--accent); color: #fff; }
+.keys { margin-top: 14px; }
+#prompt { position: fixed; left: 50%; bottom: 14%; transform: translateX(-50%); margin: 0; padding: 10px 18px; background: #0b1419; color: #fff; border-radius: 4px; font-size: 19px; }
+#prompt kbd { font-size: 17px; color: var(--ink); }
+.theatre .side { position: fixed; inset: 0 auto 0 0; width: 330px; }
+[hidden] { display: none !important; }
+.theatre .side dl + .tools { margin-top: 16px; }
