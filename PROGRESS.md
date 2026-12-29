@@ -69,5 +69,6 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 
 ## Documentation folder (asked for by the owner on 2026-12-29)
 - The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation": `Documentation.html`, `Photos`, `Videos`, `Designs`. After every step, add that step's text, photos, a video and designs.
-- It holds the proposed room theme: bright modern room, cool white and pale blue-green, teal drapes, steel, accent `#0b6e8a`. Not approved yet.
+- Room theme, chosen by the owner on 2026-12-29: dark robotic room. Lighting switches by phase: bright while walking and preparing, dimmed once the robot is in use. A first white and teal proposal was rejected.
+- Concept colours: walls `#465664`, lower band `#33424e`, floor `#4a5863`, border `#2b3741`, ceiling `#5d6a74`, drapes `#1f4f70`, steel `#b9c2c6`, covers `#d3d9dc`, bases `#14191d`, accent `#2fb4d6`. Our design, no source.
 - Videos recorded in the browser carry a wrong length. Repack them with `ffmpeg -i in.mp4 -c copy -movflags +faststart out.mp4`.
