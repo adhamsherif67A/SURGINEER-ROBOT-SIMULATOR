@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 3 are built. Step 4 is finished and waits for the owner to approve `STEPS.md`. Next: step 5, after that approval.
+**Status, 2026-12-30:** steps 1 to 5 are built. The owner approved `STEPS.md`. Next: step 6, exposure, after the owner says go.
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -35,8 +35,8 @@ Each ends with a commit and something the owner can open.
 1. **Done.** Tissue test: one gallbladder-like shape to pull and dissect. Go on only if it holds 30 frames per second.
 2. **Done.** Robot: Si arm on its real joints, driven by keyboard and gamepad. An automatic test checks that the shaft always passes through the remote centre.
 3. **Done.** Theatre: VA room, walking, collisions, "E - Use robot".
-4. **Waiting for approval.** Close the gaps in the surgical sources and find licensed anatomy models. Owner approves the step list.
-5. Access phase: hand steps, ports, docking.
+4. **Done.** Close the gaps in the surgical sources and find licensed anatomy models. Owner approves the step list.
+5. **Done.** Access phase: hand steps, ports, docking.
 6. Exposure phase, with automated assistants.
 7. Critical view phase: dissection, bleeding and injury consequences, the three criteria.
 8. Hints, sound and voice. **Done early, on the owner's request:** briefing screen, arm anatomy panel, medical/engineering switch.
@@ -77,8 +77,8 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 
 ## Patient (added after step 3, asked for by the owner)
 - A man of about 50 from MakeHuman's CC0 files replaced the simple figure. `tools/patient.py` shapes, poses and closes his eyes, and writes `tools/patient.glb`. Its header lists the files it needs; they are not in the repository. Run it with Python, numpy and pillow, then run `node tools/bake-room.js`.
-- `tools/patient-figure.js` measures his surface, so the drape, cap, tape and arm board fit him. `test/patient.test.js` checks that the three ports lie on his skin, within 1 cm.
-- To fit his skin, the side ports moved from 13 to 11 cm from the navel. Both numbers are placeholders until step 4.
+- `tools/patient-figure.js` measures his surface, so the drape, cap, tape and arm board fit him. `test/patient.test.js` checks that the ports lie on his skin, within 1 cm.
+- To fit his skin, the side ports moved closer to the navel. Step 5 set the final places, see `STEPS.md`.
 - Skin hidden under the drape is left out. The room is now 381,379 triangles and 10.2 MB.
 - About 18 ms to draw one picture on Intel UHD graphics at 1536 x 1152, looking at the patient. The 11 ms under step 3 was measured before he was added, and maybe from another view, so the two do not compare directly.
 - `node tools/bake-room.js 48` gives a quick, grainy preview.
@@ -114,10 +114,18 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 
 ## Step 4 result (2026-12-30)
 - `STEPS.md` is the sourced step list for the three phases, with the mistakes, the critical injuries and the numbers. The models and the open gaps are in `SOURCES.md`.
-- To do in step 5: move the ports to the lines in `STEPS.md` and add the helper port.
 - To do in step 6: ask the owner before downloading the two atlases (62 MB and 18 MB), look at their quality, and give the camera its 30 degree angle.
 - PMC and SAGES pages block automatic reading. NCBI's `efetch` service works for papers with an open licence, one at a time.
 - No code changed in this step.
+
+## Step 5 result (2026-12-30)
+- In `theatre.html`: walk to the patient, press E, and do the nine steps by hand. Then the surgeon console can be used. Before that it says the robot is not docked. "Skip this phase" makes the robot ready at once and counts as not done.
+- Rules, without 3D: `src/access.js`, tested in `test/access.test.js`. It keeps a list of mistakes with their step, for the score in step 9. View and hand: `src/table-view.js`. Arms coming down: `src/docking.js`.
+- Order is not enforced by a menu. A wrong move is refused, or shows its result, and the case goes on. Hints only come on request.
+- The stored patient is the filled one. `lift()` in `src/theatre-layout.js` lowers him before the gas. It must match `lay()` in `tools/patient.py`.
+- The bare skin in the drape is now 26 cm wide, and the cloth is stuck to it. Run `node tools/bake-room.js` after changing the ports.
+- Limits: the table does not tilt in the picture, only on the panel. The cart itself is already parked, only its arms move. The baked light and shadows in the room are those of the docked robot. The instruments the hand holds are simple shapes. No gloved hands are shown.
+- Not tested: a real PS4 controller.
 
 ## Documentation folder (asked for by the owner on 2026-12-29)
 - The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation": `Documentation.html`, `Photos`, `Videos`, `Designs`. After every step, add that step's text, photos, a video and designs.

@@ -48,7 +48,7 @@
       <dd>The triangle beside the gallbladder is cleared of fat and fibrous tissue.</dd>
       <dd>The lower third of the gallbladder is separated from the liver.</dd>
       <dd>Two, and only two, structures are seen entering the gallbladder.</dd>
-      <dt>No critical injury</dt><dd>Nothing is damaged that must be kept.</dd>
+      <dt>No critical injury</dt><dd>The common bile duct, common hepatic duct, right hepatic artery, bowel and large vessels stay whole.</dd>
       <dt>Time</dt><dd>20 minutes, counted from your first movement.</dd>
       <dt>Last attempt</dt><dd>None yet.</dd>
     </dl>
@@ -59,18 +59,43 @@
       <dt>Walk</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd>
       <dt>Look</dt><dd>Mouse</dd>
       <dt>Walk faster</dt><dd><kbd>Shift</kbd></dd>
-      <dt>Use the robot</dt><dd><kbd>E</kbd> when you are close</dd>
+      <dt>Work at the table, or use the robot</dt><dd><kbd>E</kbd> when you are close</dd>
     </dl>
-    <p class="fine">PS4 controller: left stick walks, right stick looks, Cross uses the robot, Circle leaves it.</p>
+    <p class="fine">PS4 controller: left stick walks, right stick looks, Cross starts work at the table or the console, Circle leaves it.</p>
     <p class="fine">Test pages: <a href="robot.html">robot</a>, <a href="index.html">tissue</a>.</p>
   </div>
   <footer>
-    <p><b>Early version.</b> You can walk the room and move the robot. The operation, the timer and the score are still being built.</p>
+    <p><b>Early version.</b> You can do phase 1, access, and move the robot. Phases 2 and 3, the timer and the score are still being built.</p>
     <p>A score here will be practice feedback, not a judgement of competence. No surgeon has reviewed this simulator. The room follows a US Veterans Affairs template and is not a scan. The patient is computer-made, not a real person.</p>
   </footer>
 </section>
 <img id="corner" src="./brand/lockup-dark.svg" alt="SurgiNeer" width="137" height="32" hidden>
 <p id="prompt" role="status" hidden><kbd>E</kbd> Use robot</p>
+<p id="not-ready" class="prompt" role="status" hidden>The robot is not docked yet. Go to the patient first.</p>
+<div id="inside" hidden><span>Inside, from the camera</span></div>
+<section class="side" id="table" hidden>
+  <img class="logo" src="./brand/lockup-light.svg" alt="SurgiNeer" width="137" height="32">
+  <h1>Phase 1: access</h1>
+  <p id="answer" role="status"></p>
+  <div id="finish" hidden><p></p><ul></ul></div>
+  <div id="hand-tools" role="group" aria-label="Tools"></div>
+  <div id="gas" class="tools" hidden>
+    <label>Pressure, mmHg <input id="pressure" type="number" min="0" max="30" value="0"></label>
+    <button id="start-gas">Start gas</button>
+  </div>
+  <div id="tilt" hidden>
+    <div class="tools"><button name="head" value="up">Head up</button><button name="head" value="down">Head down</button></div>
+    <div class="tools"><button name="side" value="right">Right side up</button><button name="side" value="left">Left side up</button></div>
+    <p class="note">The table in the room does not move yet.</p>
+  </div>
+  <div class="tools"><button id="ask">Hint</button><button id="skip">Skip this phase</button></div>
+  <h2><span id="count"></span></h2>
+  <ul id="done"></ul>
+  <p id="wrong"></p>
+  <div class="tools"><button id="step-back">Leave the table (Esc)</button></div>
+  <p class="note">The steps come from published papers. The size of the openings, their distances and what counts as critical are our design. No surgeon has reviewed them.</p>
+  <p class="note">Without a mouse: arrow keys move the hand, <kbd>Space</kbd> uses the tool. PS4 controller: left stick and Cross; the direction buttons choose a tool.</p>
+</section>
 <section class="side" id="robot" hidden>
   <img class="logo" src="./brand/lockup-light.svg" alt="SurgiNeer" width="137" height="32">
   <h1>Camera view</h1>

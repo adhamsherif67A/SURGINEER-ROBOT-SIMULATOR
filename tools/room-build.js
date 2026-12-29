@@ -1,7 +1,7 @@
 // Models the operating room. Positions follow the VA design guide, room ORRB1, plans 4-128 and 4-129,
 // read off the drawing to within a few centimetres. Shapes of equipment are our own generic designs, not products.
 import { CatmullRomCurve3, Vector3 } from 'three';
-import { CART, PORTS, ROOM, TABLE } from '../src/theatre-layout.js';
+import { CART, ROOM, TABLE } from '../src/theatre-layout.js';
 import { Parts } from './room-parts.js';
 
 const { width: W, length: L, height: H } = ROOM;
@@ -490,7 +490,9 @@ function tableAndPatient(p, figure) {
   const arm = figure.slice((v) => v.x < x - 0.35); // his left arm, out on the arm board
   const head = arm.low.z - 0.02;
   const height = figure.cloth(x - half, x + half, foot, head + 0.02, pad);
-  const field = (dx, wz) => Math.abs(dx) < 0.143 && wz > 0.55 && wz < head - 0.09;
+  const EDGE = 0.13; // half the width of the bare skin
+  const stick = (dx, wz) => (figure.top(x + Math.sign(dx) * Math.min(Math.abs(dx), EDGE + 0.006), wz) ?? pad) + 0.004;
+  const field = (dx, wz) => Math.abs(dx) < EDGE && wz > 0.55 && wz < head - 0.09;
   const reach = foot - 0.36;
   const across = (u) => (u - 0.5) * 1.42;
   const along = (v) => reach + v * (head - reach + 0.42);
@@ -500,7 +502,10 @@ function tableAndPatient(p, figure) {
     const wall = Math.max(0, t - head);
     let dx = Math.sign(s) * Math.min(Math.abs(s), half);
     let wz = Math.min(head, Math.max(foot, t));
-    const lie = height(x + dx, wz) + 0.008;
+    let lie = height(x + dx, wz) + 0.008;
+    const beside = Math.abs(dx) - EDGE;
+    // The cloth is glued to the skin along the sides of the opening, so no gap shows.
+    if (beside > -0.02 && beside < 0.07 && wz > 0.53 && wz < head - 0.07) lie = Math.min(lie, stick(dx, wz) + (lie - stick(dx, wz)) * smooth(0.012, 0.07, beside));
     let y = lie;
     const drop = Math.max(overX, overZ);
     if (drop > 0) {
@@ -539,11 +544,6 @@ function tableAndPatient(p, figure) {
 
   headAndAirway(p, figure, pad);
   leftArm(p, figure, arm);
-
-  // Cannulas at the ports.
-  for (const port of Object.values(PORTS)) {
-    p.at(port.x, port.y, port.z, 0, () => { p.ring('drapeLight', 0.014, 0.004, 0, -0.008, 0, Q); });
-  }
 }
 
 /** Pillow, cap, breathing tube with tape, and the hoses to the anaesthesia machine. */

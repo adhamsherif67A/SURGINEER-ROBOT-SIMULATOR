@@ -1,8 +1,9 @@
 import {
-  Color, DoubleSide, MathUtils, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator, SpotLight, Vector3,
+  Color, DoubleSide, MathUtils, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, PMREMGenerator, SpotLight, Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { drawScreen, logo } from './room-screens.js';
+import { liftGLSL } from './theatre-layout.js';
 
 const BAKE_SCALE = [6, 2]; // brightest stored value per mode, as in tools/bake-room.js
 const LAMP_CANDELA = [10, 14]; // must match tools/bake-room.js, which stored their bounced light
@@ -11,10 +12,22 @@ const LAMP_TARGET = [-0.16, 0.93, 0.76];
 
 const dim = { value: 0 }; // 0 is bright, 1 is dimmed. Shared by every baked material.
 
+const gas = { value: 1 }; // how full the abdomen is. 1 is the stored shape
+const RISES = /^(patientSkin|drape)/;
+const sink = (shader) => {
+  shader.uniforms.gas = gas;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform float gas;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed.y -= (1.0 - gas) * ${liftGLSL};`);
+};
+const sunkShadow = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
+sunkShadow.onBeforeCompile = sink;
+
 /** Adds the pre-calculated light to a material, blended between the two lighting modes. */
 function withBakedLight(material, name) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.dim = dim;
+    if (RISES.test(name)) sink(shader);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 bake0;\nattribute vec4 bake1;\nvarying vec3 vBake0;\nvarying vec3 vBake1;\nvarying vec3 vSpot;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -34,7 +47,7 @@ function withBakedLight(material, name) {
         irradiance = baked * PI; // replaces the engine's flat surrounding light
         radiance *= clamp(dot(baked, vec3(0.3, 0.6, 0.1)) / mix(0.2, 0.03, dim), 0.12, 1.0); // no reflections in dark corners`);
   };
-  material.customProgramCacheKey = () => (name === 'floor' ? 'baked-floor' : 'baked');
+  material.customProgramCacheKey = () => (name === 'floor' ? 'baked-floor' : RISES.test(name) ? 'baked-rises' : 'baked');
 }
 
 export class Room {
@@ -79,6 +92,8 @@ export class Room {
         made.set(source.name, material);
       }
       mesh.material = made.get(source.name);
+      mesh.userData.kind = source.name;
+      if (RISES.test(source.name)) mesh.customDepthMaterial = sunkShadow;
       mesh.receiveShadow = source.name !== 'glass';
       mesh.castShadow = !['glass', 'floor', 'ceiling', 'wall', 'wallLow', 'led', 'lampFace', 'white', 'cream', 'patientBrows', 'patientLashes'].includes(source.name);
     });
@@ -120,6 +135,9 @@ export class Room {
     this.scene = scene;
     this.setDim(0);
   }
+
+  /** 0 is before the gas, 1 is filled. */
+  setGas(share) { gas.value = share; }
 
   refreshShadows() {
     for (const lamp of this.lamps) lamp.shadow.needsUpdate = true;

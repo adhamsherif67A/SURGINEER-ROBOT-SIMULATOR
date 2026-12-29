@@ -102,7 +102,7 @@ export function cartCables(cart) {
   ];
 }
 
-/** Adds the numbers and cables to a docked cart. Returns a function that lets the cables follow the arms. */
+/** Adds the numbers and cables to a docked cart. Returns the cables; update() lets one follow its arm. */
 export function dressCart(cart, scene) {
   const { links } = cart.setup;
   for (const [name, number] of [['PSM1', 1], ['PSM2', 2], ['PSM3', 3]]) {
@@ -116,5 +116,5 @@ export function dressCart(cart, scene) {
   const cables = cartCables(cart);
   cart.root.updateWorldMatrix(true, true);
   for (const cable of cables) { cable.update(); scene.add(cable.mesh); }
-  return () => { for (const cable of cables) cable.update(); };
+  return cables;
 }

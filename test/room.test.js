@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { BODY, START, TABLE, USE_POINTS, USE_REACH } from '../src/theatre-layout.js';
+import { BEDSIDE, BODY, CONSOLE, START, TABLE, USE_REACH } from '../src/theatre-layout.js';
 import { walk } from '../src/walk.js';
 
 const glb = await readFile(new URL('../public/room.glb', import.meta.url));
@@ -19,8 +19,8 @@ for (const [x, z] of reached.values()) {
 }
 const places = [...reached.values()];
 
-test('you can walk from the door to the console and to the robot', () => {
-  for (const [x, z] of USE_POINTS) assert.ok(places.some(([a, b]) => Math.hypot(a - x, b - z) < USE_REACH), `${x}, ${z}`);
+test('you can walk from the door to the console and to the patient', () => {
+  for (const [x, z] of [CONSOLE, BEDSIDE]) assert.ok(places.some(([a, b]) => Math.hypot(a - x, b - z) < USE_REACH), `${x}, ${z}`);
 });
 
 test('you cannot leave the room or stand inside the table', () => {

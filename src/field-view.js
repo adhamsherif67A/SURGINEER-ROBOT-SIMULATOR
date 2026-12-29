@@ -3,7 +3,7 @@ import {
 } from 'three';
 import { PORTS } from './theatre-layout.js';
 
-const INSIDE = 1; // drawing layer for what the endoscope sees. The room is on layer 0.
+export const INSIDE = 1; // drawing layer for what the endoscope sees. The room is on layer 0.
 
 /** The endoscope's picture: the instruments inside an empty space under the abdominal wall. */
 export class FieldView {
@@ -63,6 +63,31 @@ export class FieldView {
       c.lookAt(lens.clone().add(along));
       c.updateMatrixWorld();
     }
+  }
+
+  /** Puts the camera anywhere, for the endoscope held by hand. */
+  look(from, to) {
+    for (const c of [this.camera, this.small]) {
+      c.position.copy(from);
+      c.lookAt(to);
+      c.updateMatrixWorld();
+    }
+  }
+
+  /** Blood on the floor of the space, below a place [x, z] measured from the navel. */
+  bleed([x, z]) {
+    const shape = new SphereGeometry(0.034, 64, 24);
+    const p = shape.attributes.position;
+    for (let i = 0; i < p.count; i++) { // an uneven edge, very flat
+      const angle = Math.atan2(p.getZ(i), p.getX(i));
+      const size = 1 + 0.22 * Math.sin(3 * angle + 1) + 0.14 * Math.sin(5 * angle) + 0.07 * Math.sin(11 * angle + 2);
+      p.setXYZ(i, p.getX(i) * size, p.getY(i) * 0.12, p.getZ(i) * size);
+    }
+    shape.computeVertexNormals();
+    const pool = new Mesh(shape, new MeshPhysicalMaterial({ color: '#4a0303', roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.3, envMapIntensity: 0.05 }));
+    pool.position.copy(PORTS.ECM).add(new Vector3(0.03 + 0.4 * (x - 0.03), -0.186, 0.09 + 0.4 * (z - 0.09)));
+    pool.layers.set(INSIDE);
+    this.root.add(pool);
   }
 
   resize(aspect) {

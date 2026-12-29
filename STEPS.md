@@ -1,6 +1,6 @@
 # Step list for version 1
 
-**Draft for the owner's approval, 2026-12-30.** No surgeon has reviewed it. Checking papers is not clinical validation.
+**Approved by the owner on 2026-12-30.** Phase 1 is built. No surgeon has reviewed it. Checking papers is not clinical validation.
 
 Version 1 covers three phases: access, exposure and the critical view of safety. It ends before anything is clipped or cut.
 
@@ -35,7 +35,7 @@ Version 1 covers three phases: access, exposure and the critical view of safety.
 
 Why the last change: a person at the bedside may move on their own. A robot arm must not, because the briefing says the robot only moves when the learner moves it.
 
-The room now has two instrument ports, each 11 cm from the navel, and no helper port. Step 5 moves them. B names the lines but gives no heights or distances, so those stay **ours**.
+B names the lines but gives no heights or distances. Those are **ours**, fitted to this slim computer-made man. Seen from the navel: hook 8 cm to his left, Maryland 10.5 cm to his right, helper 11 cm to his left and 7 cm towards his head.
 
 ## Phase 2: exposure (at the console, automated assistant)
 
@@ -79,6 +79,7 @@ The causes come from papers. Showing them, and calling them "critical" or not, i
 | Using current or clips blindly in blood | Bile duct injury on top of the bleeding | [G] [H] | **Yes** |
 | Going too deep into the liver bed | Bleeding from the liver, or a leak from a small duct | [G] | No |
 | Hole in the gallbladder | Bile spills. It is rinsed and sucked away | [C] | No |
+| Cutting on with the knife after the fascia is open | Injury of the bowel | Ours | **Yes** |
 | Port placed without watching, or instrument out of view | Injury of the bowel or a large vessel | [C] [F] [H]; out of view is ours | **Yes** |
 
 **Bleeding:** the right answer is to press on the point and wait, not to burn blindly [H].
@@ -86,6 +87,10 @@ The causes come from papers. Showing them, and calling them "critical" or not, i
 **Critical injuries in version 1:** common bile duct, common hepatic duct, right hepatic artery, bowel, large abdominal vessel.
 
 **Pass rule** (design rule, not a validated mark): critical view achieved, and none of these injuries.
+
+## Limits used in phase 1
+
+All **ours**, in `src/access.js`: a port may be 2.5 cm off its place; a place counts as in view within 4.5 cm of the middle of the camera's picture; the cut is 1.2 to 3.5 cm long, around the 2 cm in [F]; below 10 mmHg there is no room to look or to place ports.
 
 ## Numbers
 

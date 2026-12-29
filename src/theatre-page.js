@@ -2,13 +2,15 @@ import * as THREE from 'three';
 import { ArmPanel, gamepad, held } from './arm-panel.js';
 import { Briefing } from './briefing.js';
 import { dressCart } from './cart-details.js';
+import { Docking } from './docking.js';
 import { FieldView } from './field-view.js';
 import { loadRobot } from './load-robot.js';
 import { PatientCart } from './patient-cart.js';
 import { Room } from './room.js';
 import { LIVE, drawScreen } from './room-screens.js';
 import specs from './robot-joints.json';
-import { BODY, EYE_HEIGHT, START, TABLE, USE_POINTS, USE_REACH, dockCart } from './theatre-layout.js';
+import { TableView } from './table-view.js';
+import { BEDSIDE, BODY, CONSOLE, EYE_HEIGHT, START, TABLE, USE_REACH, dockCart } from './theatre-layout.js';
 import { walk } from './walk.js';
 
 const $ = (id) => document.getElementById(id);
@@ -41,7 +43,8 @@ let field;
 let moveCables;
 let panel;
 let parts;
-let mode = 'intro'; // intro, walk, moving (between the two), robot
+let table;
+let mode = 'intro'; // intro, walk, moving (between two others), robot, table
 let dimGoal = 1;
 let dimNow = 1;
 
@@ -60,7 +63,7 @@ function look(right, down) {
 
 // ---------------------------------------------------------------- the robot
 
-const nearRobot = () => USE_POINTS.some(([x, z]) => Math.hypot(me.x - x, me.z - z) < USE_REACH);
+const near = ([x, z]) => Math.hypot(me.x - x, me.z - z) < USE_REACH;
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
 async function useRobot() {
@@ -76,6 +79,28 @@ async function useRobot() {
   $('corner').hidden = true; // the side panel has its own
   resize();
   $('fade').style.opacity = 0;
+}
+
+async function useTable(open) {
+  mode = 'moving';
+  document.exitPointerLock?.();
+  $('prompt').hidden = true;
+  $('fade').style.opacity = 1;
+  await wait(380);
+  mode = open ? 'table' : 'walk';
+  table.show(open);
+  $('table').hidden = !open;
+  $('corner').hidden = open;
+  $('inside').hidden = !open || !table.seesInside;
+  resize();
+  $('fade').style.opacity = 0;
+  if (open) $('hand-tools').querySelector('button').focus();
+}
+
+/** E, or Cross on the gamepad, while walking. */
+function use() {
+  if (near(BEDSIDE)) useTable(true);
+  else if (near(CONSOLE) && table.finished) useRobot();
 }
 
 async function leaveRobot() {
@@ -116,7 +141,8 @@ function pickArm(name) {
 
 addEventListener('keydown', (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (mode === 'walk' && e.key.toLowerCase() === 'e' && nearRobot()) useRobot();
+  if (mode === 'walk' && e.key.toLowerCase() === 'e') use();
+  if (mode === 'table' && e.key === 'Escape') useTable(false);
   if (mode !== 'robot') return;
   if (e.key === 'Escape') leaveRobot();
   if (e.key === '1') pickArm('PSM2');
@@ -149,6 +175,7 @@ function move(dt, pad) {
 }
 
 let last;
+let padHeld = false; // the gamepad's Cross was down in the last frame
 let slowFrames = 0;
 let ratio = Math.min(devicePixelRatio, 1.5);
 let count = 0;
@@ -159,18 +186,32 @@ function frame(now) {
   if (elapsed > 500) elapsed = 0; // the page was hidden or paused
   const dt = Math.min(elapsed, 100) / 1000;
   const pad = gamepad();
-  const [cross, circle, padLeft, padRight] = [0, 1, 14, 15].map((i) => pressed(pad, i));
+  const [cross, circle, padLeft, padRight, padUp, padDown] = [0, 1, 14, 15, 12, 13].map((i) => pressed(pad, i));
   if (mode === 'walk') {
     move(dt, pad);
-    const near = nearRobot();
-    $('prompt').hidden = !near;
-    if (near && cross) useRobot();
+    const [patient, surgeon] = [near(BEDSIDE), near(CONSOLE)];
+    $('prompt').hidden = !patient && !surgeon;
+    $('prompt').lastChild.textContent = patient ? ' Work at the table' : ' Use robot';
+    $('not-ready').hidden = patient || !surgeon || table.finished;
+    if (!$('not-ready').hidden) $('prompt').hidden = true;
+    if (cross) use();
+  } else if (mode === 'table') {
+    // On the gamepad, the cross pad walks through the buttons. Cross presses one, or works with the tool once a tool is chosen.
+    const buttons = [...$('table').querySelectorAll('button')].filter((b) => b.offsetParent);
+    const now = buttons.indexOf(document.activeElement);
+    if (padUp || padLeft) buttons.at(now < 0 ? 0 : now - 1).focus();
+    if (padDown || padRight) buttons[(now + 1) % buttons.length].focus();
+    if (cross) { if (now < 0) table.press(); else buttons[now].click(); }
+    if (table.start && pad && !pad.buttons[0].pressed && !held.has(' ') && !held.has('enter') && padHeld) table.release();
+    if (circle) useTable(false);
   } else if (mode === 'robot') {
     panel.update(dt);
     if (padLeft) pickArm('PSM2');
     if (padRight) pickArm('PSM1');
     if (circle) leaveRobot();
   }
+  padHeld = Boolean(pad?.buttons[0].pressed);
+  table.update(dt, mode === 'table' ? [stick(pad?.axes[0]), stick(pad?.axes[1])] : [0, 0]);
   if (dimNow !== dimGoal) {
     dimNow = THREE.MathUtils.clamp(dimNow + Math.sign(dimGoal - dimNow) * dt / 1.3, 0, 1);
     room.setDim(dimNow * dimNow * (3 - 2 * dimNow));
@@ -192,6 +233,10 @@ function frame(now) {
   }
   if (mode === 'robot') {
     field.render(renderer, scene);
+  } else if (mode === 'table') {
+    renderer.toneMappingExposure = 0.8; // the lamps are bright this close
+    table.render(renderer, scene, innerWidth - 330, innerHeight);
+    renderer.toneMappingExposure = 1.3;
   } else if (briefingOpen() && briefing.showsArm) {
     briefing.render(renderer, now, dt);
   } else {
@@ -210,7 +255,7 @@ function frame(now) {
 }
 
 function resize() {
-  const side = mode === 'robot' ? 330 : 0;
+  const side = mode === 'robot' || mode === 'table' ? 330 : 0;
   renderer.setPixelRatio(ratio);
   $('view').style.left = `${side}px`;
   const [width, height] = [Math.max(1, innerWidth - side), innerHeight];
@@ -218,6 +263,7 @@ function resize() {
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
   field?.resize(width / height);
+  table?.resize(width / height);
 }
 
 // ---------------------------------------------------------------- start
@@ -236,10 +282,16 @@ try {
 }
 cart.root.traverse((o) => { if (o.isMesh) o.material.envMapIntensity = 0.65; }); // the room's reflections do not know what stands in their way
 scene.add(room.root, cart.root);
-moveCables = dressCart(cart, scene);
+const cables = dressCart(cart, scene);
+moveCables = () => { for (const cable of cables) cable.update(); };
 field = new FieldView(cart, room.screens.filter((s) => s.name === 'camera'));
 scene.add(field.root);
 room.captureReflections(renderer, scene);
+canvas.tabIndex = -1;
+table = new TableView({ room, field, docking: new Docking(cart, cables), moveCables, canvas, onLeave: () => useTable(false) });
+scene.add(table.root);
+cart.root.updateMatrixWorld(true);
+moveCables();
 room.refreshShadows();
 panel = new ArmPanel(Object.fromEntries(['joints', 'hint', 'depth', 'error', 'joint', 'tip'].map((id) => [id, $(id)])), field.camera);
 pickArm('PSM1');
@@ -256,4 +308,4 @@ $('status').textContent = '';
 $('enter').hidden = false;
 $('enter').focus();
 renderer.setAnimationLoop(frame);
-if (import.meta.env.DEV) window.theatre = { me, stats, renderer, camera, room, cart, field, briefing, setDim: (v) => { dimGoal = v; }, mode: () => mode };
+if (import.meta.env.DEV) window.theatre = { me, table, stats, renderer, camera, room, cart, field, briefing, setDim: (v) => { dimGoal = v; }, mode: () => mode };
