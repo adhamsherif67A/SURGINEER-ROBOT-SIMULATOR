@@ -1,0 +1,58 @@
+# Sources and licences
+
+Checked 2026-12-29. No surgeon has reviewed this project. Checking sources is not clinical validation.
+
+## Robot
+
+| What | Source | Licence | Status |
+|---|---|---|---|
+| Si joint chain, limits, remote centre | [`PSM_Si_physical.json`](https://github.com/jhu-dvrk/sawIntuitiveResearchKit/blob/main/share/kinematic/PSM_Si_physical.json), [`PSM_Si.json`](https://github.com/jhu-dvrk/sawIntuitiveResearchKit/blob/main/share/kinematic/PSM_Si.json) | MIT | Usable. The source calls its joint limits "a bit approximative" |
+| Si arm and setup arm meshes | [`dvrk_model`](https://github.com/jhu-dvrk/dvrk_model) | MIT | Usable, but the README says "Surface contours are estimates" |
+| Maryland bipolar 420172, cautery hook 420183, Cadiere 420049, medium-large clip applier 420327 | `dvrk_model`, `sawIntuitiveResearchKit/share/tool` | MIT, with a disclaimer that some instrument models derive from Intuitive's models | Tip meshes exist for all four |
+| Si endoscope, 0 and 30 degrees | `dvrk_model` `endoscopes.yaml` | MIT | One body mesh serves both angles |
+
+Values used from the Si files:
+- Parallelogram sides: 203.130 mm and 346.122 mm.
+- Yaw: ±2.964 rad. Pitch: -1.265 to 1.301 rad. Insertion: 0 to 290 mm.
+- Cautery hook: roll ±260°, wrist pitch ±80°, wrist yaw ±85°.
+
+## Surgical content
+
+| Used for | Source | Licence |
+|---|---|---|
+| Three critical view criteria | [PMC8195809](https://pmc.ncbi.nlm.nih.gov/articles/PMC8195809) | CC BY 4.0 |
+| Critical view limits: not achievable in about 1 in 6 cases of one surgeon's series | [PMC8523408](https://pmc.ncbi.nlm.nih.gov/articles/PMC8523408) | CC BY 4.0 |
+| Pneumoperitoneum 12-15 mmHg, reverse Trendelenburg with right side up, then docking (Si/Xi, single incision) | [PMC10257706](https://pmc.ncbi.nlm.nih.gov/articles/PMC10257706) | CC BY |
+| Assistant grasps the fundus; hook or Maryland dissects duct and artery (Si, single incision) | [PMC5996517](https://pmc.ncbi.nlm.nih.gov/articles/PMC5996517) | CC BY |
+| Example multi-port layout, from a different robot (Versius) | [PMC9762713](https://pmc.ncbi.nlm.nih.gov/articles/PMC9762713) | CC BY-NC-ND: cite facts only, do not adapt figures |
+
+Critical view of safety, paraphrased from PMC8195809:
+1. The hepatocystic triangle is cleared of fat and fibrous tissue.
+2. The lower third of the gallbladder is separated from the liver.
+3. Two, and only two, structures are seen entering the gallbladder.
+
+### Gaps to close before building the phases that need them
+- Multi-port placement for the Si specifically. The Si papers found describe single-incision surgery.
+- Retraction directions for exposing the hepatocystic triangle.
+- Which dissection errors cause which injury.
+- Licensed 3D models of the liver, gallbladder, ducts and arteries. Not searched yet.
+- The SAGES page and two reviews (PMC5835599, PMC3662947) could not be opened automatically.
+
+## Operating theatre
+
+[VA Surgical and Endovascular Services Design Guide](https://www.wbdg.org/FFC/VA/VADEGUID/dg_surgical_services.pdf), room ORRB1 "Operating Room, Robotics", pages 4-126 onward (plates dated 2022-08-31).
+
+- Plan: 26'-10" x 28'-8" (8.18 x 8.74 m). Area: 750 NSF (69.69 m²).
+- Finished ceiling: 10'-0" (3.05 m).
+- The guide calls it a typical template, not a specific built room. The site must say so, and must never call it a scan.
+- Reuse terms for the drawings were not checked. Use the dimensions; do not copy the plates.
+
+## Software and hosting
+
+| What | Licence or limits |
+|---|---|
+| [Three.js](https://www.npmjs.com/package/three) 0.188.0 | MIT |
+| [Vite](https://www.npmjs.com/package/vite), build tool only | MIT |
+| Tissue method: [XPBD, Macklin et al. 2016](https://doi.org/10.1145/2994258.2994272) | Published method; the code is our own |
+| [Firebase Spark plan](https://firebase.google.com/pricing) | No billing account. 50K sign-in users a month; Firestore 1 GiB, 50K reads and 20K writes a day |
+| [Supabase Free](https://supabase.com/pricing) | 50K users a month, 500 MB. Pauses after 1 week without activity |

@@ -1,0 +1,281 @@
+// Deformable tissue: extended position-based dynamics (XPBD) with small substeps.
+// Method: Macklin, Mueller, Chentanez 2016, doi:10.1145/2994258.2994272
+// Units are metres and seconds. All particles have mass 1.
+// shortcut: stiffness and tear values are tuned by eye, not measured. Replace them with sourced values before teaching with them.
+export const PARAMS = {
+  substeps: 14,
+  gravity: -9.81,
+  damping: 10, // velocity lost per second, as a rate
+  stretch: 2e-7, // XPBD compliance: 0 is rigid
+  bend: 4e-7,
+  volume: 0,
+  pressure: 1.1, // fills the shape to this multiple of its starting volume
+  link: 2e-5,
+  tearStretch: 0.008, // a link tears when this much longer than at rest
+  maxGrabSpeed: 0.25,
+  maxSpeed: 2,
+};
+
+const HALF_LENGTH = 0.04;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const radiusAt = (x) => 0.017 * (1 - 0.35 * clamp(x / HALF_LENGTH, -1, 1));
+
+/** Height of the liver bed under the shape. */
+export function bedHeight(x, z) {
+  return -(radiusAt(x) + 0.002) + (12 * z * z) / (1 + (z / 0.04) ** 2);
+}
+
+/** Turns a unit sphere into the pear-like test shape, in place. */
+export function shapeSphere(positions) {
+  for (let i = 0; i < positions.length; i += 3) {
+    const x = positions[i] * HALF_LENGTH;
+    const r = radiusAt(x);
+    positions[i] = x;
+    positions[i + 1] *= r;
+    positions[i + 2] *= r;
+  }
+}
+
+export class Tissue {
+  /** positions: Float32Array xyz of a closed mesh. indices: its triangles. */
+  constructor(positions, indices, params = {}) {
+    this.params = { ...PARAMS, ...params };
+    this.pos = positions;
+    this.prev = positions.slice();
+    this.vel = new Float32Array(positions.length);
+    this.count = positions.length / 3;
+    this.invMass = new Float32Array(this.count).fill(1);
+    this.tris = indices;
+    this.grad = new Float32Array(positions.length);
+    this.grab = null;
+    this.torn = 0;
+    this.cut = 0;
+    this.#buildEdges();
+    this.#buildLinks();
+    this.restVolume = this.volume() * this.params.pressure;
+  }
+
+  #buildEdges() {
+    const opposite = new Map(); // edge key -> vertices facing that edge
+    for (let t = 0; t < this.tris.length; t += 3) {
+      for (let k = 0; k < 3; k++) {
+        const a = this.tris[t + k];
+        const b = this.tris[t + ((k + 1) % 3)];
+        const c = this.tris[t + ((k + 2) % 3)];
+        const key = Math.min(a, b) * this.count + Math.max(a, b);
+        if (opposite.has(key)) opposite.get(key).push(c);
+        else opposite.set(key, [c]);
+      }
+    }
+    const edges = [];
+    const bends = [];
+    for (const [key, facing] of opposite) {
+      if (facing.length !== 2) throw new Error('Tissue mesh must be closed');
+      edges.push(Math.floor(key / this.count), key % this.count);
+      bends.push(...facing);
+    }
+    this.edges = Uint32Array.from(edges);
+    this.bends = Uint32Array.from(bends);
+    this.edgeRest = this.#restLengths(this.edges);
+    this.bendRest = this.#restLengths(this.bends);
+  }
+
+  #restLengths(pairs) {
+    return Float32Array.from({ length: pairs.length / 2 }, (_, i) => this.#distance(pairs[2 * i], pairs[2 * i + 1]));
+  }
+
+  #distance(a, b) {
+    const p = this.pos;
+    return Math.hypot(p[3 * a] - p[3 * b], p[3 * a + 1] - p[3 * b + 1], p[3 * a + 2] - p[3 * b + 2]);
+  }
+
+  /** Connective tissue: strands from the underside down to the liver bed. */
+  #buildLinks() {
+    const vertex = [];
+    const anchor = [];
+    const rest = [];
+    for (let i = 0; i < this.count; i++) {
+      const [x, y, z] = this.pos.subarray(3 * i, 3 * i + 3);
+      const bed = bedHeight(x, z);
+      if (y < 0 && y - bed < 0.006) {
+        vertex.push(i);
+        anchor.push(x, bed, z);
+        rest.push(y - bed);
+      }
+    }
+    this.linkVertex = Uint32Array.from(vertex);
+    this.linkAnchor = Float32Array.from(anchor);
+    this.linkRest = Float32Array.from(rest);
+    this.linkAlive = new Uint8Array(vertex.length).fill(1);
+  }
+
+  get linksLeft() {
+    return this.linkAlive.length - this.torn - this.cut;
+  }
+
+  cutLink(i) {
+    if (!this.linkAlive[i]) return;
+    this.linkAlive[i] = 0;
+    this.cut++;
+  }
+
+  volume() {
+    const { pos: p, tris } = this;
+    let v = 0;
+    for (let t = 0; t < tris.length; t += 3) {
+      const a = 3 * tris[t], b = 3 * tris[t + 1], c = 3 * tris[t + 2];
+      v += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1])
+        + p[a + 1] * (p[b + 2] * p[c] - p[b] * p[c + 2])
+        + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]);
+    }
+    return v / 6;
+  }
+
+  /** Holds every vertex within radius of a point, until release(). */
+  grabAt(x, y, z, radius = 0.007) {
+    this.release();
+    const ids = [];
+    const offsets = [];
+    for (let i = 0; i < this.count; i++) {
+      const dx = this.pos[3 * i] - x, dy = this.pos[3 * i + 1] - y, dz = this.pos[3 * i + 2] - z;
+      if (dx * dx + dy * dy + dz * dz < radius * radius) {
+        ids.push(i);
+        offsets.push(dx, dy, dz);
+        this.invMass[i] = 0;
+      }
+    }
+    if (ids.length) this.grab = { ids, offsets, at: [x, y, z], target: [x, y, z] };
+    return ids.length > 0;
+  }
+
+  moveGrab(x, y, z) {
+    if (this.grab) this.grab.target = [x, y, z];
+  }
+
+  release() {
+    if (!this.grab) return;
+    for (const i of this.grab.ids) this.invMass[i] = 1;
+    this.grab = null;
+  }
+
+  step(dt) {
+    const h = dt / this.params.substeps;
+    for (let s = 0; s < this.params.substeps; s++) this.#substep(h);
+    this.#tearLinks();
+  }
+
+  #substep(h) {
+    const { pos: p, prev, vel: v, invMass: w, params } = this;
+    const keep = Math.exp(-params.damping * h);
+    for (let i = 0; i < this.count; i++) {
+      const k = 3 * i;
+      prev[k] = p[k]; prev[k + 1] = p[k + 1]; prev[k + 2] = p[k + 2];
+      if (w[i] === 0) continue;
+      v[k + 1] += params.gravity * h;
+      p[k] += v[k] * h; p[k + 1] += v[k + 1] * h; p[k + 2] += v[k + 2] * h;
+    }
+    this.#moveGrabbed(h);
+    this.#solvePairs(this.edges, this.edgeRest, params.stretch / (h * h));
+    this.#solvePairs(this.bends, this.bendRest, params.bend / (h * h));
+    this.#solveLinks(params.link / (h * h));
+    this.#solveVolume(params.volume / (h * h));
+    for (let i = 0; i < this.count; i++) {
+      const k = 3 * i;
+      if (w[i] === 0) { v[k] = v[k + 1] = v[k + 2] = 0; continue; }
+      const floor = bedHeight(p[k], p[k + 2]);
+      if (p[k + 1] < floor) p[k + 1] = floor;
+      const vx = (p[k] - prev[k]) / h * keep;
+      const vy = (p[k + 1] - prev[k + 1]) / h * keep;
+      const vz = (p[k + 2] - prev[k + 2]) / h * keep;
+      const speed = Math.hypot(vx, vy, vz);
+      const limit = speed > params.maxSpeed ? params.maxSpeed / speed : 1;
+      v[k] = vx * limit; v[k + 1] = vy * limit; v[k + 2] = vz * limit;
+    }
+  }
+
+  #moveGrabbed(h) {
+    if (!this.grab) return;
+    const { ids, offsets, at, target } = this.grab;
+    const d = [target[0] - at[0], target[1] - at[1], target[2] - at[2]];
+    const length = Math.hypot(...d);
+    const reach = this.params.maxGrabSpeed * h;
+    const part = length > reach ? reach / length : 1;
+    for (let c = 0; c < 3; c++) at[c] += d[c] * part;
+    ids.forEach((id, n) => {
+      for (let c = 0; c < 3; c++) this.pos[3 * id + c] = at[c] + offsets[3 * n + c];
+    });
+  }
+
+  #solvePairs(pairs, rest, alpha) {
+    const { pos: p, invMass: w } = this;
+    for (let e = 0; e < rest.length; e++) {
+      const i = pairs[2 * e], j = pairs[2 * e + 1];
+      const sum = w[i] + w[j];
+      if (sum === 0) continue;
+      const a = 3 * i, b = 3 * j;
+      const dx = p[a] - p[b], dy = p[a + 1] - p[b + 1], dz = p[a + 2] - p[b + 2];
+      const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (length < 1e-9) continue;
+      const s = (rest[e] - length) / ((sum + alpha) * length);
+      const si = s * w[i], sj = s * w[j];
+      p[a] += dx * si; p[a + 1] += dy * si; p[a + 2] += dz * si;
+      p[b] -= dx * sj; p[b + 1] -= dy * sj; p[b + 2] -= dz * sj;
+    }
+  }
+
+  #solveLinks(alpha) {
+    const { pos: p, invMass: w, linkAnchor: q } = this;
+    for (let n = 0; n < this.linkVertex.length; n++) {
+      const i = this.linkVertex[n];
+      if (!this.linkAlive[n] || w[i] === 0) continue;
+      const a = 3 * i, b = 3 * n;
+      const dx = p[a] - q[b], dy = p[a + 1] - q[b + 1], dz = p[a + 2] - q[b + 2];
+      const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (length <= this.linkRest[n]) continue; // strands pull, they never push
+      const s = (this.linkRest[n] - length) / ((w[i] + alpha) * length);
+      p[a] += dx * s; p[a + 1] += dy * s; p[a + 2] += dz * s;
+    }
+  }
+
+  #solveVolume(alpha) {
+    const { pos: p, invMass: w, tris, grad: g } = this;
+    g.fill(0);
+    let volume = 0;
+    for (let t = 0; t < tris.length; t += 3) {
+      const a = 3 * tris[t], b = 3 * tris[t + 1], c = 3 * tris[t + 2];
+      const ax = p[a], ay = p[a + 1], az = p[a + 2];
+      const bx = p[b], by = p[b + 1], bz = p[b + 2];
+      const cx = p[c], cy = p[c + 1], cz = p[c + 2];
+      const gx = by * cz - bz * cy, gy = bz * cx - bx * cz, gz = bx * cy - by * cx;
+      volume += ax * gx + ay * gy + az * gz;
+      g[a] += gx; g[a + 1] += gy; g[a + 2] += gz;
+      g[b] += cy * az - cz * ay; g[b + 1] += cz * ax - cx * az; g[b + 2] += cx * ay - cy * ax;
+      g[c] += ay * bz - az * by; g[c + 1] += az * bx - ax * bz; g[c + 2] += ax * by - ay * bx;
+    }
+    let sum = 0;
+    for (let i = 0; i < this.count; i++) {
+      const k = 3 * i;
+      sum += w[i] * (g[k] * g[k] + g[k + 1] * g[k + 1] + g[k + 2] * g[k + 2]);
+    }
+    if (sum === 0) return;
+    // volume and g both carry a factor 6, so scale the correction by it once.
+    const s = (6 * this.restVolume - volume) / (sum + 36 * alpha);
+    for (let i = 0; i < this.count; i++) {
+      const k = 3 * i, si = s * w[i];
+      p[k] += g[k] * si; p[k + 1] += g[k + 1] * si; p[k + 2] += g[k + 2] * si;
+    }
+  }
+
+  #tearLinks() {
+    const { pos: p, linkAnchor: q } = this;
+    for (let n = 0; n < this.linkVertex.length; n++) {
+      if (!this.linkAlive[n]) continue;
+      const a = 3 * this.linkVertex[n], b = 3 * n;
+      const length = Math.hypot(p[a] - q[b], p[a + 1] - q[b + 1], p[a + 2] - q[b + 2]);
+      if (length > this.linkRest[n] + this.params.tearStretch) {
+        this.linkAlive[n] = 0;
+        this.torn++;
+      }
+    }
+  }
+}
