@@ -1,6 +1,6 @@
 # Sources and licences
 
-Checked 2026-12-29. No surgeon has reviewed this project. Checking sources is not clinical validation.
+Checked 2026-12-29 and 2026-12-30. No surgeon has reviewed this project. Checking sources is not clinical validation.
 
 ## Robot
 
@@ -49,12 +49,28 @@ Critical view of safety, paraphrased from PMC8195809:
 2. The lower third of the gallbladder is separated from the liver.
 3. Two, and only two, structures are seen entering the gallbladder.
 
-### Gaps to close before building the phases that need them
-- Multi-port placement for the Si specifically. The Si papers found describe single-incision surgery.
-- Retraction directions for exposing the hepatocystic triangle.
-- Which dissection errors cause which injury.
-- Licensed 3D models of the liver, gallbladder, ducts and arteries. Not searched yet.
-- The SAGES page and two reviews (PMC5835599, PMC3662947) could not be opened automatically.
+The step list, `STEPS.md`, names the source of every step, mistake and number, with its licence. Added on 2026-12-30: PMC10201064 (CC BY-NC 4.0), PMC6397793 (CC BY-NC 4.0), PMC3123967 (CC BY 3.0), PMC11782402 (CC BY 4.0), PMC9815782 (CC BY 3.0), PMC4878639 (CC BY 4.0). From the two NC papers, cite facts only.
+
+### Still open
+- Port plan for the Si with separate ports. Not found in a free paper. We follow the Xi plan of PMC10950418 and must say so.
+- PMC5835599, PMC3662947, PMC2769095 and the SAGES pages do not allow automatic reading. A search extract says PMC5835599 asks for at least 10 cm between port and target on the Si. The paper itself was not read, so do not use that number. The owner can open these pages in a normal browser.
+- No source yet for the force that tears tissue, the speed of bleeding or the spread of heat.
+
+## Anatomy models
+
+Checked on 2026-12-30: licences, part lists and sizes. **No model file has been downloaded or looked at yet**, so their quality is unknown.
+
+| Model | Has | Licence | Decision |
+|---|---|---|---|
+| [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html), `partof_BP3D_4.0_obj_99.zip`, 62 MB | Gallbladder (FJ2817), cystic duct (FJ3080), common hepatic duct (FJ3079), the rest of the bile duct without its own name (FJ3096, FJ3123), right hepatic artery trunk (FJ3117), liver in segments, portal vein, stomach, duodenum, colon. **No cystic artery** | [CC BY 4.0](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html). Older copies say CC BY-SA | **Use.** Main source |
+| [HuBMAP male blood vessels v1.3](https://cdn.humanatlas.io/digital-objects/ref-organ/blood-vasculature-male/v1.3/assets/3d-vh-m-blood-vasculature.glb), 18 MB | Cystic artery and vein, hepatic arteries, portal vein | CC BY 4.0, [doi](https://doi.org/10.48539/HBM473.XTPP.725) | **Use** for the cystic artery |
+| [HuBMAP male liver v1.2](https://cdn.humanatlas.io/digital-objects/ref-organ/liver-male/v1.2/assets/3d-vh-m-liver.glb), 1.1 MB | Liver with lobes and ligaments. No gallbladder | CC BY 4.0, [doi](https://doi.org/10.48539/HBM896.WMSL.867) | Spare liver |
+| [Z-Anatomy](https://github.com/Z-Anatomy) | Built on BodyParts3D | CC BY-SA 4.0 | Not needed |
+| [3D-IRCADb-01](https://www.ircad.fr/research/data-sets/liver-segmentation-3d-ircadb-01/) | Liver scans with meshes | CC BY-NC-ND 4.0 | **Not usable:** no changes allowed |
+
+- Credit line that BodyParts3D asks for: "BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International".
+- The two atlases show two different bodies. We must fit the cystic artery to the other body ourselves, so its path is **our own** and the site must say so.
+- Neither has the peritoneum, the fat in the triangle or the cystic lymph node as separate parts. We make those ourselves.
 
 ## Operating theatre
 
@@ -71,7 +87,7 @@ Robot position and arm order:
 | Used for | Source | Licence |
 |---|---|---|
 | Cart over the patient's right shoulder. Camera at the umbilicus, instruments to both sides. Written for the Xi | [PMC10950418](https://pmc.ncbi.nlm.nih.gov/articles/PMC10950418) | CC BY 4.0 |
-| Robot at the patient's right shoulder | [PMC6791390](https://pmc.ncbi.nlm.nih.gov/articles/PMC6791390) | Not checked, facts cited only |
+| Robot at the patient's right shoulder | [PMC6791390](https://pmc.ncbi.nlm.nih.gov/articles/PMC6791390) | CC BY 3.0 |
 
 The VA plan shows the robot at the patient's feet. We follow the papers instead, because they describe this operation.
 

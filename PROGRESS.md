@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-29:** plan approved. Steps 1 to 3 are built. Next: step 4, after the owner says go.
+**Status, 2026-12-30:** steps 1 to 3 are built. Step 4 is finished and waits for the owner to approve `STEPS.md`. Next: step 5, after that approval.
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -35,7 +35,7 @@ Each ends with a commit and something the owner can open.
 1. **Done.** Tissue test: one gallbladder-like shape to pull and dissect. Go on only if it holds 30 frames per second.
 2. **Done.** Robot: Si arm on its real joints, driven by keyboard and gamepad. An automatic test checks that the shaft always passes through the remote centre.
 3. **Done.** Theatre: VA room, walking, collisions, "E - Use robot".
-4. Close the gaps in the surgical sources and find licensed anatomy models. Owner approves the step list.
+4. **Waiting for approval.** Close the gaps in the surgical sources and find licensed anatomy models. Owner approves the step list.
 5. Access phase: hand steps, ports, docking.
 6. Exposure phase, with automated assistants.
 7. Critical view phase: dissection, bleeding and injury consequences, the three criteria.
@@ -111,6 +111,13 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - It is on the briefing, in the corner of the room, on the wall screen, on the side panels and in the browser tab. It is not on the robot, where it could look like a maker's mark.
 - One web search found no other SurgiNeer. No trademark register was checked. Do that before publishing.
 - The hidden preview pane draws one picture per second, and the room lights then never change. This is not a fault of the page.
+
+## Step 4 result (2026-12-30)
+- `STEPS.md` is the sourced step list for the three phases, with the mistakes, the critical injuries and the numbers. The models and the open gaps are in `SOURCES.md`.
+- To do in step 5: move the ports to the lines in `STEPS.md` and add the helper port.
+- To do in step 6: ask the owner before downloading the two atlases (62 MB and 18 MB), look at their quality, and give the camera its 30 degree angle.
+- PMC and SAGES pages block automatic reading. NCBI's `efetch` service works for papers with an open licence, one at a time.
+- No code changed in this step.
 
 ## Documentation folder (asked for by the owner on 2026-12-29)
 - The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation": `Documentation.html`, `Photos`, `Videos`, `Designs`. After every step, add that step's text, photos, a video and designs.
