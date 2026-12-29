@@ -66,3 +66,8 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 
 ## Room, agreed on 2026-12-29
 - The owner accepted the described look. Equipment positions are our proposal and need checking against sources in step 3. Colours and materials have no source yet.
+
+## Documentation folder (asked for by the owner on 2026-12-29)
+- The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation": `Documentation.html`, `Photos`, `Videos`, `Designs`. After every step, add that step's text, photos, a video and designs.
+- It holds the proposed room theme: bright modern room, cool white and pale blue-green, teal drapes, steel, accent `#0b6e8a`. Not approved yet.
+- Videos recorded in the browser carry a wrong length. Repack them with `ffmpeg -i in.mp4 -c copy -movflags +faststart out.mp4`.
