@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ArmPanel, gamepad, held } from './arm-panel.js';
+import { Briefing } from './briefing.js';
 import { FieldView } from './field-view.js';
 import { loadRobot } from './load-robot.js';
 import { PatientCart } from './patient-cart.js';
@@ -11,6 +12,8 @@ import { walk } from './walk.js';
 
 const $ = (id) => document.getElementById(id);
 const WALK = 1.5; // metres per second
+const briefing = new Briefing(); // the text can be read while the room loads
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 let renderer;
 try {
@@ -35,9 +38,10 @@ let room;
 let cart;
 let field;
 let panel;
+let parts;
 let mode = 'intro'; // intro, walk, moving (between the two), robot
-let dimGoal = 0;
-let dimNow = 0;
+let dimGoal = 1;
+let dimNow = 1;
 
 // ---------------------------------------------------------------- looking around
 
@@ -78,6 +82,21 @@ async function leaveRobot() {
   $('robot').hidden = true;
   room.refreshShadows(); // the arms have moved
   resize();
+  $('fade').style.opacity = 0;
+  mode = 'walk';
+  dimGoal = 0;
+}
+
+const briefingOpen = () => !$('intro').hidden;
+
+async function enterRoom() {
+  if (mode !== 'intro') return;
+  mode = 'moving';
+  canvas.requestPointerLock?.()?.catch?.(() => {});
+  $('fade').style.opacity = 1;
+  await wait(380);
+  $('intro').hidden = $('stage').hidden = true;
+  camera.clearViewOffset();
   $('fade').style.opacity = 0;
   mode = 'walk';
   dimGoal = 0;
@@ -150,8 +169,15 @@ function frame(now) {
     dimNow = THREE.MathUtils.clamp(dimNow + Math.sign(dimGoal - dimNow) * dt / 1.3, 0, 1);
     room.setDim(dimNow * dimNow * (3 - 2 * dimNow));
   }
-  camera.position.set(me.x, EYE_HEIGHT, me.z);
-  camera.rotation.set(me.pitch, me.yaw, 0);
+  if (briefingOpen()) {
+    const drift = still.matches ? 0 : Math.sin(now / 9000);
+    camera.position.set(-1.5 + 0.12 * drift, 1.6, -0.4 + 0.1 * drift);
+    camera.lookAt(-0.2, 0.9, 0.85);
+    Briefing.centre(camera, Briefing.area());
+  } else {
+    camera.position.set(me.x, EYE_HEIGHT, me.z);
+    camera.rotation.set(me.pitch, me.yaw, 0);
+  }
 
   count += 1;
   if (count % 5 === 0) { // screens refresh a few at a time
@@ -160,6 +186,8 @@ function frame(now) {
   }
   if (mode === 'robot') {
     field.render(renderer, scene);
+  } else if (briefingOpen() && briefing.showsArm) {
+    briefing.render(renderer, now, dt);
   } else {
     if (count % 8 === 0) field.renderToScreens(renderer, scene);
     renderer.render(scene, camera);
@@ -189,7 +217,8 @@ function resize() {
 // ---------------------------------------------------------------- start
 
 try {
-  const [loadedRoom, parts] = await Promise.all([Room.load((share) => { $('progress').value = share * 0.95; }), loadRobot(specs)]);
+  let loadedRoom;
+  [loadedRoom, parts] = await Promise.all([Room.load((share) => { $('progress').value = share * 0.95; }), loadRobot(specs)]);
   room = loadedRoom;
   cart = new PatientCart(specs);
   cart.attachMeshes(parts);
@@ -210,16 +239,14 @@ pickArm('PSM1');
 $('left').onclick = () => pickArm('PSM2');
 $('right').onclick = () => pickArm('PSM1');
 $('leave').onclick = leaveRobot;
-$('enter').onclick = () => {
-  $('intro').hidden = true;
-  mode = 'walk';
-  canvas.requestPointerLock?.()?.catch?.(() => {});
-};
+$('enter').onclick = enterRoom;
+briefing.setModel(specs, parts, room.reflections[1]);
+room.setDim(dimNow);
 addEventListener('resize', resize);
 resize();
 $('progress').hidden = true;
-$('status').textContent = 'Ready.';
+$('status').textContent = '';
 $('enter').hidden = false;
 $('enter').focus();
 renderer.setAnimationLoop(frame);
-if (import.meta.env.DEV) window.theatre = { me, stats, renderer, camera, room, cart, field, setDim: (v) => { dimGoal = v; }, mode: () => mode };
+if (import.meta.env.DEV) window.theatre = { me, stats, renderer, camera, room, cart, field, briefing, setDim: (v) => { dimGoal = v; }, mode: () => mode };

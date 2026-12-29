@@ -39,7 +39,7 @@ Each ends with a commit and something the owner can open.
 5. Access phase: hand steps, ports, docking.
 6. Exposure phase, with automated assistants.
 7. Critical view phase: dissection, bleeding and injury consequences, the three criteria.
-8. Briefing screen, arm anatomy panel, medical/engineering switch, hints, sound and voice.
+8. Hints, sound and voice. **Done early, on the owner's request:** briefing screen, arm anatomy panel, medical/engineering switch.
 9. Results, versioned scoring, accounts.
 10. Credits, phone version (explanations only), test on a mid-range laptop, publish.
 
@@ -83,6 +83,15 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - About 18 ms to draw one picture on Intel UHD graphics at 1536 x 1152, looking at the patient. The 11 ms under step 3 was measured before he was added, and maybe from another view, so the two do not compare directly.
 - `node tools/bake-room.js 48` gives a quick, grainy preview.
 - 24 tests pass.
+
+## Briefing screen (asked for by the owner on 2026-12-30, before step 4)
+- Theme "Lights down", chosen from three sketches: the real room, dimmed, behind warm lamp-coloured controls. Colours: background `#07090d`, accent `#f2c572`, text `#f3f1ec` and `#b3b9c2`.
+- It is the first view of `theatre.html`. Texts: `src/briefing-text.js`. Screen and labelled arm: `src/briefing.js`. Joint ranges are read from `src/robot-joints.json`.
+- The labelled arm is the left arm with the Maryland forceps. Choosing a part lights it, darkens the others and moves its joint. The setup arm and base do not move.
+- The screen says that the operation, timer and score are not built yet. Remove that note, and fill in "Last attempt", in step 9. List the critical injuries in step 4.
+- On a narrow window the picture sits above the text. The rest of the phone version is still step 10.
+- The robot control panel is still light. The clip applier is listed as "used in a later version".
+- 26 tests pass.
 
 ## Documentation folder (asked for by the owner on 2026-12-29)
 - The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation": `Documentation.html`, `Photos`, `Videos`, `Designs`. After every step, add that step's text, photos, a video and designs.

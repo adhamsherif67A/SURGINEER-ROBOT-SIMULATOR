@@ -3,26 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Operating room</title>
+<title>Surgical robot simulator</title>
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body class="theatre">
 <main id="view"></main>
 <div id="fade"></div>
-<section class="card" id="intro">
-  <h1>Operating room</h1>
-  <p id="status" role="status">Loading the room.</p>
-  <progress id="progress" max="1" value="0"></progress>
-  <button id="enter" hidden>Enter the operating room</button>
-  <dl class="keys">
-    <dt>Walk</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd>
-    <dt>Look</dt><dd>Mouse</dd>
-    <dt>Walk faster</dt><dd><kbd>Shift</kbd></dd>
-    <dt>Use the robot</dt><dd><kbd>E</kbd> when you are close</dd>
-  </dl>
-  <p class="note">PS4 controller: left stick walks, right stick looks, Cross uses the robot, Circle leaves it.</p>
-  <p class="note">The room follows a published US Veterans Affairs template for robotic operating rooms. It is not a scan of a real room. The patient is a computer-made man, not a real person. No surgeon has reviewed this simulator.</p>
-  <p class="note"><a href="robot.html">Robot test</a> <a href="index.html">Tissue test</a></p>
+<div id="stage" hidden><svg id="leaders" aria-hidden="true"></svg></div>
+<section id="intro" aria-labelledby="title">
+  <header>
+    <p>Case 001</p>
+    <div id="reading" role="group" aria-label="Way of reading">
+      <button type="button" value="medical">Medical</button><button type="button" value="engineering">Engineering</button>
+    </div>
+  </header>
+  <h1 id="title">Robot-assisted gallbladder removal</h1>
+  <p id="about"></p>
+  <div id="start">
+    <button id="enter" hidden>Enter operating room</button>
+    <progress id="progress" max="1" value="0" aria-label="Loading"></progress>
+    <p id="status" role="status">Loading the room.</p>
+  </div>
+  <nav id="tabs" aria-label="Details">
+    <button type="button" value="robot" aria-controls="tab-robot">The robot</button>
+    <button type="button" value="instruments" aria-controls="tab-instruments">Instruments</button>
+    <button type="button" value="pass" aria-controls="tab-pass">How to pass</button>
+    <button type="button" value="controls" aria-controls="tab-controls">Controls</button>
+  </nav>
+  <ol id="phases">
+    <li><b>Access</b> Open the way in and dock the robot.</li>
+    <li><b>Exposure</b> Lift the gallbladder to show the area where its duct and artery run.</li>
+    <li><b>Critical view of safety</b> Clear the tissue until only two structures are seen entering the gallbladder.</li>
+  </ol>
+  <div id="tab-robot" hidden>
+    <h2 id="part-name"></h2>
+    <p id="part-text" aria-live="polite"></p>
+  </div>
+  <div id="tab-instruments" hidden><dl id="instruments"></dl></div>
+  <div id="tab-pass" hidden>
+    <dl>
+      <dt>Critical view of safety, all three</dt>
+      <dd>The triangle beside the gallbladder is cleared of fat and fibrous tissue.</dd>
+      <dd>The lower third of the gallbladder is separated from the liver.</dd>
+      <dd>Two, and only two, structures are seen entering the gallbladder.</dd>
+      <dt>No critical injury</dt><dd>Nothing is damaged that must be kept.</dd>
+      <dt>Time</dt><dd>20 minutes, counted from your first movement.</dd>
+      <dt>Last attempt</dt><dd>None yet.</dd>
+    </dl>
+    <p class="fine">The three criteria come from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8195809" target="_blank" rel="noopener">published surgical guidance</a>. The pass rule and time limit are our design, not a validated standard.</p>
+  </div>
+  <div id="tab-controls" hidden>
+    <dl class="keys">
+      <dt>Walk</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd>
+      <dt>Look</dt><dd>Mouse</dd>
+      <dt>Walk faster</dt><dd><kbd>Shift</kbd></dd>
+      <dt>Use the robot</dt><dd><kbd>E</kbd> when you are close</dd>
+    </dl>
+    <p class="fine">PS4 controller: left stick walks, right stick looks, Cross uses the robot, Circle leaves it.</p>
+    <p class="fine">Test pages: <a href="robot.html">robot</a>, <a href="index.html">tissue</a>.</p>
+  </div>
+  <footer>
+    <p><b>Early version.</b> You can walk the room and move the robot. The operation, the timer and the score are still being built.</p>
+    <p>A score here will be practice feedback, not a judgement of competence. No surgeon has reviewed this simulator. The room follows a US Veterans Affairs template and is not a scan. The patient is computer-made, not a real person.</p>
+  </footer>
 </section>
 <p id="prompt" role="status" hidden><kbd>E</kbd> Use robot</p>
 <section class="side" id="robot" hidden>
