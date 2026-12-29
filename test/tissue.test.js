@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testShape } from '../src/shape.js';
-import { Tissue } from '../src/tissue.js';
+import { Tissue, bedHeight } from '../src/tissue.js';
 
 function make() {
   const g = testShape();
@@ -64,4 +64,14 @@ test('a freed shape keeps its length when held up, instead of folding', () => {
   t.moveGrab(x, y + 0.08, z);
   run(t, 2.5);
   assert.ok(length() / before > 0.8, `kept ${length() / before}`);
+});
+
+test('held tissue cannot be pushed through the liver', () => {
+  const t = make();
+  const [x, y, z] = top(t);
+  t.grabAt(x, y, z);
+  t.moveGrab(x, y - 0.08, z);
+  run(t, 2);
+  for (let i = 0; i < t.count; i++) assert.ok(t.pos[3 * i + 1] >= bedHeight(t.pos[3 * i], t.pos[3 * i + 2]) - 1e-6, `point ${i} is under the liver`);
+  assert.ok(volumeError(t) < 0.1, `volume error ${volumeError(t)}`);
 });

@@ -2,16 +2,16 @@
 // Method: Macklin, Mueller, Chentanez 2016, doi:10.1145/2994258.2994272
 // Units are metres and seconds. All particles have mass 1.
 // shortcut: stiffness and tear values are tuned by eye, not measured. Replace them with sourced values before teaching with them.
-export const PARAMS = {
+const PARAMS = {
   substeps: 14,
   gravity: -9.81,
   damping: 10, // velocity lost per second, as a rate
   stretch: 2e-7, // XPBD compliance: 0 is rigid
   bend: 4e-7,
-  volume: 0,
   pressure: 1.1, // fills the shape to this multiple of its starting volume
   link: 2e-5,
   tearStretch: 0.008, // a link tears when this much longer than at rest
+  grabRadius: 0.007,
   maxGrabSpeed: 0.25,
   maxSpeed: 2,
 };
@@ -38,8 +38,7 @@ export function shapeSphere(positions) {
 
 export class Tissue {
   /** positions: Float32Array xyz of a closed mesh. indices: its triangles. */
-  constructor(positions, indices, params = {}) {
-    this.params = { ...PARAMS, ...params };
+  constructor(positions, indices) {
     this.pos = positions;
     this.prev = positions.slice();
     this.vel = new Float32Array(positions.length);
@@ -52,7 +51,7 @@ export class Tissue {
     this.cut = 0;
     this.#buildEdges();
     this.#buildLinks();
-    this.restVolume = this.volume() * this.params.pressure;
+    this.restVolume = this.volume() * PARAMS.pressure;
   }
 
   #buildEdges() {
@@ -131,14 +130,14 @@ export class Tissue {
     return v / 6;
   }
 
-  /** Holds every vertex within radius of a point, until release(). */
-  grabAt(x, y, z, radius = 0.007) {
+  /** Holds every vertex near a point, until release(). */
+  grabAt(x, y, z) {
     this.release();
     const ids = [];
     const offsets = [];
     for (let i = 0; i < this.count; i++) {
       const dx = this.pos[3 * i] - x, dy = this.pos[3 * i + 1] - y, dz = this.pos[3 * i + 2] - z;
-      if (dx * dx + dy * dy + dz * dz < radius * radius) {
+      if (dx * dx + dy * dy + dz * dz < PARAMS.grabRadius ** 2) {
         ids.push(i);
         offsets.push(dx, dy, dz);
         this.invMass[i] = 0;
@@ -159,26 +158,26 @@ export class Tissue {
   }
 
   step(dt) {
-    const h = dt / this.params.substeps;
-    for (let s = 0; s < this.params.substeps; s++) this.#substep(h);
+    const h = dt / PARAMS.substeps;
+    for (let s = 0; s < PARAMS.substeps; s++) this.#substep(h);
     this.#tearLinks();
   }
 
   #substep(h) {
-    const { pos: p, prev, vel: v, invMass: w, params } = this;
-    const keep = Math.exp(-params.damping * h);
+    const { pos: p, prev, vel: v, invMass: w } = this;
+    const keep = Math.exp(-PARAMS.damping * h);
     for (let i = 0; i < this.count; i++) {
       const k = 3 * i;
       prev[k] = p[k]; prev[k + 1] = p[k + 1]; prev[k + 2] = p[k + 2];
       if (w[i] === 0) continue;
-      v[k + 1] += params.gravity * h;
+      v[k + 1] += PARAMS.gravity * h;
       p[k] += v[k] * h; p[k + 1] += v[k + 1] * h; p[k + 2] += v[k + 2] * h;
     }
     this.#moveGrabbed(h);
-    this.#solvePairs(this.edges, this.edgeRest, params.stretch / (h * h));
-    this.#solvePairs(this.bends, this.bendRest, params.bend / (h * h));
-    this.#solveLinks(params.link / (h * h));
-    this.#solveVolume(params.volume / (h * h));
+    this.#solvePairs(this.edges, this.edgeRest, PARAMS.stretch / (h * h));
+    this.#solvePairs(this.bends, this.bendRest, PARAMS.bend / (h * h));
+    this.#solveLinks(PARAMS.link / (h * h));
+    this.#solveVolume();
     for (let i = 0; i < this.count; i++) {
       const k = 3 * i;
       if (w[i] === 0) { v[k] = v[k + 1] = v[k + 2] = 0; continue; }
@@ -188,7 +187,7 @@ export class Tissue {
       const vy = (p[k + 1] - prev[k + 1]) / h * keep;
       const vz = (p[k + 2] - prev[k + 2]) / h * keep;
       const speed = Math.hypot(vx, vy, vz);
-      const limit = speed > params.maxSpeed ? params.maxSpeed / speed : 1;
+      const limit = speed > PARAMS.maxSpeed ? PARAMS.maxSpeed / speed : 1;
       v[k] = vx * limit; v[k + 1] = vy * limit; v[k + 2] = vz * limit;
     }
   }
@@ -198,11 +197,14 @@ export class Tissue {
     const { ids, offsets, at, target } = this.grab;
     const d = [target[0] - at[0], target[1] - at[1], target[2] - at[2]];
     const length = Math.hypot(...d);
-    const reach = this.params.maxGrabSpeed * h;
+    const reach = PARAMS.maxGrabSpeed * h;
     const part = length > reach ? reach / length : 1;
     for (let c = 0; c < 3; c++) at[c] += d[c] * part;
     ids.forEach((id, n) => {
-      for (let c = 0; c < 3; c++) this.pos[3 * id + c] = at[c] + offsets[3 * n + c];
+      const x = at[0] + offsets[3 * n], y = at[1] + offsets[3 * n + 1], z = at[2] + offsets[3 * n + 2];
+      this.pos[3 * id] = x;
+      this.pos[3 * id + 1] = Math.max(y, bedHeight(x, z));
+      this.pos[3 * id + 2] = z;
     });
   }
 
@@ -237,7 +239,7 @@ export class Tissue {
     }
   }
 
-  #solveVolume(alpha) {
+  #solveVolume() {
     const { pos: p, invMass: w, tris, grad: g } = this;
     g.fill(0);
     let volume = 0;
@@ -259,7 +261,7 @@ export class Tissue {
     }
     if (sum === 0) return;
     // volume and g both carry a factor 6, so scale the correction by it once.
-    const s = (6 * this.restVolume - volume) / (sum + 36 * alpha);
+    const s = (6 * this.restVolume - volume) / sum;
     for (let i = 0; i < this.count; i++) {
       const k = 3 * i, si = s * w[i];
       p[k] += g[k] * si; p[k + 1] += g[k + 1] * si; p[k + 2] += g[k + 2] * si;
@@ -272,7 +274,7 @@ export class Tissue {
       if (!this.linkAlive[n]) continue;
       const a = 3 * this.linkVertex[n], b = 3 * n;
       const length = Math.hypot(p[a] - q[b], p[a + 1] - q[b + 1], p[a + 2] - q[b + 2]);
-      if (length > this.linkRest[n] + this.params.tearStretch) {
+      if (length > this.linkRest[n] + PARAMS.tearStretch) {
         this.linkAlive[n] = 0;
         this.torn++;
       }

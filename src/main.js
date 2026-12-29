@@ -1,15 +1,21 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { cutAlongPath } from './cut.js';
 import { testShape } from './shape.js';
 import { Tissue, bedHeight } from './tissue.js';
 
 const $ = (id) => document.getElementById(id);
 const STEP = 1 / 60;
-const CUT_PIXELS = 14;
 
 // ?gpu=low asks the browser for the integrated graphics chip.
 const lowPower = new URLSearchParams(location.search).get('gpu') === 'low';
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: lowPower ? 'low-power' : 'high-performance' });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: lowPower ? 'low-power' : 'high-performance' });
+} catch (error) {
+  $('hint').textContent = 'This page needs WebGL, the 3D graphics feature of your browser, and it is not available. Try another browser, or turn on hardware acceleration in the browser settings.';
+  throw error;
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
@@ -23,6 +29,8 @@ const camera = new THREE.PerspectiveCamera(40, 1, 0.005, 2);
 camera.position.set(0.03, 0.07, 0.17);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+orbit.touches.ONE = null; // one finger pulls or cuts
+orbit.maxPolarAngle = Math.PI * 0.4; // never look up through the liver
 orbit.minDistance = 0.06;
 orbit.maxDistance = 0.4;
 
@@ -74,8 +82,10 @@ const hints = {
   dissect: 'Lift the tissue first, then drag across the pale strands to cut them.',
 };
 let tool;
+let pressed = false;
 function setTool(name) {
   tool = name;
+  pressed = false; // a drag never carries over to another tool
   for (const id of ['grasp', 'dissect']) $(id).setAttribute('aria-pressed', id === name);
   $('hint').textContent = hints[name];
 }
@@ -94,7 +104,6 @@ const pointer = new THREE.Vector2();
 const dragPlane = new THREE.Plane();
 const point = new THREE.Vector3();
 const low = new THREE.Vector3();
-let pressed = false;
 
 function aim(x, y) {
   pointer.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
@@ -104,52 +113,34 @@ function hitWall() {
   wall.geometry.computeBoundingSphere(); // the shape moves, so the cached sphere is stale
   return ray.intersectObject(wall)[0];
 }
-function cutUnderPointer() {
-  const hit = hitWall();
-  for (let i = 0; i < tissue.linkAlive.length; i++) {
-    if (!tissue.linkAlive[i]) continue;
-    point.fromArray(tissue.pos, 3 * tissue.linkVertex[i]);
-    low.fromArray(tissue.linkAnchor, 3 * i);
-    point.lerp(low, 0.5);
-    // Strands behind the wall are out of reach, as they would be for a real hook.
-    if (hit && point.distanceTo(camera.position) > hit.distance + 0.002) continue;
-    point.project(camera);
-    const dx = (point.x - pointer.x) * innerWidth / 2;
-    const dy = (point.y - pointer.y) * innerHeight / 2;
-    if (Math.hypot(dx, dy) < CUT_PIXELS) tissue.cutLink(i);
-  }
-}
 
-// A fast drag jumps many pixels between events, so cut along the whole path.
 const lastCut = new THREE.Vector2();
-function cutAlongPath(x, y) {
-  const steps = Math.ceil(Math.hypot(x - lastCut.x, y - lastCut.y) / CUT_PIXELS);
-  for (let i = 1; i <= steps; i++) {
-    aim(lastCut.x + (x - lastCut.x) * i / steps, lastCut.y + (y - lastCut.y) * i / steps);
-    cutUnderPointer();
-  }
-  lastCut.set(x, y);
+const nextCut = new THREE.Vector2();
+function cutTo(x, y) {
+  nextCut.set(x, y);
+  cutAlongPath(tissue, wall, camera, lastCut, nextCut, innerWidth, innerHeight);
+  lastCut.copy(nextCut);
 }
 
 const canvas = renderer.domElement;
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
-  aim(e.clientX, e.clientY);
   if (tool === 'grasp') {
+    aim(e.clientX, e.clientY);
     const hit = hitWall();
     if (!hit || !tissue.grabAt(...hit.point)) return;
     dragPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()), hit.point);
   } else {
     lastCut.set(e.clientX, e.clientY);
-    cutUnderPointer();
+    cutTo(e.clientX, e.clientY);
   }
   pressed = true;
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!pressed) return;
-  if (tool === 'dissect') { cutAlongPath(e.clientX, e.clientY); return; }
+  if (tool === 'dissect') { cutTo(e.clientX, e.clientY); return; }
   aim(e.clientX, e.clientY);
   if (ray.ray.intersectPlane(dragPlane, point)) tissue.moveGrab(...point);
 });
@@ -187,14 +178,17 @@ let owed = 0;
 let frames = [];
 let solves = [];
 function frame(now) {
-  const elapsed = last === undefined ? 0 : now - last;
+  let elapsed = last === undefined ? 0 : now - last;
+  if (elapsed > 500) elapsed = 0; // the page was hidden or paused, so this is not a slow frame
   last = now;
   // A slow computer slows the tissue down instead of freezing the page.
   owed = Math.min(owed + elapsed / 1000, 3 * STEP);
   const start = performance.now();
   while (owed >= STEP) { tissue.step(STEP); owed -= STEP; }
-  solves.push(performance.now() - start);
-  if (elapsed) frames.push(elapsed);
+  if (elapsed) {
+    solves.push(performance.now() - start);
+    frames.push(elapsed);
+  }
 
   wall.geometry.attributes.position.needsUpdate = true;
   wall.geometry.computeVertexNormals();

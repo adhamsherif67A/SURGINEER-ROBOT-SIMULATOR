@@ -43,12 +43,13 @@ Each ends with a commit and something the owner can open.
 9. Results, versioned scoring, accounts.
 10. Credits, phone version (explanations only), test on a mid-range laptop, publish.
 
-The RTX 5070 is faster than a mid-range laptop, so good speed there does not prove the target. Step 1 is also tested on integrated graphics.
+The test laptop is faster than a mid-range one, so good speed there does not prove the target. Speed is measured on its Intel UHD graphics.
 
 ## Step 1 result
 - Open it with `npm install`, then `npm run dev`. Tests: `npm test`. Speed: `node bench/tissue.js`.
 - 1,442 vertices, 14 substeps: about 2.5 ms per 1/60 s step on an i7-14700HX.
-- 139 to 165 frames per second on Intel UHD graphics, 1024 x 768 window or similar.
+- 139 to 165 frames per second on Intel UHD graphics, with the page in view.
+- Lower readings also seen: 39 during a pull soon after loading, and 12 to 17 just after loading or while the browser pane was hidden. Do not quote a speed in the paper without a proper measurement.
 - Not tested on a slower processor. The tissue runs on the processor, so that is the remaining speed risk.
 - Stiffness, tear length and shape are tuned by eye. They need sourced values, or a clear label, before teaching use.
 - The wall itself cannot be cut or perforated yet, only the strands under it.
