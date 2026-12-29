@@ -1,9 +1,10 @@
 // Builds the operating room, pre-calculates its bounced light for both lighting modes, and writes public/room.glb.
-// Usage: node tools/bake-room.js [rays]      Takes about a minute and uses all processor cores but two. 48 rays give a quick, grainy preview.
+// Usage: node tools/bake-room.js [rays]      Takes one to four minutes and uses all processor cores but two. 48 rays give a quick, grainy preview.
 import { readFile, writeFile } from 'node:fs/promises';
 import { cpus } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { Document, NodeIO } from '@gltf-transform/core';
+import { MeshoptSimplifier } from 'meshoptimizer';
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Ray, Vector3 } from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshBVH } from 'three-mesh-bvh';
@@ -23,6 +24,7 @@ if (isMainThread) await main();
 else work(workerData);
 
 async function robotTriangles() {
+  await MeshoptSimplifier.ready;
   // The docked robot casts shadows and reflects light, but its own light is worked out live by the page.
   const doc = await new NodeIO().read('public/robot.glb');
   const meshes = new Map(doc.getRoot().listMeshes().map((m) => [m.getName(), m]));
@@ -38,7 +40,9 @@ async function robotTriangles() {
     for (const primitive of meshes.get(o.userData.name).listPrimitives()) {
       const g = new BufferGeometry();
       g.setAttribute('position', new BufferAttribute(primitive.getAttribute('POSITION').getArray().slice(), 3));
-      g.setIndex([...primitive.getIndices().getArray()]);
+      // Its shadows do not need the screws: fewer triangles make the bake faster.
+      const index = Uint32Array.from(primitive.getIndices().getArray());
+      g.setIndex([...MeshoptSimplifier.simplifySloppy(index, g.attributes.position.array, 3, null, 3 * Math.min(index.length / 3, 600), 0.01)[0]]);
       list.push(g.applyMatrix4(o.matrixWorld));
     }
   });
@@ -93,7 +97,7 @@ async function main() {
     const every = ['drape', 'drapeLight', 'capCloth', 'tape', 'patientSkin', 'floor', 'wall', 'wallLow', 'ceiling'].includes(g.name);
     for (let i = g.start; i < g.start + g.geometry.attributes.position.count; i++) {
       const at = (list, scale) => [0, 1, 2].map((j) => Math.round(list[3 * i + j] * scale)).join();
-      const key = every ? i : `${at(data.position, 33)}/${at(data.normal, 2)}`;
+      const key = every ? i : `${at(data.position, g.name === 'robot' ? 12 : 33)}/${at(data.normal, 2)}`; // the robot only reflects light, so it needs less detail
       if (!same.has(key)) { same.set(key, i); unique.push(i); }
       leader[i] = same.get(key);
     }
@@ -111,6 +115,11 @@ async function main() {
   for (let i = 0; i < BOUNCES; i++) { await all('bounce'); spread(data.next, data.light); }
   for (const w of workers) w.terminate();
   for (let i = 0; i < vertexCount; i++) data.buried[i] = data.buried[leader[i]];
+  // Tight folds of cloth get no light at all here. Real cloth lets some through, so they also borrow from their neighbours.
+  for (const [m, g] of traced.entries()) {
+    if (!data.cloth[m]) continue;
+    for (let i = g.start; i < g.start + g.geometry.attributes.position.count; i++) if (data.light[6 * i + 1] < 0.06) data.buried[i] = 1;
+  }
   for (const g of traced) tidy(g, data, direct);
   await save(traced, groups.find((g) => g.name === 'glass'), data, room.solids);
   console.log(`${((Date.now() - started) / 1000).toFixed(0)} s`);
@@ -144,7 +153,7 @@ function tidy(g, data, direct) {
   };
   const light = data.light.subarray(6 * g.start, 6 * (g.start + n));
   const buried = data.buried.slice(g.start, g.start + n);
-  for (let round = 0; round < 6 && buried.includes(1); round++) {
+  for (let round = 0; round < 16 && buried.includes(1); round++) {
     const { sum, seen } = pass(light, (i) => buried[i], (i) => !buried[i]);
     for (let i = 0; i < n; i++) if (seen[i]) { buried[i] = 0; for (let j = 0; j < 6; j++) light[6 * i + j] = sum[6 * i + j] / seen[i]; }
   }

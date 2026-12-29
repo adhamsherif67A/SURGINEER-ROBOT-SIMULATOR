@@ -57,7 +57,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 ## Step 2 result
 - Open `robot.html` from the running dev server. Code: `src/robot-arm.js` (joints), `src/robot-input.js` (keyboard and gamepad), `src/robot-page.js` (page).
 - Tests, 500 random poses each: the shaft stays within 0.01 mm of the remote centre, and the tip is within 0.1 mm of the dVRK controller's own model. This compares two published models. It does not measure a real robot.
-- Rebuild the robot files: `python tools/robot-joints.py <dvrk_model clone>`, then `node tools/robot-meshes.js <dvrk_model clone>`. The result is 2 MB.
+- Rebuild the robot files: `python tools/robot-joints.py <dvrk_model clone>`, then `node tools/robot-meshes.js <dvrk_model clone>`. 
 - About 165 frames per second in the browser pane.
 - The gamepad was tested with simulated input only. The owner still has to try the real PS4 controller.
 - Movement speeds and the setup arm's pose are our choices, not source values.
@@ -66,7 +66,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 
 ## Step 3 result
 - Open `theatre.html` from the running dev server. Page: `src/theatre-page.js`. Room: `src/room.js`, its pictures on screens: `src/room-screens.js`. Endoscope view: `src/field-view.js`. Robot cart and docking: `src/patient-cart.js`, `src/theatre-layout.js`. Walking: `src/walk.js`. Joint panel shared with `robot.html`: `src/arm-panel.js`.
-- The room is modelled in `tools/room-build.js`. `node tools/bake-room.js` builds it, works out the bounced light for the bright and the dimmed mode, and writes `public/room.glb`. It takes 30 to 60 seconds. Run it again after any change to the room, the docking pose or the robot meshes.
+- The room is modelled in `tools/room-build.js`. `node tools/bake-room.js` builds it, works out the bounced light for the bright and the dimmed mode, and writes `public/room.glb`. It takes one to four minutes, depending on how warm the laptop is. Run it again after any change to the room, the docking pose or the robot meshes.
 - 343,528 triangles and 9.1 MB for the room, 2.4 MB for the robot.
 - About 11 ms to draw one picture on Intel UHD graphics at 1536 x 1152, timed directly. Frame counters are not reliable while the browser pane is hidden: it slows the page to about 28 per second.
 - 23 tests pass. `test/room.test.js` walks the real room file: the console and the robot can be reached, the walls and table cannot be crossed.
@@ -92,6 +92,16 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - On a narrow window the picture sits above the text. The rest of the phone version is still step 10.
 - The robot control panel is still light. The clip applier is listed as "used in a later version".
 - 26 tests pass.
+
+## Robot look (asked for by the owner on 2026-12-30, before step 4)
+- Joints, lengths, limits and entry points did not change. Only surfaces and details did. The owner chose bare arms for now; clear sterile drapes can come with the access phase (step 5).
+- `tools/robot-covers.js` finishes each published cover; `COVERS` lists what each part gets. `tools/robot-meshes.js <clone> [rays]` runs it, darkens the gaps between parts and writes `public/robot.glb` (about 40 s; 6 rays for a quick preview). Then run `node tools/bake-room.js`.
+- Colours and gap shading are stored in the points, so each part needs only one plastic and one metal material, plus the lights.
+- `src/cart-details.js` adds arm numbers and cables. The instrument cables follow the joints. `src/load-robot.js` adds the fine plastic grain.
+- The gap shading is worked out for the docked pose. It does not change when an arm moves.
+- 226,758 triangles and 5.6 MB for the robot, up from 2.4 MB. Drawing one picture on Intel UHD graphics took 14.9 and 14.8 ms with the new robot, 16.0 and 11.9 ms with the old one, in the same view at 983 x 737. The readings vary too much to name an exact cost.
+- The bake now also lights tight cloth folds from their neighbours. Before, a corner of the drape near the feet was black.
+- 27 tests pass.
 
 ## Documentation folder (asked for by the owner on 2026-12-29)
 - The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation": `Documentation.html`, `Photos`, `Videos`, `Designs`. After every step, add that step's text, photos, a video and designs.

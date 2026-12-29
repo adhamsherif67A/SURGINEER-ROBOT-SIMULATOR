@@ -13,7 +13,9 @@ Checked 2026-12-29. No surgeon has reviewed this project. Checking sources is no
 
 Files in this repository made from `dvrk_model`, commit `85543781b1420c6e2618087c6cec9ac50ae75e49`:
 - `src/robot-joints.json`: joint origins, axes and limits, expanded from its robot description without changes.
-- `public/robot.glb`: its meshes, converted, for the cart, all four arms, two instruments and the endoscope. The endoscope's colours are our choice. The instrument housing went from 280,064 to 12,200 triangles, and both wrist-pitch parts to 12,000. Other parts keep their triangles.
+- `public/robot.glb`: its meshes, converted, for the cart, all four arms, two instruments and the endoscope. The endoscope's colours are our choice. The instrument housing went from 280,064 to 12,200 triangles, and both wrist-pitch parts to 12,000. The covers of the arms, setup arms and column are finished by `tools/robot-covers.js`: rounded corners (up to 4 mm on the arms, 11 mm on the column), seams, screws, joint caps, buttons, stickers without words, lights and a longer cannula. **These details are our own design.** They are guided by public photos, and they are not measured from a real robot. The shaft colour follows photos.
+- Also ours: the arm numbers and cables (`src/cart-details.js`) and the base of the cart (`tools/room-build.js`). No company names or logos are used.
+- Photos looked at, not copied into the project: [Si cart, Cambridge Science Festival 2015](https://commons.wikimedia.org/wiki/File:Cmglee_Cambridge_Science_Festival_2015_da_Vinci.jpg) and [instruments, Fort Belvoir](https://commons.wikimedia.org/wiki/File:Fort_Belvoir_Community_Hospital_astounds_with_groundbreaking_technology_and_devotion_to_patient_care_120530-A-AJ780-010.jpg), both on Wikimedia Commons.
 - Its licence text ships as `public/robot-LICENSE.txt`.
 
 Values used from the Si files:

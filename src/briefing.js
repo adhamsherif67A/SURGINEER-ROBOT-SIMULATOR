@@ -4,6 +4,7 @@ import {
   PerspectiveCamera, Raycaster, RingGeometry, Scene, SphereGeometry, Vector3,
 } from 'three';
 import { INSTRUMENTS, INTRO, PARTS, REST } from './briefing-text.js';
+import { addGrain } from './load-robot.js';
 import { RobotArm } from './robot-arm.js';
 
 const $ = (id) => document.getElementById(id);
@@ -53,10 +54,15 @@ export class Briefing {
     this.#part = part;
     this.#since = performance.now();
     for (const { button, id } of this.labels ?? []) button.setAttribute('aria-pressed', id === part?.id);
-    for (const [name, material] of Object.entries(this.materials ?? {})) {
+    for (const [name, materials] of Object.entries(this.materials ?? {})) {
       const active = name === part?.id;
-      material.emissive.set(active ? LAMP : '#000').multiplyScalar(0.28);
-      material.color.copy(material.userData.color).multiplyScalar(part && !active ? 0.22 : 1);
+      for (const material of materials.values()) {
+        const { color, emissive, glow } = material.userData;
+        if (active) material.emissive.set(LAMP).multiplyScalar(0.28);
+        else material.emissive.copy(emissive);
+        material.emissiveIntensity = active ? 1 : part ? 0.2 * glow : glow;
+        material.color.copy(color).multiplyScalar(part && !active ? 0.22 : 1);
+      }
     }
     this.point?.material.color.set(!part || part.id === 'entry' ? LAMP : '#6b5730');
     this.#describe();
@@ -91,18 +97,20 @@ export class Briefing {
     this.arm.attachMeshes(library);
     this.scene.add(setup.root);
 
-    // Each part gets its own material, so one can light up while the others go dark.
+    // Each part gets its own materials, so one can light up while the others go dark.
     this.materials = {};
     const partOf = (o) => PARTS.find((p) => p.links.includes(o.name)) ?? (o.parent && partOf(o.parent));
     this.scene.traverse((o) => {
       if (!o.isMesh) return;
       const { id } = partOf(o);
-      if (!this.materials[id]) {
+      const own = this.materials[id] ??= new Map(); // shared material -> this part's copy
+      if (!own.has(o.material)) {
         const material = o.material.clone();
-        material.userData = { color: material.color.clone() };
-        this.materials[id] = material;
+        if (material.name === 'plastic') addGrain(material); // a copy loses it
+        material.userData = { color: material.color.clone(), emissive: material.emissive.clone(), glow: material.emissiveIntensity };
+        own.set(o.material, material);
       }
-      o.material = this.materials[id];
+      o.material = own.get(o.material);
     });
 
     for (const [name, value] of Object.entries(REST)) this.arm.set(name, value);
@@ -144,7 +152,8 @@ export class Briefing {
     const eye = this.box.getCenter(new Vector3()).addScaledVector(this.from, 3);
     const meshes = [];
     this.scene.traverse((o) => { if (o.isMesh && o.material !== this.point.material && !o.material.transparent) meshes.push(o); });
-    const own = meshes.filter((m) => m.material === this.materials[part.id]);
+    const copies = [...this.materials[part.id].values()];
+    const own = meshes.filter((m) => copies.includes(m.material));
     const ray = new Raycaster();
     const seen = [];
     for (const mesh of own) {

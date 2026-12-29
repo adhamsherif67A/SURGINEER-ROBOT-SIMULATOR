@@ -43,6 +43,8 @@ export const MATERIALS = {
   blue: ['#2b62ab', 0.45, 0],
   clearPlastic: ['#a9bcc6', 0.2, 0],
   bagRed: ['#a02a24', 0.5, 0],
+  robotCover: ['#94928b', 0.42, 0], // the two colours of the robot's own covers
+  robotSlate: ['#6b7073', 0.5, 0],
   indicator: ['#54e08a', 0.4, 0, [1.5, 2]],
   glass: ['#9fc4d2', 0.06, 0],
 };
@@ -862,13 +864,38 @@ function cartBase(p) {
   const turn = Math.atan2(CART.x - TABLE.x, CART.z - 0.72);
   p.solids.push([CART.x, CART.z, 0.3, 0.36, +turn.toFixed(3)]);
   p.at(CART.x, 0, CART.z, turn, () => {
-    p.box('white', 0.56, 0.17, 0.66, 0, 0.16, 0.06, 0.06);
-    p.box('greyPlastic', 0.58, 0.04, 0.68, 0, 0.09, 0.06, 0.018);
+    // Chassis: a dark skirt with a rubber bumper, and a grey shell above it.
+    p.box('greyPlastic', 0.56, 0.06, 0.66, 0, 0.085, 0.06, 0.02);
+    p.box('rubber', 0.584, 0.028, 0.684, 0, 0.118, 0.06, 0.012);
+    p.box('robotSlate', 0.56, 0.1, 0.66, 0, 0.18, 0.06, 0.04);
+    p.box('robotCover', 0.42, 0.03, 0.36, 0, 0.238, -0.04, 0.012);
     p.casters(0.46, 0.54, 0.05);
-    p.box('white', 0.42, 0.34, 0.16, 0, 0.42, 0.24, 0.05);
-    p.cyl('darkPlastic', 0.014, 0.4, 0, 0.98, 0.38, 0, Q);
-    for (const x of [-0.18, 0.18]) p.tube('darkPlastic', [[x, 0.55, 0.3], [x, 0.8, 0.36], [x, 0.98, 0.38]], 0.011);
+    for (const x of [-0.2, 0.2]) { // front feet that hold the cart still
+      p.cyl('steel', 0.012, 0.09, x, 0.05, -0.235);
+      p.cyl('rubber', 0.03, 0.014, x, 0.008, -0.235);
+    }
+    // Collar where the column enters the base.
+    p.box('greyPlastic', 0.31, 0.05, 0.31, 0, 0.27, 0, 0.012);
+    // Drive unit at the back.
+    p.box('robotCover', 0.42, 0.5, 0.17, 0, 0.47, 0.25, 0.045);
+    p.box('robotSlate', 0.34, 0.3, 0.012, 0, 0.42, 0.336, 0.004);
+    for (let i = 0; i < 8; i++) p.box('rubber', 0.24, 0.006, 0.004, 0, 0.33 + i * 0.018, 0.343);
+    for (const [x, y] of [[-0.155, 0.285], [0.155, 0.285], [-0.155, 0.555], [0.155, 0.555]]) p.cyl('steel', 0.006, 0.004, x, y, 0.343, Q);
+    // Control panel on its slanted top, with the steering bar.
+    p.at(0, 0.735, 0.27, 0, () => {
+      p.box('greyPlastic', 0.34, 0.02, 0.13, 0, 0, 0, 0.008);
+      p.box('blackGloss', 0.15, 0.004, 0.08, -0.06, 0.011, 0);
+      for (let i = 0; i < 4; i++) p.cyl('indicator', 0.004, 0.004, 0.045 + i * 0.016, 0.012, -0.03);
+      p.cyl('yellow', 0.024, 0.005, 0.1, 0.012, 0.02);
+      p.cyl('red', 0.016, 0.022, 0.1, 0.022, 0.02);
+    }, 0.45);
+    for (const x of [-0.19, 0.19]) p.tube('steel', [[x, 0.62, 0.31], [x, 0.82, 0.36], [x, 0.93, 0.4]], 0.011);
+    p.cyl('steel', 0.011, 0.44, 0, 0.93, 0.4, 0, Q);
+    for (const x of [-0.13, 0.13]) p.cyl('rubber', 0.0165, 0.13, x, 0.93, 0.4, 0, Q);
+    // Brake pedals and the cable outlet.
+    for (const [x, m] of [[-0.09, 'red'], [0.02, 'green']]) p.box(m, 0.08, 0.014, 0.07, x, 0.075, 0.42, 0.005, -0.25);
+    p.cyl('rubber', 0.026, 0.05, 0.19, 0.15, 0.4, Q);
   });
-  p.tube('darkPlastic', [[CART.x + 0.1, 0.12, CART.z + 0.3], [1.1, 0.014, 2.0], [1.7, 0.014, 2.3], [2.2, 0.014, 3.2], [2.1, 0.014, 4.2]], 0.014);
+  p.tube('darkPlastic', [[CART.x + 0.19 * Math.cos(turn) + 0.42 * Math.sin(turn), 0.15, CART.z - 0.19 * Math.sin(turn) + 0.42 * Math.cos(turn)], [1.1, 0.014, 2.0], [1.7, 0.014, 2.3], [2.2, 0.014, 3.2], [2.1, 0.014, 4.2]], 0.014);
 }
 

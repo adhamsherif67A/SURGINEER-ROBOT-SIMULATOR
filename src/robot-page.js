@@ -30,7 +30,7 @@ orbit.maxPolarAngle = Math.PI * 0.52;
 orbit.minDistance = 0.08;
 orbit.maxDistance = 6;
 
-scene.add(new THREE.HemisphereLight('#ffffff', '#9fb0b6', 1.8));
+scene.add(new THREE.HemisphereLight('#ffffff', '#9fb0b6', 2.8));
 const lamp = new THREE.DirectionalLight('#ffffff', 2.2);
 lamp.position.set(1.5, 4, 2);
 lamp.castShadow = true;

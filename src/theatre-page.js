@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ArmPanel, gamepad, held } from './arm-panel.js';
 import { Briefing } from './briefing.js';
+import { dressCart } from './cart-details.js';
 import { FieldView } from './field-view.js';
 import { loadRobot } from './load-robot.js';
 import { PatientCart } from './patient-cart.js';
@@ -37,6 +38,7 @@ const me = { ...START, yaw: Math.atan2(START.x - TABLE.x, START.z - TABLE.z), pi
 let room;
 let cart;
 let field;
+let moveCables;
 let panel;
 let parts;
 let mode = 'intro'; // intro, walk, moving (between the two), robot
@@ -80,6 +82,7 @@ async function leaveRobot() {
   $('fade').style.opacity = 1;
   await wait(380);
   $('robot').hidden = true;
+  moveCables();
   room.refreshShadows(); // the arms have moved
   resize();
   $('fade').style.opacity = 0;
@@ -228,8 +231,9 @@ try {
   $('status').textContent = 'The room could not be loaded. Check your connection and reload the page.';
   throw error;
 }
-cart.root.traverse((o) => { if (o.isMesh) o.material.envMapIntensity = 0.65; }); // the room's surfaces shade each other, the robot has no such shading
+cart.root.traverse((o) => { if (o.isMesh) o.material.envMapIntensity = 0.65; }); // the room's reflections do not know what stands in their way
 scene.add(room.root, cart.root);
+moveCables = dressCart(cart, scene);
 field = new FieldView(cart, room.screens.filter((s) => s.name === 'camera'));
 scene.add(field.root);
 room.captureReflections(renderer, scene);
