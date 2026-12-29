@@ -1,6 +1,6 @@
 // Models the operating room. Positions follow the VA design guide, room ORRB1, plans 4-128 and 4-129,
 // read off the drawing to within a few centimetres. Shapes of equipment are our own generic designs, not products.
-import { Vector3 } from 'three';
+import { CatmullRomCurve3, Vector3 } from 'three';
 import { CART, PORTS, ROOM, TABLE } from '../src/theatre-layout.js';
 import { Parts } from './room-parts.js';
 
@@ -34,7 +34,8 @@ export const MATERIALS = {
   pad: ['#1b2024', 0.6, 0],
   drape: ['#24597d', 0.95, 0],
   drapeLight: ['#4f8bb0', 0.95, 0],
-  skin: ['#b98263', 0.55, 0],
+  capCloth: ['#86b9d2', 0.95, 0],
+  tape: ['#ece7da', 0.85, 0],
   paper: ['#e6e6e0', 0.9, 0],
   red: ['#b3261e', 0.45, 0],
   yellow: ['#d9a514', 0.5, 0],
@@ -46,7 +47,7 @@ export const MATERIALS = {
   glass: ['#9fc4d2', 0.06, 0],
 };
 
-export function buildRoom() {
+export function buildRoom(figure) {
   const p = new Parts();
   shell(p);
   ceiling(p);
@@ -54,7 +55,7 @@ export function buildRoom() {
   eastWall(p);
   southWall(p);
   westWall(p);
-  tableAndPatient(p);
+  tableAndPatient(p, figure);
   sterileField(p);
   anaesthesia(p);
   console_(p);
@@ -467,48 +468,38 @@ function unit(p, w, h, d, y, seed, z = 0) {
 
 const smooth = (a, b, t) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
 
-/** Height of the covered body above the table pad, with the abdomen raised by gas. */
-export function bodyHeight(dx, z) {
-  const bump = (x, w, height, from, to, soft) => height * Math.exp(-(((dx - x) / w) ** 4)) * smooth(from - soft, from + soft, z) * (1 - smooth(to - soft, to + soft, z));
-  const parts = [
-    bump(0, 0.21, 0.2, 0.52, 0.9, 0.1), // abdomen
-    bump(0, 0.22, 0.2, 0.86, 1.14, 0.09), // chest
-    bump(0, 0.21, 0.17, 0.34, 0.6, 0.08), // pelvis
-    ...[-0.1, 0.1].flatMap((x) => [bump(x, 0.095, 0.145, 0.02, 0.4, 0.08), bump(x, 0.075, 0.115, -0.32, 0.05, 0.06), bump(x, 0.06, 0.2, -0.37, -0.3, 0.035)]), // legs and feet
-    ...[-0.255, 0.255].map((x) => bump(x, 0.055, 0.085, 0.34, 1.08, 0.06)), // arms at the sides
-  ];
-  return parts.reduce((sum, v) => sum + v ** 5, 0) ** 0.2;
-}
-
-function tableAndPatient(p) {
+function tableAndPatient(p, figure) {
   const { x, z, top, length } = TABLE;
   p.solids.push([x, z, 0.38, length / 2 + 0.02, 0]);
   p.at(x, 0, z, 0, () => {
     p.box('darkSteel', 0.52, 0.1, 1.1, 0, 0.09, 0.05, 0.03);
     p.box('steel', 0.5, 0.012, 1.06, 0, 0.145, 0.05, 0);
     for (const s of [-1, 1]) for (const e of [-0.45, 0.55]) p.caster(s * 0.2, e, 0.04);
-    for (const [w, h, y] of [[0.34, 0.2, 0.25], [0.3, 0.2, 0.4], [0.26, 0.16, 0.53]]) p.box('steel', w, h, w * 1.15, 0, y, 0.05, 0.02);
+    for (const [w, h, y] of [[0.34, 0.18, 0.23], [0.3, 0.18, 0.37], [0.26, 0.14, 0.49]]) p.box('steel', w, h, w * 1.15, 0, y, 0.05, 0.02);
     p.box('darkSteel', 0.46, 0.05, 1.94, 0, top - 0.055, 0);
     for (const [from, to] of [[-1.02, -0.62], [-0.61, -0.16], [-0.15, 0.32], [0.33, 0.72], [0.73, 1.02]]) p.box('pad', 0.54, 0.07, to - from, 0, top + 0.02, (from + to) / 2, 0.025);
     for (const s of [-1, 1]) p.box('steel', 0.012, 0.03, 1.8, s * 0.285, top - 0.04, 0, 0);
   });
 
   // The drape: one cloth over the body, hanging down the sides and foot, and up over a bar as a screen at the head.
-  const base = top + 0.06;
+  const pad = top + 0.055;
   const half = 0.33;
   const foot = -0.5;
-  const head = 1.12;
-  const field = (dx, wz) => Math.abs(dx) < 0.2 && wz > 0.55 && wz < 0.99;
+  const arm = figure.slice((v) => v.x < x - 0.35); // his left arm, out on the arm board
+  const head = arm.low.z - 0.02;
+  const height = figure.cloth(x - half, x + half, foot, head + 0.02, pad);
+  const field = (dx, wz) => Math.abs(dx) < 0.143 && wz > 0.55 && wz < head - 0.09;
+  const reach = foot - 0.36;
   const across = (u) => (u - 0.5) * 1.42;
-  const along = (v) => foot - 0.36 + v * (head - foot + 0.36 + 0.42);
+  const along = (v) => reach + v * (head - reach + 0.42);
   const place = (s, t) => {
     const overX = Math.max(0, Math.abs(s) - half);
     const overZ = Math.max(0, foot - t);
     const wall = Math.max(0, t - head);
     let dx = Math.sign(s) * Math.min(Math.abs(s), half);
     let wz = Math.min(head, Math.max(foot, t));
-    let y = base + bodyHeight(dx, wz);
-    const edge = bodyHeight(dx, wz);
+    const lie = height(x + dx, wz) + 0.008;
+    let y = lie;
     const drop = Math.max(overX, overZ);
     if (drop > 0) {
       const fall = Math.min(1, drop / 0.3);
@@ -517,7 +508,7 @@ function tableAndPatient(p) {
       const bend = 0.05 * (1 - Math.exp(-drop / 0.04));
       if (overX > 0) dx += Math.sign(s) * (bend + 0.016 * fall * wave + 0.4 * Math.min(overX, overZ));
       if (overZ > 0) wz -= bend + 0.016 * fall * waveFoot + 0.4 * Math.min(overX, overZ);
-      y -= Math.max(0, drop - 0.03) + edge * smooth(0, 0.12, drop);
+      y -= Math.max(0, drop - 0.03) + (lie - pad) * smooth(0, 0.12, drop);
     }
     if (wall > 0) {
       const rise = Math.min(1, wall / 0.42);
@@ -526,32 +517,114 @@ function tableAndPatient(p) {
       y = low + (bar - low) * smooth(0, 1, rise ** 0.7);
       wz = head + 0.1 * rise + 0.01 * rise * (1 - rise) * 4 * Math.sin(s * 30);
     }
-    // Small creases everywhere, except on the bare skin of the operating field.
-    if (!field(dx, wz)) y += 0.0035 * Math.sin(s * 21 + 4 * Math.sin(t * 5)) * Math.sin(t * 17 + 3 * Math.sin(s * 7));
+    if (!field(dx, wz)) y += 0.0035 * Math.sin(s * 21 + 4 * Math.sin(t * 5)) * Math.sin(t * 17 + 3 * Math.sin(s * 7)); // small creases
     return [x + dx, y, wz];
   };
   p.sheet((u, v) => {
-    const s = across(u);
-    const t = along(v);
-    if (field(s, t)) return 'skin';
-    return Math.abs(s) < 0.235 && t > 0.515 && t < 1.025 ? 'drapeLight' : 'drape';
+    const [s, t] = [across(u), along(v)];
+    if (field(s, t)) return null; // the operating field stays bare
+    return Math.abs(s) < 0.18 && t > 0.515 && t < head - 0.055 ? 'drapeLight' : 'drape';
   }, 112, 150, (u, v) => place(across(u), along(v)));
-  // Head and shoulders behind the screen: a plain figure with cap and breathing mask.
-  p.ball('drapeLight', 0.1, x, top + 0.1, 1.2, 0.8, 1); // shoulders under a warming blanket
-  p.box('drapeLight', 0.5, 0.14, 0.2, x, top + 0.1, 1.17, 0.065);
-  p.box('white', 0.34, 0.06, 0.26, x, top + 0.075, 1.4, 0.028); // pillow
-  p.cyl('skin', 0.055, 0.12, x, top + 0.15, 1.27, Q);
-  p.ball('skin', 0.082, x, top + 0.19, 1.385, 1.15, 1.3);
-  p.ball('blue', 0.089, x, top + 0.185, 1.425, 1.12, 1.05);
-  p.ball('clearPlastic', 0.045, x, top + 0.275, 1.355, 0.75, 1.1);
-  p.cyl('white', 0.012, 0.05, x, top + 0.32, 1.355);
-  for (const s of [-1, 1]) p.cyl('steel', 0.01, 0.62, x + s * 0.42, 0.9, head + 0.12);
+  for (const s of [-1, 1]) p.tube('steel', [[x + s * 0.42, 1.165, head + 0.12], [x + s * 0.42, 1.0, head + 0.12], [x + s * 0.41, 0.9, head - 0.02], [x + s * 0.33, 0.62, head - 0.05]], 0.01); // bent around his arm
   p.cyl('steel', 0.01, 0.9, x, 1.165, head + 0.12, 0, Q);
+
+  // Skin under the cloth is never seen, so it is left out.
+  const seen = figure.points.map((v) => v.z > head - 0.3 || v.x < x - half || field(Math.abs(v.x - x) - 0.035, v.z) || field(v.x - x, v.z - 0.035) || field(v.x - x, v.z + 0.035));
+  const index = figure.skin.index.array;
+  const kept = [];
+  for (let i = 0; i < index.length; i += 3) if (seen[index[i]] || seen[index[i + 1]] || seen[index[i + 2]]) kept.push(index[i], index[i + 1], index[i + 2]);
+  figure.skin.setIndex(kept);
+
+  headAndAirway(p, figure, pad);
+  leftArm(p, figure, arm);
 
   // Cannulas at the ports.
   for (const port of Object.values(PORTS)) {
     p.at(port.x, port.y, port.z, 0, () => { p.ring('drapeLight', 0.014, 0.004, 0, -0.008, 0, Q); });
   }
+}
+
+/** Pillow, cap, breathing tube with tape, and the hoses to the anaesthesia machine. */
+function headAndAirway(p, figure, pad) {
+  const { x } = TABLE;
+  const skull = figure.slice((v) => v.z > figure.crown - 0.2 && Math.abs(v.x - x) < 0.12);
+  p.box('white', 0.42, skull.low.y - pad + 0.03, 0.28, x, (skull.low.y + 0.03 + pad) / 2, figure.crown - 0.09, 0.03);
+  // The cap follows the skull, puffed out, with a tight edge.
+  const centre = new Vector3(x, skull.middle.y - 0.005, figure.crown - 0.105);
+  const axis = new Vector3(0, -0.45, 1).normalize();
+  const side = new Vector3(1, 0, 0);
+  const front = new Vector3().crossVectors(axis, side);
+  const edge = 1.27;
+  p.sheet('capCloth', 84, 30, (u, v) => {
+    const [turn, out] = [u * 2 * Math.PI, Math.max(0.004, v * edge)];
+    const way = axis.clone().multiplyScalar(Math.cos(out)).addScaledVector(side, Math.sin(out) * Math.cos(turn)).addScaledVector(front, Math.sin(out) * Math.sin(turn));
+    const puff = Math.sin(Math.PI * v ** 1.4);
+    const folds = 0.0035 * Math.sin(turn * 21 + 2 * Math.sin(v * 9)) * v ** 2 + 0.003 * Math.sin(turn * 5 + v * 7) * puff;
+    return centre.clone().addScaledVector(way, (figure.reach(centre, way) ?? 0.1) + 0.0045 + 0.013 * puff + folds).toArray();
+  });
+
+  const lips = figure.lips;
+  const skin = (px, pz) => figure.top(px, pz) ?? lips.y;
+  for (const [z, width] of [[lips.z + 0.013, 0.052], [lips.z - 0.016, 0.046]]) { // tape across the cheeks
+    p.sheet('tape', 24, 4, (u, v) => [x + (u - 0.5) * 2 * width, skin(x + (u - 0.5) * 2 * width, z + (v - 0.5) * 0.013) + 0.0012, z + (v - 0.5) * 0.013]);
+  }
+  const mouth = [lips.x - 0.016, lips.y - 0.004, lips.z]; // the tube leaves at the left corner of his mouth
+  p.tube('clearPlastic', [mouth, [mouth[0] - 0.003, mouth[1] + 0.03, mouth[2] + 0.002], [mouth[0] - 0.012, mouth[1] + 0.065, mouth[2] + 0.012]], 0.0048);
+  const joint = [mouth[0] - 0.016, mouth[1] + 0.08, mouth[2] + 0.02];
+  p.tube('blue', [[joint[0] + 0.004, joint[1] - 0.016, joint[2] - 0.006], joint, [joint[0] - 0.012, joint[1] + 0.014, joint[2] + 0.014]], 0.008);
+  p.box('white', 0.03, 0.03, 0.022, joint[0] - 0.02, joint[1] + 0.018, joint[2] + 0.02, 0.008);
+  for (const k of [0, 1]) { // ribbed hoses, resting beside the pillow on the way to the machine
+    const path = [[joint[0] - 0.03, joint[1] + 0.022, joint[2] + 0.02 + k * 0.012], [x - 0.17, 0.92 + k * 0.012, 1.4 + k * 0.03], [x - 0.33, 0.77, 1.54 + k * 0.03], [x - 0.5, 0.73, 1.62 + k * 0.04], [-0.87, 0.72, 1.66 + k * 0.07]];
+    p.tube('clearPlastic', path, 0.0105);
+    const curve = new CatmullRomCurve3(path.map((q) => new Vector3(...q)));
+    for (let i = 1; i < 90; i++) {
+      const at = curve.getPointAt(i / 90);
+      const way = curve.getTangentAt(i / 90);
+      p.at(at.x, at.y, at.z, Math.atan2(way.x, way.z), () => p.hoop('clearPlastic', 0.011, 0.0022), -Math.asin(way.y));
+    }
+  }
+  // Heart monitor stickers on the shoulders, with their leads.
+  for (const [dx, m] of [[-0.12, 'yellow'], [0.12, 'red']]) {
+    const z = lips.z - 0.17;
+    const y = skin(x + dx, z);
+    p.sheet('tape', 20, 3, (u, v) => { const [px, pz] = [x + dx + 0.018 * v * Math.cos(u * 2 * Math.PI), z - 0.018 * v * Math.sin(u * 2 * Math.PI)]; return [px, skin(px, pz) + 0.0015, pz]; });
+    p.cyl(m, 0.006, 0.006, x + dx, y + 0.004, z, 0.35);
+    p.tube(m, [[x + dx, y + 0.006, z], [x + dx * 1.7, y - 0.005, z + 0.09], [x + dx * 1.9, 0.75, z + 0.2], [x - 0.3, 0.69, 1.52], [x - 0.5, 0.45, 1.7], [-1.04, 0.62, 1.86]], 0.0016);
+  }
+}
+
+/** Arm board, blood pressure cuff, drip and finger clip. */
+function leftArm(p, figure, arm) {
+  const { x } = TABLE;
+  const mid = arm.middle.z;
+  const end = arm.low.x;
+  const forearm = figure.slice((v) => v.x < x - 0.5 && v.x > end + 0.2);
+  const under = forearm.low.y + 0.012;
+  const length = x - 0.27 - end + 0.05;
+  p.box('pad', length, 0.05, 0.16, end - 0.05 + length / 2, under - 0.025, mid, 0.022);
+  p.box('steel', length - 0.06, 0.012, 0.13, end - 0.02 + length / 2, under - 0.057, mid, 0);
+  p.cyl('steel', 0.012, 0.2, x - 0.36, under - 0.06, mid, 0, Q);
+  p.solids.push([+(end - 0.05 + length / 2).toFixed(3), +mid.toFixed(3), +(length / 2).toFixed(3), 0.09, 0]);
+
+  const wrap = (m, from, to, gap) => { // a band that follows the arm
+    const core = figure.slice((v) => v.x > from && v.x < to && v.x < x - 0.24 && v.z > mid - 0.12).middle;
+    p.sheet(m, 40, 6, (u, v) => {
+      const a = u * 2 * Math.PI;
+      const way = new Vector3(0, Math.sin(a), Math.cos(a));
+      const at = new Vector3(from + (to - from) * v, core.y, core.z);
+      return at.addScaledVector(way, (figure.reach(at, way) ?? 0.05) + gap * (v > 0 && v < 1 ? 1 : 0.4)).toArray();
+    });
+  };
+  wrap('blue', x - 0.42, x - 0.3, 0.008);
+  wrap('tape', end + 0.24, end + 0.255, 0.0015);
+  const hand = new Vector3(end + 0.27, 0, mid);
+  hand.y = figure.top(hand.x, hand.z) ?? arm.high.y;
+  p.sheet('tape', 8, 6, (u, v) => { const [px, pz] = [hand.x + (u - 0.5) * 0.05, hand.z + (v - 0.5) * 0.034]; return [px, (figure.top(px, pz) ?? hand.y - 0.02) + 0.0012, pz]; });
+  p.tube('clearPlastic', [[hand.x, hand.y + 0.002, hand.z], [hand.x - 0.03, hand.y + 0.012, hand.z + 0.05], [hand.x + 0.02, hand.y - 0.05, hand.z + 0.12], [-0.8, 1.0, 1.36], [-0.75, 1.15, 1.35]], 0.0024);
+  p.tube('greyPlastic', [[x - 0.36, under + 0.09, mid + 0.02], [x - 0.36, under + 0.05, mid + 0.09], [x - 0.42, 0.5, mid + 0.25], [-0.8, 0.4, 1.7], [-1.04, 0.5, 1.8]], 0.0035);
+  const finger = figure.points.reduce((best, v) => (v.x < best.x ? v : best));
+  p.box('white', 0.034, 0.02, 0.022, finger.x + 0.01, finger.y, finger.z, 0.008);
+  p.tube('greyPlastic', [[finger.x - 0.006, finger.y, finger.z], [finger.x - 0.05, finger.y - 0.03, finger.z + 0.03], [-0.95, 0.42, 1.45], [-1.04, 0.56, 1.74]], 0.0018);
 }
 
 // ---------------------------------------------------------------- around the table
@@ -570,8 +643,9 @@ function sterileField(p) {
         const ox = Math.max(0, Math.abs(s) - 0.455);
         const oz = Math.max(0, Math.abs(t) - 0.255);
         const drop = Math.max(ox, oz);
-        const out = 0.012 + 0.012 * Math.min(1, drop / 0.2) * (Math.sin((ox > oz ? t : s) * 33) + 1) + 0.35 * Math.min(ox, oz);
-        return [Math.sign(s) * (Math.min(Math.abs(s), 0.455) + (ox > 0 ? out : 0)), 0.875 - drop, Math.sign(t) * (Math.min(Math.abs(t), 0.255) + (oz > 0 ? out : 0))];
+        const out = 0.012 + 0.012 * Math.min(1, drop / 0.2) * Math.min(1, Math.abs(ox - oz) / 0.1) * (Math.sin((ox > oz ? t : s) * 33) + 1) + 0.7 * Math.min(ox, oz);
+        const fold = 0.3 * (ox - oz) * Math.min(1, Math.min(ox, oz) / 0.08); // keeps the two halves of a corner fold apart
+        return [Math.sign(s) * (Math.min(Math.abs(s), 0.455) + (ox > 0 ? out + fold : 0)), 0.875 - drop, Math.sign(t) * (Math.min(Math.abs(t), 0.255) + (oz > 0 ? out - fold : 0))];
       });
       instruments(p, 0.62, 0.3, 0.878, count - 4);
       p.lathe('steel', [[0, 0.88], [0.05, 0.88], [0.075, 0.93], [0.08, 0.93], [0.055, 0.877], [0, 0.877]], 0.38, 0, 0.1);
@@ -620,7 +694,7 @@ function anaesthesia(p) {
     p.cyl('clearPlastic', 0.07, 0.2, 0.3, 0.89, 0.16);
     for (let i = 0; i < 7; i++) p.ring('darkPlastic', 0.05, 0.009, 0.3, 0.81 + i * 0.022, 0.16, Q);
     p.cyl('cream', 0.065, 0.19, 0.3, 0.64, 0.33);
-    for (const k of [0, 1]) p.tube('clearPlastic', [[0.24 + k * 0.1, 0.72, 0.38], [0.3 + k * 0.06, 0.66, 0.62], [0.45 + k * 0.05, 0.9, 0.9], [0.56 + k * 0.03, 1.0, 1.08], [0.63, 0.965, 1.2]], 0.013);
+    for (const k of [0, 1]) p.cyl('white', 0.014, 0.05, 0.27 + k * 0.07, 0.72, 0.41, Q);
     p.ball('green', 0.06, 0.46, 0.6, 0.36, 1.5);
     // Screens: ventilator and patient monitor.
     p.cyl('steel', 0.016, 0.28, -0.22, 1.36, -0.15);

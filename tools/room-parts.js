@@ -88,6 +88,9 @@ export class Parts {
 
   ring(m, r, t, x, y, z, rx = 0, ry = 0) { this.add(m, new TorusGeometry(r, t, 8, 28), x, y, z, rx, ry); }
 
+  /** A small rib around local z, for hoses with many of them. */
+  hoop(m, r, t) { this.add(m, new TorusGeometry(r, t, 4, 10)); }
+
   /** Spins an outline [[radius, y], ...] about the y axis. The order of the points does not matter. */
   lathe(m, profile, x = 0, y = 0, z = 0, rx = 0) {
     const area = profile.reduce((sum, [r, h], i) => { const [r2, h2] = profile[(i + 1) % profile.length]; return sum + r * h2 - r2 * h; }, 0);
@@ -123,7 +126,7 @@ export class Parts {
     this.screens.push({ name, geometry: g, width: w, height: h });
   }
 
-  /** A grid surface: fn(u, v) gives [x, y, z] for u and v from 0 to 1. material may depend on (u, v). */
+  /** A grid surface: fn(u, v) gives [x, y, z] for u and v from 0 to 1. material may depend on (u, v); null leaves a hole. */
   sheet(material, columns, rows, fn) {
     const points = [];
     for (let j = 0; j <= rows; j++) for (let i = 0; i <= columns; i++) points.push(fn(i / columns, j / rows));
@@ -131,6 +134,7 @@ export class Parts {
     for (let j = 0; j < rows; j++) {
       for (let i = 0; i < columns; i++) {
         const m = typeof material === 'string' ? material : material((i + 0.5) / columns, (j + 0.5) / rows);
+        if (!m) continue; // a hole
         if (!cells.has(m)) cells.set(m, []);
         const a = j * (columns + 1) + i;
         cells.get(m).push(a, a + columns + 1, a + 1, a + 1, a + columns + 1, a + columns + 2);

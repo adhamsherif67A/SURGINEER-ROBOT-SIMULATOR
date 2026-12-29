@@ -75,6 +75,15 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - The inside of the patient is an empty stand-in until step 4.
 - Still open: arms can pass through each other and the patient. The real PS4 controller, a slower laptop and other browsers are untested.
 
+## Patient (added after step 3, asked for by the owner)
+- A man of about 50 from MakeHuman's CC0 files replaced the simple figure. `tools/patient.py` shapes, poses and closes his eyes, and writes `tools/patient.glb`. Its header lists the files it needs; they are not in the repository. Run it with Python, numpy and pillow, then run `node tools/bake-room.js`.
+- `tools/patient-figure.js` measures his surface, so the drape, cap, tape and arm board fit him. `test/patient.test.js` checks that the three ports lie on his skin, within 1 cm.
+- To fit his skin, the side ports moved from 13 to 11 cm from the navel. Both numbers are placeholders until step 4.
+- Skin hidden under the drape is left out. The room is now 381,379 triangles and 10.2 MB.
+- About 18 ms to draw one picture on Intel UHD graphics at 1536 x 1152, looking at the patient. The 11 ms under step 3 was measured before he was added, and maybe from another view, so the two do not compare directly.
+- `node tools/bake-room.js 48` gives a quick, grainy preview.
+- 24 tests pass.
+
 ## Documentation folder (asked for by the owner on 2026-12-29)
 - The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation": `Documentation.html`, `Photos`, `Videos`, `Designs`. After every step, add that step's text, photos, a video and designs.
 - Room theme, chosen by the owner on 2026-12-29: dark robotic room. Lighting switches by phase: bright while walking and preparing, dimmed once the robot is in use. A first white and teal proposal was rejected.

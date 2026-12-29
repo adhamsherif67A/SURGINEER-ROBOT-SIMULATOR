@@ -57,18 +57,18 @@ export class Room {
         if (attributes[from]) mesh.geometry.setAttribute(to, attributes[from]).deleteAttribute(from);
       }
       const source = mesh.material;
-      if (attributes.uv) {
+      if (mesh.name.startsWith('screen')) {
         mesh.geometry.computeBoundingBox();
         mesh.material = new MeshBasicMaterial();
         this.screens.push({ mesh, name: mesh.name.replace(/^screen/, '').replace(/\d+$/, '') });
         return;
       }
       if (!made.has(source.name)) {
-        const { color, roughness, metalness } = source;
-        const material = new MeshStandardMaterial({ color, roughness, metalness });
+        const { color, roughness, metalness, map, transparent, side } = source;
+        const material = new MeshStandardMaterial({ color, roughness, metalness, map, transparent, side });
         if (source.name === 'glass') Object.assign(material, { transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide });
         else withBakedLight(material, source.name);
-        if (source.name.startsWith('drape')) material.side = DoubleSide; // cloth is seen from both sides
+        if (/^(drape|cap|tape)/.test(source.name)) material.side = DoubleSide; // cloth is seen from both sides
         const { glow } = source.userData;
         if (glow) {
           material.emissive = new Color(color);
@@ -78,7 +78,7 @@ export class Room {
       }
       mesh.material = made.get(source.name);
       mesh.receiveShadow = source.name !== 'glass';
-      mesh.castShadow = !['glass', 'floor', 'ceiling', 'wall', 'wallLow', 'led', 'lampFace', 'white', 'cream'].includes(source.name);
+      mesh.castShadow = !['glass', 'floor', 'ceiling', 'wall', 'wallLow', 'led', 'lampFace', 'white', 'cream', 'patientBrows', 'patientLashes'].includes(source.name);
     });
     this.lamps = LAMPS.map((at) => {
       const lamp = new SpotLight('#fffaf0', 0, 6, Math.acos(0.95), 0.5);

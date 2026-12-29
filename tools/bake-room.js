@@ -1,5 +1,5 @@
 // Builds the operating room, pre-calculates its bounced light for both lighting modes, and writes public/room.glb.
-// Usage: node tools/bake-room.js      Takes about half a minute and uses all processor cores but two.
+// Usage: node tools/bake-room.js [rays]      Takes about a minute and uses all processor cores but two. 48 rays give a quick, grainy preview.
 import { readFile, writeFile } from 'node:fs/promises';
 import { cpus } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -9,9 +9,10 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { MeshBVH } from 'three-mesh-bvh';
 import { PatientCart } from '../src/patient-cart.js';
 import { dockCart } from '../src/theatre-layout.js';
+import { Figure } from './patient-figure.js';
 import { LAMPS, LAMP_TARGET, MATERIALS, buildRoom } from './room-build.js';
 
-const RAYS = 224; // directions per point for bounced light
+const RAYS = Number(process.argv[2] ?? 224); // directions per point for bounced light
 const BOUNCES = 4;
 const LIGHT_POINTS = 56; // sample points on the lamps, per lighting mode
 const LAMP_CANDELA = [10, 14]; // the page's two spotlights use the same values
@@ -46,7 +47,8 @@ async function robotTriangles() {
 
 async function main() {
   const started = Date.now();
-  const room = buildRoom();
+  const figure = await Figure.load();
+  const room = buildRoom(figure);
   const groups = [];
   for (const [name, list] of room.byMaterial) {
     const bare = list.map((g) => {
@@ -57,16 +59,19 @@ async function main() {
     groups.push({ name, geometry: mergeGeometries(bare), ...describe(name) });
   }
   for (const [i, s] of room.screens.entries()) groups.push({ name: `screen:${s.name}:${i}`, screen: true, geometry: s.geometry, albedo: [0.02, 0.02, 0.02], emit: SCREEN });
+  // Eyebrows and lashes are flat cards with see-through parts, so they receive light but do not block it.
+  for (const part of figure.parts) groups.push({ ...part, rough: 0.5, metal: 0, own: [1, 1, 1], albedo: [0.55, 0.36, 0.26], emit: [[0, 0, 0], [0, 0, 0]], ghost: part.type === 'image/png' });
   const robot = await robotTriangles();
 
   // One big triangle soup for tracing. Glass is left out: light passes through it.
   const traced = [...groups.filter((g) => g.name !== 'glass'), { name: 'robot', geometry: robot, albedo: [0.6, 0.6, 0.6], emit: [[0, 0, 0], [0, 0, 0]] }];
   const vertexCount = traced.reduce((n, g) => n + g.geometry.attributes.position.count, 0);
-  const indexCount = traced.reduce((n, g) => n + g.geometry.index.count, 0);
+  const indexCount = traced.reduce((n, g) => n + (g.ghost ? 0 : g.geometry.index.count), 0);
   const shared = (Type, n) => new Type(new SharedArrayBuffer(n * Type.BYTES_PER_ELEMENT));
   const data = {
     position: shared(Float32Array, 3 * vertexCount), normal: shared(Float32Array, 3 * vertexCount), index: shared(Uint32Array, indexCount),
-    material: shared(Uint8Array, vertexCount), albedo: traced.map((g) => g.albedo), emit: traced.map((g) => g.emit),
+    material: shared(Uint8Array, vertexCount), albedo: traced.map((g) => g.albedo), emit: traced.map((g) => g.emit), cloth: traced.map((g) => /^(drape|cap|tape)/.test(g.name)), // cloth shows both sides
+   
     lamps: [0, 1].map((mode) => lampPoints(traced, mode)), light: shared(Float32Array, 6 * vertexCount), next: shared(Float32Array, 6 * vertexCount), hidden: shared(Float32Array, 6 * vertexCount), buried: shared(Uint8Array, vertexCount),
   };
   let v = 0;
@@ -77,7 +82,7 @@ async function main() {
     if (g.geometry.attributes.normal) data.normal.set(g.geometry.attributes.normal.array, 3 * v);
     else { g.geometry.computeVertexNormals(); data.normal.set(g.geometry.attributes.normal.array, 3 * v); }
     data.material.fill(m, v, v + g.geometry.attributes.position.count);
-    for (const i of g.geometry.index.array) data.index[k++] = i + v;
+    if (!g.ghost) for (const i of g.geometry.index.array) data.index[k++] = i + v;
     v += g.geometry.attributes.position.count;
   }
   // Points closer than 3 cm that face the same way share one result. Cloth, floor and walls keep every point.
@@ -85,7 +90,7 @@ async function main() {
   const leader = new Uint32Array(vertexCount);
   const unique = [];
   for (const g of traced) {
-    const every = ['drape', 'drapeLight', 'skin', 'floor', 'wall', 'wallLow', 'ceiling'].includes(g.name);
+    const every = ['drape', 'drapeLight', 'capCloth', 'tape', 'patientSkin', 'floor', 'wall', 'wallLow', 'ceiling'].includes(g.name);
     for (let i = g.start; i < g.start + g.geometry.attributes.position.count; i++) {
       const at = (list, scale) => [0, 1, 2].map((j) => Math.round(list[3 * i + j] * scale)).join();
       const key = every ? i : `${at(data.position, 33)}/${at(data.normal, 2)}`;
@@ -96,7 +101,7 @@ async function main() {
   data.unique = unique;
   console.log(`${vertexCount} points, ${unique.length} worked out, ${indexCount / 3} triangles`);
   const count = Math.max(1, cpus().length - 2);
-  const workers = Array.from({ length: count }, (_, id) => new Worker(new URL(import.meta.url), { workerData: { ...data, id, count } }));
+  const workers = Array.from({ length: count }, (_, id) => new Worker(new URL(import.meta.url), { argv: process.argv.slice(2), workerData: { ...data, id, count } }));
   const all = (message) => Promise.all(workers.map((w) => new Promise((done, fail) => { w.once('message', done); w.once('error', fail); w.postMessage(message); })));
   await all('trace');
   const spread = (from, to) => { for (let i = 0; i < vertexCount; i++) for (let j = 0; j < 6; j++) to[6 * i + j] = from[6 * leader[i] + j]; };
@@ -254,7 +259,7 @@ function work(d) {
         ray.set(origin, way);
         const hit = tree.raycastFirst(ray, DoubleSide);
         if (!hit) continue;
-        if (hit.face.normal.dot(way) < 0) hits[k * RAYS + i] = hit.faceIndex;
+        if (hit.face.normal.dot(way) < 0 || d.cloth[d.material[order[3 * hit.faceIndex]]]) hits[k * RAYS + i] = hit.faceIndex;
         else inside += 1;
       }
       d.buried[v] = inside > RAYS * 0.3 ? 1 : 0; // it mostly sees the back of surfaces
@@ -303,7 +308,7 @@ async function save(groups, glass, data, solids) {
     const primitive = doc.createPrimitive()
       .setAttribute('POSITION', accessor('VEC3', new Float32Array(g.geometry.attributes.position.array)))
       .setIndices(accessor('SCALAR', n < 65536 ? Uint16Array.from(g.geometry.index.array) : Uint32Array.from(g.geometry.index.array)));
-    if (g.screen) primitive.setAttribute('TEXCOORD_0', accessor('VEC2', new Float32Array(g.geometry.attributes.uv.array)));
+    if (g.screen || g.image) primitive.setAttribute('TEXCOORD_0', accessor('VEC2', new Float32Array(g.geometry.attributes.uv.array)));
     const normals = new Int8Array(4 * n);
     for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) normals[4 * i + j] = Math.round(127 * g.geometry.attributes.normal.array[3 * i + j]);
     primitive.setAttribute('_N', accessor('VEC4', normals, true));
@@ -317,6 +322,8 @@ async function save(groups, glass, data, solids) {
     if (!g.screen) {
       const material = doc.createMaterial(g.name).setBaseColorFactor([...g.own, 1]).setRoughnessFactor(g.rough).setMetallicFactor(g.metal);
       if (g.glow) material.setExtras({ glow: g.glow });
+      if (g.image) material.setBaseColorTexture(doc.createTexture(g.name).setImage(g.image).setMimeType(g.type));
+      if (g.ghost) material.setAlphaMode('BLEND').setDoubleSided(true);
       primitive.setMaterial(material);
     }
     scene.addChild(doc.createNode(g.name).setMesh(doc.createMesh(g.name).addPrimitive(primitive)));

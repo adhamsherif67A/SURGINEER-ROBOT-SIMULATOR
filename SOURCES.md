@@ -21,6 +21,17 @@ Values used from the Si files:
 - Yaw: ±2.964 rad. Pitch: -1.265 to 1.301 rad. Insertion: 0 to 290 mm.
 - Cautery hook: roll ±260°, wrist pitch ±80°, wrist yaw ±85°.
 
+## Patient
+
+| What | Source | Licence |
+|---|---|---|
+| Body shape, skeleton and weights | [MakeHuman](https://github.com/makehumancommunity/makehuman), `makehuman/data` | CC0, see its `LICENSE.ASSETS.md` |
+| Skin picture, eyebrows, eyelashes | [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html): `middleage_caucasian_male`, `eyebrow008`, `eyelashes01` | CC0 |
+
+- He is a computer-made man of about 50, not a scan or photograph of a real patient. The site must not call him a real person.
+- Our choices, without a source: his build, his pose, and the 4 cm that the gas lifts his abdomen.
+- The drape, cap, breathing tube, tape, cuff, drip and leads are our own generic shapes. No clinician has checked how they are placed.
+
 ## Surgical content
 
 | Used for | Source | Licence |
