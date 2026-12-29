@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-29:** plan approved. Step 1 is built and passed its speed gate. Next: step 2, after the owner says go.
+**Status, 2026-12-29:** plan approved. Steps 1 and 2 are built. Next: step 3, after the owner says go.
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -16,7 +16,7 @@ Read this first in a new session. Sources and licences are in `SOURCES.md`.
 - Endoscope view by default; instrument view in engineering mode.
 - Single-joint control by default, plus a tip-control mode.
 - Clip applier listed as "used in a later version".
-- First load: 50 MB ceiling, about 25 MB target.
+- Loading (changed 2026-12-29, the 50 MB ceiling is lifted): small first load of about 25 to 50 MB, then the detailed room loads during the briefing, up to about 200 MB in total. A low-detail option for slow connections. Check the GitHub Pages limits before publishing.
 - Paper: how the simulator was built. No student data.
 - Public repository, MIT for our code; assets keep their own licences.
 
@@ -33,7 +33,7 @@ Read this first in a new session. Sources and licences are in `SOURCES.md`.
 ## Steps
 Each ends with a commit and something the owner can open.
 1. **Done.** Tissue test: one gallbladder-like shape to pull and dissect. Go on only if it holds 30 frames per second.
-2. Robot: Si arm on its real joints, driven by keyboard and gamepad. An automatic test checks that the shaft always passes through the remote centre.
+2. **Done.** Robot: Si arm on its real joints, driven by keyboard and gamepad. An automatic test checks that the shaft always passes through the remote centre.
 3. Theatre: VA room, walking, collisions, "E - Use robot".
 4. Close the gaps in the surgical sources and find licensed anatomy models. Owner approves the step list.
 5. Access phase: hand steps, ports, docking.
@@ -53,3 +53,16 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Not tested on a slower processor. The tissue runs on the processor, so that is the remaining speed risk.
 - Stiffness, tear length and shape are tuned by eye. They need sourced values, or a clear label, before teaching use.
 - The wall itself cannot be cut or perforated yet, only the strands under it.
+
+## Step 2 result
+- Open `robot.html` from the running dev server. Code: `src/robot-arm.js` (joints), `src/robot-input.js` (keyboard and gamepad), `src/robot-page.js` (page).
+- Tests, 500 random poses each: the shaft stays within 0.01 mm of the remote centre, and the tip is within 0.1 mm of the dVRK controller's own model. This compares two published models. It does not measure a real robot.
+- Rebuild the robot files: `python tools/robot-joints.py <dvrk_model clone>`, then `node tools/robot-meshes.js <dvrk_model clone>`. The result is 2 MB.
+- About 165 frames per second in the browser pane.
+- The gamepad was tested with simulated input only. The owner still has to try the real PS4 controller.
+- Movement speeds and the setup arm's pose are our choices, not source values.
+- The arm can pass through itself and the cart. There is no collision check yet.
+- Shown but not driven: the setup arm. Not included yet: endoscope, other arms, clip applier.
+
+## Room, agreed on 2026-12-29
+- The owner accepted the described look. Equipment positions are our proposal and need checking against sources in step 3. Colours and materials have no source yet.

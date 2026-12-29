@@ -11,6 +11,11 @@ Checked 2026-12-29. No surgeon has reviewed this project. Checking sources is no
 | Maryland bipolar 420172, cautery hook 420183, Cadiere 420049, medium-large clip applier 420327 | `dvrk_model`, `sawIntuitiveResearchKit/share/tool` | MIT, with a disclaimer that some instrument models derive from Intuitive's models | Tip meshes exist for all four |
 | Si endoscope, 0 and 30 degrees | `dvrk_model` `endoscopes.yaml` | MIT | One body mesh serves both angles |
 
+Files in this repository made from `dvrk_model`, commit `85543781b1420c6e2618087c6cec9ac50ae75e49`:
+- `src/robot-joints.json`: joint origins, axes and limits, expanded from its robot description without changes.
+- `public/robot.glb`: its meshes, converted. The instrument housing went from 280,064 to 12,200 triangles, and both wrist-pitch parts to 12,000. Other parts keep their triangles.
+- Its licence text ships as `public/robot-LICENSE.txt`.
+
 Values used from the Si files:
 - Parallelogram sides: 203.130 mm and 346.122 mm.
 - Yaw: ±2.964 rad. Pitch: -1.265 to 1.301 rad. Insertion: 0 to 290 mm.

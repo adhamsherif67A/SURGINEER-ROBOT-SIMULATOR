@@ -1,2 +1,4 @@
-// Relative paths, so the build also works in a GitHub Pages subfolder.
-export default { base: './' };
+export default {
+  base: './', // relative paths, so the build also works in a GitHub Pages subfolder
+  build: { rolldownOptions: { input: ['index.html', 'robot.html'] } },
+};

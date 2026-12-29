@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot test</title>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="split">
+<section class="side">
+  <h1>dVRK Si arm</h1>
+  <p id="hint" role="status">Loading the robot.</p>
+  <div class="tools">
+    <button id="joint">Single joints</button>
+    <button id="tip">Tip control (T)</button>
+  </div>
+  <table>
+    <tbody id="joints"></tbody>
+  </table>
+  <div class="tools">
+    <button id="hook">Cautery hook</button>
+    <button id="maryland">Maryland</button>
+  </div>
+  <div class="tools">
+    <button id="whole">Whole arm</button>
+    <button id="close">Tip close-up</button>
+  </div>
+  <div class="tools"><button id="reset">Reset the pose</button></div>
+  <dl>
+    <dt>Tip past entry point</dt><dd id="depth">-</dd>
+    <dt>Shaft off entry point</dt><dd id="error">-</dd>
+    <dt>Frames per second</dt><dd id="fps">-</dd>
+  </dl>
+  <p class="note">The blue dot is the remote centre: the fixed point where the shaft enters the patient.</p>
+  <p class="note">Hold <kbd>Shift</kbd> to move slowly. Drag the picture to look around.</p>
+  <details>
+    <summary>PS4 controller: <span id="pad">not connected</span></summary>
+    <p class="note">Press any button on it to connect. Left stick: yaw and pitch. Right stick: wrist. L2, R2: insertion. L1, R1: roll. Square, Cross: jaws. Triangle: tip control.</p>
+  </details>
+  <p class="note">Joint positions and limits are published dVRK data. Its authors call the limits approximate. The outer covers are the dVRK project's estimates, not exact da Vinci shapes.</p>
+  <p class="note">Models: Johns Hopkins University dVRK, <a href="robot-LICENSE.txt">MIT License</a>. <a href="index.html">Tissue test</a></p>
+</section>
+<main id="view"></main>
+<script type="module" src="/src/robot-page.js"></script>
+</body>
+</html>
