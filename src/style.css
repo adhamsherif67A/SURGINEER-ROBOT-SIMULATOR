@@ -12,6 +12,7 @@ summary { cursor: pointer; margin-top: 8px; font-size: 13px; }
 #stats { right: 16px; top: 16px; width: 270px; font-variant-numeric: tabular-nums; }
 h1 { font-size: 18px; margin: 0 0 6px; }
 p { margin: 0 0 10px; }
+.logo { display: block; margin-bottom: 14px; }
 .tools { display: flex; gap: 6px; margin-bottom: 10px; }
 button { flex: 1; font: inherit; padding: 7px 8px; background: #fff; color: inherit; border: 1px solid #8aa0a8; border-radius: 4px; cursor: pointer; }
 button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -36,16 +37,20 @@ tr.limit td:last-child { font-weight: 600; }
 #prompt kbd { font-size: 17px; color: var(--ink); }
 .theatre .side { position: fixed; inset: 0 auto 0 0; width: 330px; }
 [hidden] { display: none !important; }
+#corner { position: fixed; left: 16px; top: 16px; padding: 8px 12px; box-sizing: content-box; background: #0b1419cc; border-radius: 4px; pointer-events: none; }
 .theatre .side dl + .tools { margin-top: 16px; }
 
 /* The briefing: warm lamp light on near-black, over the dimmed room. */
 #intro { --lamp: #f2c572; --pale: #f3f1ec; --soft: #b3b9c2; --rule: #39424f;
-  position: fixed; inset: 0 auto 0 0; width: clamp(400px, 36vw, 540px); padding: clamp(18px, 4vh, 52px) 24px 16px clamp(24px, 3.4vw, 60px);
+  position: fixed; inset: 0 auto 0 0; width: clamp(400px, 36vw, 540px); padding: clamp(14px, 2.8vh, 52px) 24px 10px clamp(24px, 3.4vw, 60px);
   display: flex; flex-direction: column; overflow-y: auto; color: var(--soft); font-size: 16px; line-height: 1.5; scrollbar-color: var(--rule) transparent; }
 #intro::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, #07090d 0, #07090df2 34%, #07090d00 64%); }
 #intro.arm::before { right: auto; width: inherit; background: linear-gradient(90deg, #07090d 88%, #07090d00); }
-#intro header { display: flex; justify-content: space-between; align-items: center; margin-bottom: clamp(10px, 2vh, 32px); }
-#intro header p { margin: 0; }
+#brand { display: flex; align-items: center; gap: 8px; margin-left: -7px; }
+#brand img { flex: none; }
+#intro header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: clamp(8px, 1.6vh, 32px); }
+#brand p { margin: 0; font-size: 14px; line-height: 1.3; }
+#brand p img { display: block; margin-left: -1px; }
 #intro h1 { font-size: clamp(30px, 3.1vw, 46px); line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; color: var(--pale); margin: 0 0 14px; }
 #intro h2 { font-size: 20px; font-weight: 600; color: var(--pale); margin: 0 0 6px; }
 #intro b { color: var(--pale); font-weight: 600; }
@@ -56,17 +61,17 @@ tr.limit td:last-child { font-weight: 600; }
 #reading { display: flex; border: 1px solid var(--rule); border-radius: 5px; font-size: 14px; }
 #intro #reading button { padding: 5px 12px; }
 #intro #reading button[aria-pressed="true"] { background: #2a323d; color: var(--pale); }
-#start { min-height: 54px; margin: 6px 0 14px; }
+#start { min-height: 54px; margin: 4px 0 8px; }
 #intro #enter { padding: 14px 26px; font-size: 17px; font-weight: 600; background: var(--lamp); color: #2b1f07; }
 #intro #enter:hover { background: #ffd98f; color: #2b1f07; }
 #start progress { display: block; width: 100%; height: 6px; margin: 12px 0; accent-color: var(--lamp); }
 #start #status { font-size: 14px; margin: 0; }
 #start #status:empty { display: none; }
-#tabs { display: flex; flex-wrap: wrap; gap: 0 22px; border-bottom: 1px solid var(--rule); margin-bottom: 18px; }
+#tabs { display: flex; flex-wrap: wrap; gap: 0 22px; border-bottom: 1px solid var(--rule); margin-bottom: 14px; }
 #intro #tabs button { padding: 9px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; border-radius: 0; }
 #intro #tabs button[aria-expanded="true"] { color: var(--pale); border-color: var(--lamp); }
 #phases { list-style: none; counter-reset: phase; margin: 0; padding: 0; }
-#phases li { counter-increment: phase; position: relative; padding: 0 0 10px 34px; }
+#phases li { counter-increment: phase; position: relative; padding: 0 0 clamp(6px, 1vh, 12px) 34px; }
 #phases li::before { content: counter(phase); position: absolute; left: 0; top: 0; color: var(--lamp); font-weight: 600; }
 #phases b { display: block; }
 #intro dl { display: block; }

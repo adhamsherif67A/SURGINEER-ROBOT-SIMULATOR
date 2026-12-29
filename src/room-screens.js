@@ -4,6 +4,8 @@ import { CanvasTexture, SRGBColorSpace } from 'three';
 const BG = '#06141b';
 const LINE = '#35b7d8';
 const PALE = '#cfe6ee';
+export const logo = new Image();
+logo.src = './brand/lockup-dark.svg';
 const font = (px, weight = 400) => `${weight} ${px}px "Segoe UI", system-ui, sans-serif`;
 
 function text(c, words, x, y, px, color = PALE, weight = 400, align = 'left') {
@@ -60,6 +62,7 @@ const draw = {
     });
   },
   plan(c, w, h) {
+    if (logo.naturalWidth) c.drawImage(logo, w - 201, 24, 171, 40);
     text(c, 'Case 001', 30, 44, 34, PALE, 600);
     text(c, 'Robot-assisted laparoscopic cholecystectomy', 30, 84, 21, LINE);
     ['Access', 'Exposure', 'Critical view of safety'].forEach((phase, i) => {

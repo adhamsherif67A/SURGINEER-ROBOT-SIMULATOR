@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Surgical robot simulator</title>
+<title>SurgiNeer: surgical robot simulator</title>
+<link rel="icon" href="./brand/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./brand/icon-180.png">
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body class="theatre">
@@ -12,7 +14,7 @@
 <div id="stage" hidden><svg id="leaders" aria-hidden="true"></svg></div>
 <section id="intro" aria-labelledby="title">
   <header>
-    <p>Case 001</p>
+    <div id="brand"><img src="./brand/logo-3d.webp" alt="" width="64" height="64"><p><img src="./brand/wordmark-dark.svg" alt="SurgiNeer" width="135" height="35">Case 001</p></div>
     <div id="reading" role="group" aria-label="Way of reading">
       <button type="button" value="medical">Medical</button><button type="button" value="engineering">Engineering</button>
     </div>
@@ -67,8 +69,10 @@
     <p>A score here will be practice feedback, not a judgement of competence. No surgeon has reviewed this simulator. The room follows a US Veterans Affairs template and is not a scan. The patient is computer-made, not a real person.</p>
   </footer>
 </section>
+<img id="corner" src="./brand/lockup-dark.svg" alt="SurgiNeer" width="137" height="32" hidden>
 <p id="prompt" role="status" hidden><kbd>E</kbd> Use robot</p>
 <section class="side" id="robot" hidden>
+  <img class="logo" src="./brand/lockup-light.svg" alt="SurgiNeer" width="137" height="32">
   <h1>Camera view</h1>
   <p id="hint" role="status"></p>
   <div class="tools">

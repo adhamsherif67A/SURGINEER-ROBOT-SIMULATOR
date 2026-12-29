@@ -85,3 +85,6 @@ The VA plan shows the robot at the patient's feet. We follow the papers instead,
 | Tissue method: [XPBD, Macklin et al. 2016](https://doi.org/10.1145/2994258.2994272) | Published method; the code is our own |
 | [Firebase Spark plan](https://firebase.google.com/pricing) | No billing account. 50K sign-in users a month; Firestore 1 GiB, 50K reads and 20K writes a day |
 | [Supabase Free](https://supabase.com/pricing) | 50K users a month, 500 MB. Pauses after 1 week without activity |
+
+## Name and logo
+- The SurgiNeer logo and its letters are our own drawing. No font, stock picture or company mark was used.

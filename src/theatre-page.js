@@ -73,6 +73,7 @@ async function useRobot() {
   await wait(380);
   mode = 'robot';
   $('robot').hidden = false;
+  $('corner').hidden = true; // the side panel has its own
   resize();
   $('fade').style.opacity = 0;
 }
@@ -82,6 +83,7 @@ async function leaveRobot() {
   $('fade').style.opacity = 1;
   await wait(380);
   $('robot').hidden = true;
+  $('corner').hidden = false;
   moveCables();
   room.refreshShadows(); // the arms have moved
   resize();
@@ -99,6 +101,7 @@ async function enterRoom() {
   $('fade').style.opacity = 1;
   await wait(380);
   $('intro').hidden = $('stage').hidden = true;
+  $('corner').hidden = false;
   camera.clearViewOffset();
   $('fade').style.opacity = 0;
   mode = 'walk';

@@ -103,6 +103,15 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - The bake now also lights tight cloth folds from their neighbours. Before, a corner of the drape near the feet was black.
 - 27 tests pass.
 
+## Name and logo (2026-12-30)
+- The project is called SurgiNeer, with a capital N. The owner chose the name, and logo A of three: a robot arm bent into the letter S, reaching for a point of light.
+- `python tools/logo.py public/brand` draws every flat version, with our own letters, so there is no font licence. `tools/logo-3d.html` renders the realistic one.
+- File names say which background they are for: `lockup-dark.svg` goes on dark. Use the realistic picture from 48 px up, the flat logo below that, and `icon.svg` at tab size.
+- Colours: ink `#14232b` or `#f1f6f8`, teal `#0b7d8a` on light and `#5fd6e0` on dark, tile `#0f191e`.
+- It is on the briefing, in the corner of the room, on the wall screen, on the side panels and in the browser tab. It is not on the robot, where it could look like a maker's mark.
+- One web search found no other SurgiNeer. No trademark register was checked. Do that before publishing.
+- The hidden preview pane draws one picture per second, and the room lights then never change. This is not a fault of the page.
+
 ## Documentation folder (asked for by the owner on 2026-12-29)
 - The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation": `Documentation.html`, `Photos`, `Videos`, `Designs`. After every step, add that step's text, photos, a video and designs.
 - Room theme, chosen by the owner on 2026-12-29: dark robotic room. Lighting switches by phase: bright while walking and preparing, dimmed once the robot is in use. A first white and teal proposal was rejected.

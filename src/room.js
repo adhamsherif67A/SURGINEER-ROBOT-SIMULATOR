@@ -2,7 +2,7 @@ import {
   Color, DoubleSide, MathUtils, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator, SpotLight, Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { drawScreen } from './room-screens.js';
+import { drawScreen, logo } from './room-screens.js';
 
 const BAKE_SCALE = [6, 2]; // brightest stored value per mode, as in tools/bake-room.js
 const LAMP_CANDELA = [10, 14]; // must match tools/bake-room.js, which stored their bounced light
@@ -40,7 +40,9 @@ function withBakedLight(material, name) {
 export class Room {
   /** onProgress gets a share from 0 to 1 while the file loads. */
   static async load(onProgress) {
+    const ready = logo.decode().catch(() => {}); // without the logo, the screens still work
     const file = await new GLTFLoader().loadAsync('./room.glb', (e) => e.total && onProgress(e.loaded / e.total));
+    await ready;
     return new Room(file.scene);
   }
 

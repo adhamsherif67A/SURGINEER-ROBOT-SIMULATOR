@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- The realistic picture of the logo. Run tools/logo.py first, then open /tools/logo-3d.html on the dev server and save the picture as public/brand/logo-3d.webp. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>SurgiNeer logo in 3D</title>
+<style>body { margin: 0; background: #0d1418; } a { color: #fff; }</style>
+<a id="save" download="logo-3d.webp">Save the picture</a>
+<script type="module">
+import {
+  ACESFilmicToneMapping, DirectionalLight, DoubleSide, ExtrudeGeometry, Group, LatheGeometry, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
+  PCFSoftShadowMap, PMREMGenerator, PerspectiveCamera, PointLight, Scene, SphereGeometry, Vector2, WebGLRenderer,
+} from 'three';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import parts from './logo-parts.json';
+
+const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(1024, 1024);
+renderer.setClearAlpha(0);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = PCFSoftShadowMap;
+renderer.toneMapping = ACESFilmicToneMapping;
+document.body.prepend(renderer.domElement);
+
+const scene = new Scene();
+scene.environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture;
+scene.environmentIntensity = 0.42;
+const logo = new Group();
+logo.scale.y = -1; // the drawing counts y downwards
+logo.position.set(-128, 128, 0);
+scene.add(logo);
+
+const side = DoubleSide; // turning the drawing over also turns its surfaces inside out
+const cover = new MeshPhysicalMaterial({ color: '#b9bfc0', roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.2, side });
+const steel = new MeshStandardMaterial({ color: '#dbe1e4', metalness: 1, roughness: 0.26, side });
+const dark = new MeshStandardMaterial({ color: '#1b252b', metalness: 0.6, roughness: 0.4, side });
+const light = new MeshStandardMaterial({ color: '#1fa9b8', emissive: '#1fb4c4', emissiveIntensity: 0.75, roughness: 0.25 });
+
+function put(geometry, material, x, y, z) {
+  const mesh = new Mesh(geometry, material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = mesh.receiveShadow = true;
+  logo.add(mesh);
+  return mesh;
+}
+function thicken(path, material, depth, z, bevel) {
+  const [shape] = SVGLoader.createShapes(new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${path}"/></svg>`).paths[0]);
+  put(new ExtrudeGeometry(shape, { depth, bevelSize: bevel, bevelOffset: -bevel, bevelThickness: bevel, bevelSegments: 8, curveSegments: 48 }), material, 0, 0, z);
+}
+function knob(x, y, r, height, z, material) {
+  const h = height / 2;
+  const outline = [[r, -h], [r, h - 2], [r - 0.6, h - 0.6], [r - 2, h], [0, h]].map((p) => new Vector2(...p));
+  put(new LatheGeometry(outline, 96), material, x, y, z).rotation.x = Math.PI / 2;
+}
+
+for (const path of parts.links) thicken(path, cover, 18, 0, 4);
+for (const [x, y] of parts.joints) {
+  knob(x, y, 27, 44, 13, cover);
+  knob(x, y, 18.5, 45.5, 13.5, dark);
+  knob(x, y, 16.5, 47, 13.8, steel);
+  knob(x, y, 8, 48.5, 14, dark);
+}
+for (const path of parts.grip) thicken(path, steel, 15, 1.5, 0.8);
+knob(151, 42, 7, 34, 13, dark);
+for (const [x, y] of [[128, 42], [52, 214]]) thicken(`M${x} ${y - 18}h6v36h-6Z`, dark, 25, -3.5, 1);
+put(new SphereGeometry(10, 48, 32), light, 224, 42, 13).castShadow = false;
+
+const glow = new PointLight('#5fd6e0', 9000, 120);
+glow.position.set(224, 42, 24);
+logo.add(glow);
+const key = new DirectionalLight('#fff', 2.7);
+key.position.set(-230, 260, 210);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -170, right: 170, top: 170, bottom: -170, near: 1, far: 900 });
+key.shadow.radius = 5;
+key.shadow.bias = -0.002;
+const rim = new DirectionalLight('#5fd6e0', 1.6);
+rim.position.set(260, -120, 40);
+scene.add(key, rim);
+
+const camera = new PerspectiveCamera(18, 1, 10, 3000);
+camera.position.set(-150, 90, 810);
+camera.lookAt(6, 3, 8);
+renderer.render(scene, camera);
+renderer.domElement.toBlob((picture) => { document.getElementById('save').href = URL.createObjectURL(picture); }, 'image/webp', 0.9);
+</script>
+</html>
