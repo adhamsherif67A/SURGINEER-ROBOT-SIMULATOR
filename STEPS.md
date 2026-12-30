@@ -1,6 +1,6 @@
 # Step list for version 1
 
-**Approved by the owner on 2026-12-30.** Phase 1 is built. No surgeon has reviewed it. Checking papers is not clinical validation.
+**Approved by the owner on 2026-12-30.** Phases 1 and 2 are built. No surgeon has reviewed it. Checking papers is not clinical validation.
 
 Version 1 covers three phases: access, exposure and the critical view of safety. It ends before anything is clipped or cut.
 
@@ -92,6 +92,12 @@ The causes come from papers. Showing them, and calling them "critical" or not, i
 
 All **ours**, in `src/access.js`: a port may be 2.5 cm off its place; a place counts as in view within 4.5 cm of the middle of the camera's picture; the cut is 1.2 to 3.5 cm long, around the 2 cm in [F]; below 10 mmHg there is no room to look or to place ports.
 
+## Limits used in phase 2
+
+All **ours**, in `src/exposure.js` and `src/organs.js`: the front counts as open when the neck is 6 mm to his right and the ducts are 50 degrees apart; the back when the neck is 6 mm to his left and 2 mm towards his head; each view is held for 0.7 seconds. The duct gives a warning at 120 % of its length and tears at 145 %, at the main duct, which counts as critical. The order of front and back is free.
+
+The sulcus and the lymph node are not in the atlas: we made them. The duct is 24 mm instead of the atlas's 11 mm, so that there is a triangle to open.
+
 ## Numbers
 
 | Number | Value | Source |
@@ -99,7 +105,7 @@ All **ours**, in `src/access.js`: a port may be 2.5 cm off its place; a place co
 | Gas pressure | 12 mmHg | [A] |
 | Hook power | 25 W or less in A, 30 W or less in G. We use 25 | [A] [G] |
 | Cystic artery | 1.6 mm wide, about 21 mm long, 18 donor bodies | [I] |
-| Camera angle | 30 degrees or more preferred. Ours is straight now; change it in step 6 | [B] [G] [H] |
+| Camera angle | 30 degrees or more preferred. Ours looks 30 degrees down | [B] [G] [H] |
 
 Pull strength that tears tissue, the speed of bleeding and how far heat spreads have **no source yet**. They stay "tuned by eye" and are labelled so.
 

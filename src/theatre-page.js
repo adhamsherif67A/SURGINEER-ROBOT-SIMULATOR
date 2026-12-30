@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { ArmPanel, gamepad, held } from './arm-panel.js';
+import { AnatomyView } from './anatomy-view.js';
 import { Briefing } from './briefing.js';
 import { dressCart } from './cart-details.js';
 import { Docking } from './docking.js';
+import { ExposureView } from './exposure-view.js';
 import { FieldView } from './field-view.js';
 import { loadRobot } from './load-robot.js';
 import { PatientCart } from './patient-cart.js';
@@ -43,7 +45,9 @@ let field;
 let moveCables;
 let panel;
 let parts;
+let anatomy;
 let table;
+let exposure;
 let mode = 'intro'; // intro, walk, moving (between two others), robot, table
 let dimGoal = 1;
 let dimNow = 1;
@@ -105,6 +109,7 @@ function use() {
 
 async function leaveRobot() {
   mode = 'moving';
+  exposure.setPointing(false);
   $('fade').style.opacity = 1;
   await wait(380);
   $('robot').hidden = true;
@@ -137,6 +142,7 @@ function pickArm(name) {
   panel.setArm(cart.arms[name]);
   $('left').setAttribute('aria-pressed', name === 'PSM2');
   $('right').setAttribute('aria-pressed', name === 'PSM1');
+  $('scope').setAttribute('aria-pressed', name === 'ECM');
 }
 
 addEventListener('keydown', (e) => {
@@ -147,6 +153,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') leaveRobot();
   if (e.key === '1') pickArm('PSM2');
   if (e.key === '2') pickArm('PSM1');
+  if (e.key === '3') pickArm('ECM');
 });
 
 const wasDown = {};
@@ -186,7 +193,7 @@ function frame(now) {
   if (elapsed > 500) elapsed = 0; // the page was hidden or paused
   const dt = Math.min(elapsed, 100) / 1000;
   const pad = gamepad();
-  const [cross, circle, padLeft, padRight, padUp, padDown] = [0, 1, 14, 15, 12, 13].map((i) => pressed(pad, i));
+  const [cross, circle, padLeft, padRight, padUp, padDown, options] = [0, 1, 14, 15, 12, 13, 9].map((i) => pressed(pad, i));
   if (mode === 'walk') {
     move(dt, pad);
     const [patient, surgeon] = [near(BEDSIDE), near(CONSOLE)];
@@ -205,9 +212,16 @@ function frame(now) {
     if (table.start && pad && !pad.buttons[0].pressed && !held.has(' ') && !held.has('enter') && padHeld) table.release();
     if (circle) useTable(false);
   } else if (mode === 'robot') {
-    panel.update(dt);
+    if (exposure.pointing) { if (cross) exposure.press(); } else exposure.guard(panel.arm, () => panel.update(dt));
+    exposure.update(dt, exposure.pointing ? [stick(pad?.axes[0]), stick(pad?.axes[1])] : [0, 0]);
     if (padLeft) pickArm('PSM2');
     if (padRight) pickArm('PSM1');
+    if (padUp) pickArm('ECM');
+    if (padDown) {
+      const buttons = [...$('robot').querySelectorAll('button')].filter((b) => b.offsetParent);
+      buttons[(buttons.indexOf(document.activeElement) + 1) % buttons.length].focus();
+    }
+    if (options && document.activeElement?.closest('#robot')) document.activeElement.click();
     if (circle) leaveRobot();
   }
   padHeld = Boolean(pad?.buttons[0].pressed);
@@ -270,7 +284,7 @@ function resize() {
 
 try {
   let loadedRoom;
-  [loadedRoom, parts] = await Promise.all([Room.load((share) => { $('progress').value = share * 0.95; }), loadRobot(specs)]);
+  [loadedRoom, parts, anatomy] = await Promise.all([Room.load((share) => { $('progress').value = share * 0.95; }), loadRobot(specs), AnatomyView.load()]);
   room = loadedRoom;
   cart = new PatientCart(specs);
   cart.attachMeshes(parts);
@@ -284,12 +298,13 @@ cart.root.traverse((o) => { if (o.isMesh) o.material.envMapIntensity = 0.65; });
 scene.add(room.root, cart.root);
 const cables = dressCart(cart, scene);
 moveCables = () => { for (const cable of cables) cable.update(); };
-field = new FieldView(cart, room.screens.filter((s) => s.name === 'camera'));
+field = new FieldView(cart, room.screens.filter((s) => s.name === 'camera'), anatomy);
 scene.add(field.root);
 room.captureReflections(renderer, scene);
 canvas.tabIndex = -1;
 table = new TableView({ room, field, docking: new Docking(cart, cables), moveCables, canvas, onLeave: () => useTable(false) });
 scene.add(table.root);
+exposure = new ExposureView({ field, cart, canvas });
 cart.root.updateMatrixWorld(true);
 moveCables();
 room.refreshShadows();
@@ -297,6 +312,7 @@ panel = new ArmPanel(Object.fromEntries(['joints', 'hint', 'depth', 'error', 'jo
 pickArm('PSM1');
 $('left').onclick = () => pickArm('PSM2');
 $('right').onclick = () => pickArm('PSM1');
+$('scope').onclick = () => pickArm('ECM');
 $('leave').onclick = leaveRobot;
 $('enter').onclick = enterRoom;
 briefing.setModel(specs, parts, room.reflections[1]);
@@ -308,4 +324,4 @@ $('status').textContent = '';
 $('enter').hidden = false;
 $('enter').focus();
 renderer.setAnimationLoop(frame);
-if (import.meta.env.DEV) window.theatre = { me, table, stats, renderer, camera, room, cart, field, briefing, setDim: (v) => { dimGoal = v; }, mode: () => mode };
+if (import.meta.env.DEV) window.theatre = { me, table, exposure, pickArm, panel, stats, renderer, camera, room, cart, field, briefing, setDim: (v) => { dimGoal = v; }, mode: () => mode };

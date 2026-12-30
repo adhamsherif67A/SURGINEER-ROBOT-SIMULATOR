@@ -37,8 +37,12 @@ export function shapeSphere(positions) {
 }
 
 export class Tissue {
-  /** positions: Float32Array xyz of a closed mesh. indices: its triangles. */
-  constructor(positions, indices) {
+  /**
+   * positions: Float32Array xyz of a closed mesh, and after it any extra points, such as the course of a duct. indices: the mesh's triangles.
+   * bed: height of the ground at (x, z), or null for none. gravity: metres per second squared. fixed: points that never move.
+   * links: { vertex, anchor }, strands to a place outside. edges: [point, point, length, ...] besides those of the mesh.
+   */
+  constructor(positions, indices, { bed = bedHeight, gravity = [0, PARAMS.gravity, 0], links, edges = [], fixed = [], tearStretch = PARAMS.tearStretch } = {}) {
     this.pos = positions;
     this.prev = positions.slice();
     this.vel = new Float32Array(positions.length);
@@ -46,15 +50,18 @@ export class Tissue {
     this.invMass = new Float32Array(this.count).fill(1);
     this.tris = indices;
     this.grad = new Float32Array(positions.length);
-    this.grab = null;
+    this.grabs = {}; // one for each hand
+    Object.assign(this, { bed, gravity, tearStretch });
     this.torn = 0;
     this.cut = 0;
-    this.#buildEdges();
-    this.#buildLinks();
+    this.#buildEdges(edges);
+    this.#buildLinks(links);
+    this.fixed = new Set(fixed);
+    for (const i of fixed) this.invMass[i] = 0;
     this.restVolume = this.volume() * PARAMS.pressure;
   }
 
-  #buildEdges() {
+  #buildEdges(more) {
     const opposite = new Map(); // edge key -> vertices facing that edge
     for (let t = 0; t < this.tris.length; t += 3) {
       for (let k = 0; k < 3; k++) {
@@ -73,9 +80,9 @@ export class Tissue {
       edges.push(Math.floor(key / this.count), key % this.count);
       bends.push(...facing);
     }
-    this.edges = Uint32Array.from(edges);
     this.bends = Uint32Array.from(bends);
-    this.edgeRest = this.#restLengths(this.edges);
+    this.edgeRest = Float32Array.from([...this.#restLengths(edges), ...more.filter((_, i) => i % 3 === 2)]);
+    this.edges = Uint32Array.from([...edges, ...more.filter((_, i) => i % 3 !== 2)]);
     this.bendRest = this.#restLengths(this.bends);
   }
 
@@ -89,7 +96,14 @@ export class Tissue {
   }
 
   /** Connective tissue: strands from the underside down to the liver bed. */
-  #buildLinks() {
+  #buildLinks(given) {
+    if (given) {
+      this.linkVertex = Uint32Array.from(given.vertex);
+      this.linkAnchor = Float32Array.from(given.anchor);
+      this.linkRest = Float32Array.from(given.vertex, (i, n) => Math.hypot(...[0, 1, 2].map((c) => this.pos[3 * i + c] - given.anchor[3 * n + c])));
+      this.linkAlive = new Uint8Array(given.vertex.length).fill(1);
+      return;
+    }
     const vertex = [];
     const anchor = [];
     const rest = [];
@@ -130,31 +144,32 @@ export class Tissue {
     return v / 6;
   }
 
-  /** Holds every vertex near a point, until release(). */
-  grabAt(x, y, z) {
-    this.release();
+  get grab() { return this.grabs.hand ?? null; }
+
+  /** Holds every vertex near a point, until release(). Two hands can hold at once. */
+  grabAt(x, y, z, hand = 'hand') {
+    this.release(hand);
     const ids = [];
     const offsets = [];
     for (let i = 0; i < this.count; i++) {
       const dx = this.pos[3 * i] - x, dy = this.pos[3 * i + 1] - y, dz = this.pos[3 * i + 2] - z;
-      if (dx * dx + dy * dy + dz * dz < PARAMS.grabRadius ** 2) {
+      if (this.invMass[i] && dx * dx + dy * dy + dz * dz < PARAMS.grabRadius ** 2) {
         ids.push(i);
         offsets.push(dx, dy, dz);
         this.invMass[i] = 0;
       }
     }
-    if (ids.length) this.grab = { ids, offsets, at: [x, y, z], target: [x, y, z] };
+    if (ids.length) this.grabs[hand] = { ids, offsets, at: [x, y, z], target: [x, y, z] };
     return ids.length > 0;
   }
 
-  moveGrab(x, y, z) {
-    if (this.grab) this.grab.target = [x, y, z];
+  moveGrab(x, y, z, hand = 'hand') {
+    if (this.grabs[hand]) this.grabs[hand].target = [x, y, z];
   }
 
-  release() {
-    if (!this.grab) return;
-    for (const i of this.grab.ids) this.invMass[i] = 1;
-    this.grab = null;
+  release(hand = 'hand') {
+    for (const i of this.grabs[hand]?.ids ?? []) this.invMass[i] = 1;
+    delete this.grabs[hand];
   }
 
   step(dt) {
@@ -170,10 +185,10 @@ export class Tissue {
       const k = 3 * i;
       prev[k] = p[k]; prev[k + 1] = p[k + 1]; prev[k + 2] = p[k + 2];
       if (w[i] === 0) continue;
-      v[k + 1] += PARAMS.gravity * h;
+      v[k] += this.gravity[0] * h; v[k + 1] += this.gravity[1] * h; v[k + 2] += this.gravity[2] * h;
       p[k] += v[k] * h; p[k + 1] += v[k + 1] * h; p[k + 2] += v[k + 2] * h;
     }
-    this.#moveGrabbed(h);
+    for (const grab of Object.values(this.grabs)) this.#moveGrabbed(grab, h);
     this.#solvePairs(this.edges, this.edgeRest, PARAMS.stretch / (h * h));
     this.#solvePairs(this.bends, this.bendRest, PARAMS.bend / (h * h));
     this.#solveLinks(PARAMS.link / (h * h));
@@ -181,8 +196,7 @@ export class Tissue {
     for (let i = 0; i < this.count; i++) {
       const k = 3 * i;
       if (w[i] === 0) { v[k] = v[k + 1] = v[k + 2] = 0; continue; }
-      const floor = bedHeight(p[k], p[k + 2]);
-      if (p[k + 1] < floor) p[k + 1] = floor;
+      if (this.bed) p[k + 1] = Math.max(p[k + 1], this.bed(p[k], p[k + 2]));
       const vx = (p[k] - prev[k]) / h * keep;
       const vy = (p[k + 1] - prev[k + 1]) / h * keep;
       const vz = (p[k + 2] - prev[k + 2]) / h * keep;
@@ -192,9 +206,7 @@ export class Tissue {
     }
   }
 
-  #moveGrabbed(h) {
-    if (!this.grab) return;
-    const { ids, offsets, at, target } = this.grab;
+  #moveGrabbed({ ids, offsets, at, target }, h) {
     const d = [target[0] - at[0], target[1] - at[1], target[2] - at[2]];
     const length = Math.hypot(...d);
     const reach = PARAMS.maxGrabSpeed * h;
@@ -203,7 +215,7 @@ export class Tissue {
     ids.forEach((id, n) => {
       const x = at[0] + offsets[3 * n], y = at[1] + offsets[3 * n + 1], z = at[2] + offsets[3 * n + 2];
       this.pos[3 * id] = x;
-      this.pos[3 * id + 1] = Math.max(y, bedHeight(x, z));
+      this.pos[3 * id + 1] = this.bed ? Math.max(y, this.bed(x, z)) : y;
       this.pos[3 * id + 2] = z;
     });
   }
@@ -274,7 +286,7 @@ export class Tissue {
       if (!this.linkAlive[n]) continue;
       const a = 3 * this.linkVertex[n], b = 3 * n;
       const length = Math.hypot(p[a] - q[b], p[a + 1] - q[b + 1], p[a + 2] - q[b + 2]);
-      if (length > this.linkRest[n] + PARAMS.tearStretch) {
+      if (length > this.linkRest[n] + this.tearStretch) {
         this.linkAlive[n] = 0;
         this.torn++;
       }

@@ -101,18 +101,20 @@ tr.limit td:last-child { font-weight: 600; }
 /* The operating table: hand steps. */
 #hand-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
 #hand-tools .hinted { outline: 3px solid #d98a1f; outline-offset: 1px; }
-#answer { min-height: 66px; padding: 9px 11px; background: #eef3f4; border-left: 4px solid #8aa0a8; }
-#answer.good { border-color: #1e7a4a; background: #e8f4ed; }
-#answer.mistake { border-color: #b86a00; background: #fbf0df; }
-#answer.critical { border-color: #b3261e; background: #fbe6e4; font-weight: 600; }
-#finish p { font-weight: 600; margin: 0; }
-#finish ul { margin: 6px 0 12px; padding-left: 18px; font-size: 14px; }
+.answer { min-height: 66px; padding: 9px 11px; background: #eef3f4; border-left: 4px solid #8aa0a8; }
+.answer.good { border-color: #1e7a4a; background: #e8f4ed; }
+.answer.mistake { border-color: #b86a00; background: #fbf0df; }
+.answer.critical { border-color: #b3261e; background: #fbe6e4; font-weight: 600; }
+.finish p { font-weight: 600; margin: 0; }
+.finish ul { margin: 6px 0 12px; padding-left: 18px; font-size: 14px; }
 #tilt .note { margin: -4px 0 12px; }
 #gas { align-items: end; }
 #gas label { flex: 1; font-size: 13px; }
 #gas input { display: block; width: 100%; font: inherit; padding: 6px 8px; border: 1px solid #8aa0a8; border-radius: 4px; }
-#table h2 { font-size: 15px; margin: 14px 0 4px; }
-#done { list-style: none; margin: 0 0 6px; padding: 0; }
-#done li::before { content: "\2713"; color: #1e7a4a; font-weight: 700; margin-right: 8px; }
+#table h2, #robot h2 { font-size: 15px; margin: 14px 0 4px; }
+.done { list-style: none; margin: 0 0 6px; padding: 0; }
+.done li::before { content: "\2713"; color: #1e7a4a; font-weight: 700; margin-right: 8px; }
 #inside { position: fixed; right: 16px; top: 16px; pointer-events: none; border: 2px solid #9fb3bb; border-radius: 4px; }
 #inside span { position: absolute; left: 0; bottom: 0; padding: 3px 9px; background: #0b1419cc; color: #fff; font-size: 13px; }
+#cross { position: fixed; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 2px solid #7fe3ee; border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 1px #0b141999, inset 0 0 0 1px #0b141999; }
+#cross::after { content: ""; position: absolute; left: 9px; top: 9px; width: 4px; height: 4px; border-radius: 50%; background: #7fe3ee; }

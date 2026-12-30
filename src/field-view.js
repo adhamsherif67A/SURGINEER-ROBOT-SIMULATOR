@@ -1,13 +1,29 @@
 import {
-  BackSide, Color, Group, Mesh, MeshPhysicalMaterial, PerspectiveCamera, SphereGeometry, SpotLight, Vector3, WebGLRenderTarget, BufferAttribute, SRGBColorSpace,
+  BackSide, Color, Group, MathUtils, Mesh, MeshPhysicalMaterial, PerspectiveCamera, SphereGeometry, SpotLight, Vector3, WebGLRenderTarget, BufferAttribute, SRGBColorSpace,
 } from 'three';
-import { PORTS } from './theatre-layout.js';
+import { PORTS, SCOPE_ANGLE } from './theatre-layout.js';
 
 export const INSIDE = 1; // drawing layer for what the endoscope sees. The room is on layer 0.
+const SPACE = [0.2, 0.125, 0.21]; // half the size of the space inside, metres. Ours
+const MIDDLE = PORTS.ECM.clone().add(new Vector3(0.03, -0.105, 0.11));
 
-/** The endoscope's picture: the instruments inside an empty space under the abdominal wall. */
+/** A flat pool of fluid with an uneven edge, lying on the x-z plane. */
+export function makePool(radius, color) {
+  const shape = new SphereGeometry(radius, 64, 24);
+  const p = shape.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const angle = Math.atan2(p.getZ(i), p.getX(i));
+    const size = 1 + 0.22 * Math.sin(3 * angle + 1) + 0.14 * Math.sin(5 * angle) + 0.07 * Math.sin(11 * angle + 2);
+    p.setXYZ(i, p.getX(i) * size, p.getY(i) * 0.12, p.getZ(i) * size);
+  }
+  shape.computeVertexNormals();
+  return new Mesh(shape, new MeshPhysicalMaterial({ color, roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.3, envMapIntensity: 0.05 }));
+}
+
+/** The endoscope's picture: the organs and the instruments under the abdominal wall. */
 export class FieldView {
-  constructor(cart, screens) {
+  constructor(cart, screens, anatomy) {
+    this.anatomy = anatomy;
     this.scope = cart.arms.ECM;
     this.screens = screens;
     this.root = new Group();
@@ -20,24 +36,26 @@ export class FieldView {
     this.camera.add(lamp, lamp.target);
     lamp.target.position.set(0, 0, -1);
 
-    // shortcut: a plain cavity stands in for the abdomen until the anatomy models of step 4.
-    const shape = new SphereGeometry(1, 96, 64);
+    // shortcut: the space around the organs is a plain shape in our own colours, wall above and fat below. No bowel loops.
+    const shape = new SphereGeometry(1, 128, 96);
     const p = shape.attributes.position;
     const colors = new Float32Array(3 * p.count);
     const tone = new Color();
     for (let i = 0; i < p.count; i++) {
       const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
       const bump = Math.sin(7 * x + 3 * Math.sin(5 * z)) * Math.sin(6 * z + 2 * Math.sin(6 * y));
-      p.setXYZ(i, x * (1 + 0.03 * bump), y * (1 + 0.04 * bump), z * (1 + 0.03 * bump));
-      tone.setRGB(0.5 + 0.05 * bump, 0.17 + 0.04 * bump, 0.13 + 0.03 * bump).toArray(colors, 3 * i);
+      const fat = MathUtils.smoothstep(-y, 0.25, 0.6);
+      const lobes = fat * (Math.sin(23 * x + 4 * Math.sin(9 * z)) * Math.sin(21 * z + 3 * Math.sin(11 * x)) + 0.4 * Math.sin(47 * x + 2) * Math.sin(43 * z));
+      p.setXYZ(i, x * (1 + 0.03 * bump), y * (1 + 0.03 * bump - 0.05 * lobes), z * (1 + 0.03 * bump));
+      tone.setRGB(0.5 + 0.05 * bump, 0.17 + 0.04 * bump, 0.13 + 0.03 * bump).lerp(new Color().setRGB(0.62 + 0.08 * lobes, 0.36 + 0.07 * lobes, 0.11 + 0.03 * lobes), fat).toArray(colors, 3 * i);
     }
     shape.setAttribute('color', new BufferAttribute(colors, 3));
     shape.computeVertexNormals();
     const cavity = new Mesh(shape, new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.35, side: BackSide, envMapIntensity: 0.1 }));
     cavity.layers.set(INSIDE);
-    cavity.scale.set(0.17, 0.1, 0.19);
-    cavity.position.copy(PORTS.ECM).add(new Vector3(0.03, -0.1, 0.09));
-    this.root.add(cavity, this.camera);
+    cavity.scale.set(...SPACE);
+    cavity.position.copy(MIDDLE);
+    this.root.add(cavity, this.camera, anatomy.root);
 
     for (const name of ['PSM1', 'PSM2']) cart.arms[name].links[`PSM1_roll_link`].traverse((o) => o.layers.enable(INSIDE));
 
@@ -54,13 +72,16 @@ export class FieldView {
     this.follow();
   }
 
-  /** Puts the camera at the lens, looking along the endoscope with the horizon level. */
+  /** Puts the camera at the lens, looking 30 degrees down from the endoscope. Rolling the endoscope turns that direction. */
   follow() {
     const lens = this.scope.tipPosition();
-    const along = new Vector3().setFromMatrixColumn(this.scope.links.ECM_adaptor_link.matrixWorld, 2);
+    const along = new Vector3().setFromMatrixColumn(this.scope.links.ECM_adaptor_link.matrixWorld, 2).normalize();
+    const side = along.clone().cross(new Vector3(0, 1, 0)).normalize().applyAxisAngle(along, this.scope.get('roll'));
+    const view = along.applyAxisAngle(side, -SCOPE_ANGLE);
+    // shortcut: the picture stays level when the endoscope rolls. The real one turns with it.
     for (const c of [this.camera, this.small]) {
       c.position.copy(lens);
-      c.lookAt(lens.clone().add(along));
+      c.lookAt(lens.clone().add(view));
       c.updateMatrixWorld();
     }
   }
@@ -76,16 +97,9 @@ export class FieldView {
 
   /** Blood on the floor of the space, below a place [x, z] measured from the navel. */
   bleed([x, z]) {
-    const shape = new SphereGeometry(0.034, 64, 24);
-    const p = shape.attributes.position;
-    for (let i = 0; i < p.count; i++) { // an uneven edge, very flat
-      const angle = Math.atan2(p.getZ(i), p.getX(i));
-      const size = 1 + 0.22 * Math.sin(3 * angle + 1) + 0.14 * Math.sin(5 * angle) + 0.07 * Math.sin(11 * angle + 2);
-      p.setXYZ(i, p.getX(i) * size, p.getY(i) * 0.12, p.getZ(i) * size);
-    }
-    shape.computeVertexNormals();
-    const pool = new Mesh(shape, new MeshPhysicalMaterial({ color: '#4a0303', roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.3, envMapIntensity: 0.05 }));
-    pool.position.copy(PORTS.ECM).add(new Vector3(0.03 + 0.4 * (x - 0.03), -0.186, 0.09 + 0.4 * (z - 0.09)));
+    const pool = makePool(0.034, '#4a0303');
+    const [px, pz] = [0.4 * (x - 0.03), 0.4 * (z - 0.09)];
+    pool.position.copy(MIDDLE).add(new Vector3(px, 0.012 - SPACE[1] * Math.sqrt(1 - (px / SPACE[0]) ** 2 - (pz / SPACE[2]) ** 2), pz));
     pool.layers.set(INSIDE);
     this.root.add(pool);
   }

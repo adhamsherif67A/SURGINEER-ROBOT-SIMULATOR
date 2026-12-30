@@ -58,7 +58,9 @@ The step list, `STEPS.md`, names the source of every step, mistake and number, w
 
 ## Anatomy models
 
-Checked on 2026-12-30: licences, part lists and sizes. **No model file has been downloaded or looked at yet**, so their quality is unknown.
+Checked on 2026-12-30: licences, part lists and sizes. The owner approved the first two downloads. Both are good enough to use, and `tools/anatomy.js` turns them into `public/anatomy.glb`.
+
+What we changed: the eight liver segments are joined and made coarser, with a groove carved for Rouviere's sulcus; the gallbladder, ducts, artery, duodenum and stomach are made coarser; the cystic duct is longer; the stomach and duodenum are moved about 2 cm; the HuBMAP artery is moved, turned and scaled to fit the other body. The lymph node, the fatty sheet, the space around the organs and all colours are ours.
 
 | Model | Has | Licence | Decision |
 |---|---|---|---|

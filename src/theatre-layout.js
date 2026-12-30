@@ -24,25 +24,35 @@ export const HELPER = NAVEL.clone().add(new Vector3(-0.112, -0.0307, 0.07)); // 
 export const lift = (x, z) => 0.04 * Math.exp(-(((x - NAVEL.x) / 0.17) ** 4) - ((z - NAVEL.z - 0.05) / 0.17) ** 4);
 export const liftGLSL = `0.04 * exp(-pow(abs(position.x - (${NAVEL.x.toFixed(3)})) / 0.17, 4.0) - pow(abs(position.z - ${(NAVEL.z + 0.05).toFixed(3)}) / 0.17, 4.0)) * clamp((position.y - 0.8) / 0.11, 0.0, 1.0)`;
 
-const FIELD = NAVEL.clone().add(new Vector3(0.06, -0.1, 0.14)); // where the instruments meet, on the patient's upper right
+export const ORGANS = NAVEL.clone().add(new Vector3(0.045, -0.115, 0.155)); // where the cystic duct meets the main duct. Ours, close to the atlas body
+const FIELD = ORGANS.clone().add(new Vector3(0.008, 0.008, 0.004)); // the middle of the triangle
+export const SCOPE_ANGLE = Math.PI / 6; // the endoscope looks 30 degrees down from its shaft (PMC10950418, PMC6397793)
+
+/** Where the lens goes so that the angled endoscope looks at the field from a distance, in metres. */
+function lensPlace(distance) {
+  const way = FIELD.clone().add(new Vector3(0.004, 0.012, 0.01)).sub(NAVEL); // a little above it, so the top of the gallbladder is seen too
+  const reach = way.length();
+  const rise = Math.asin((distance * Math.sin(SCOPE_ANGLE)) / reach); // the shaft points this much above the field
+  const side = new Vector3(0, 1, 0).cross(way).normalize();
+  return NAVEL.clone().addScaledVector(way.normalize().applyAxisAngle(side, -rise), (reach * Math.sin(SCOPE_ANGLE - rise)) / Math.sin(SCOPE_ANGLE));
+}
 
 /** Places the cart, docks its arms and aims the instruments. Returns the distances left, in metres. */
 export function dockCart(cart) {
   cart.root.position.set(CART.x, 0, CART.z);
   cart.root.rotation.y = Math.atan2(NAVEL.z - CART.z, CART.x - NAVEL.x) + Math.PI; // its front (local x) faces the patient
-  // The endoscope stops short of the field, on the straight line from its port to it, so it looks at the tips.
-  const aim = { ECM: [-0.037, 0.062, -0.087], PSM1: [-0.02, 0, 0], PSM2: [0.02, 0, 0] };
+  // The instruments wait short of the organs, in view.
+  const aim = { ECM: lensPlace(0.135), PSM1: FIELD.clone().add(new Vector3(-0.03, 0.012, -0.035)), PSM2: FIELD.clone().add(new Vector3(0.03, 0.022, -0.045)) };
   // The setup arms fan out from the cart so they do not cross. Each arm's own yaw joint then does the aiming.
   const front = NAVEL.clone().sub(cart.root.position).setY(0).normalize();
   const fan = { ECM: 0, PSM1: -0.55, PSM2: 0.55 };
   const bend = { ECM: 1, PSM1: 1, PSM2: -1 };
   const report = {};
   for (const [name, port] of Object.entries(PORTS)) {
-    const target = FIELD.clone().add(new Vector3(...aim[name]));
     const heading = front.clone().applyAxisAngle(new Vector3(0, 1, 0), fan[name]);
     report[name] = { port: cart.dock(name, port, heading, bend[name]) };
     cart.arms[name].set('insertion', 0.1);
-    report[name].tip = cart.arms[name].reach(target);
+    report[name].tip = cart.arms[name].reach(aim[name]);
   }
   // The third instrument arm is folded away beside the cart, without an instrument.
   for (const [i, value] of [0.45, 0.9, 2.5, -2.2, 1.6].entries()) cart.setup.set(`SUJ_PSM3_J${i}`, value);

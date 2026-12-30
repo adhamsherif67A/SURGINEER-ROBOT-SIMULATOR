@@ -5,6 +5,7 @@ import {
 import { Access, GAS, LAYERS, PLACES, STEPS } from './access.js';
 import { held } from './arm-panel.js';
 import { INSIDE } from './field-view.js';
+import { showAnswer, showFinish, showSteps } from './phase-panel.js';
 import { HELPER, PORTS, TABLE, lift } from './theatre-layout.js';
 
 const $ = (id) => document.getElementById(id);
@@ -93,7 +94,6 @@ export class TableView {
       this.root.add(port);
     }
     this.grasper = new Group().add(rod(0.0025, 0.3, steel, 0.07), solid(new TorusGeometry(0.014, 0.003, 10, 24), dark, 0.235), solid(new TorusGeometry(0.014, 0.003, 10, 24), dark, 0.265));
-    this.grasper.traverse((o) => o.layers.enable(INSIDE));
     this.grasper.visible = false;
     this.ports.helper.add(this.grasper);
 
@@ -148,7 +148,6 @@ export class TableView {
       button.onclick = () => this.pick(id);
       $('hand-tools').append(button);
     }
-    for (const { id, name } of STEPS) $('done').append(Object.assign(document.createElement('li'), { textContent: name, hidden: true, id: `done-${id}` }));
     $('pressure').onkeydown = (e) => e.stopPropagation();
     $('start-gas').onclick = () => {
       const pressure = MathUtils.clamp(Math.round(Number($('pressure').value) || 0), 0, 30);
@@ -175,25 +174,15 @@ export class TableView {
 
   #mark(tool) { for (const b of $('hand-tools').children) b.classList.toggle('hinted', b.value === tool); }
 
-  #say(kind, text) {
-    $('answer').className = kind;
-    $('answer').textContent = { critical: 'Critical injury. ', mistake: 'Mistake. ' }[kind] ? `${{ critical: 'Critical injury. ', mistake: 'Mistake. ' }[kind]}${text}` : text;
-  }
+  #say(kind, text) { showAnswer($('answer'), { kind, text }); }
 
   #count() {
-    const { done, mistakes, next } = this.access;
-    const ready = STEPS.filter((s) => done[s.id]).length;
-    $('count').textContent = `${ready} of ${STEPS.length} steps done`;
-    for (const { id } of STEPS) $(`done-${id}`).hidden = !done[id];
-    const critical = mistakes.filter((m) => m.critical).length;
-    $('wrong').textContent = mistakes.length ? `${mistakes.length} ${mistakes.length === 1 ? 'mistake' : 'mistakes'}, ${critical} critical` : 'No mistakes';
-    if (!next && !this.finished) {
-      this.finished = true;
-      $('finish').hidden = false;
-      $('ask').hidden = $('skip').hidden = true;
-      $('finish').querySelector('p').textContent = this.skipped ? 'You skipped this phase. It counts as not done.' : 'Access is finished. Go to the surgeon console at the other end of the room.';
-      for (const m of mistakes) $('finish').querySelector('ul').append(Object.assign(document.createElement('li'), { textContent: `${m.critical ? 'Critical: ' : ''}${m.text}` }));
-    }
+    const { access } = this;
+    showSteps({ count: $('count'), list: $('done'), wrong: $('wrong') }, STEPS, access, this.skipped);
+    if (access.next || this.finished) return;
+    this.finished = true;
+    $('ask').hidden = $('skip').hidden = true;
+    showFinish($('finish'), this.skipped ? 'You skipped this phase. It counts as not done.' : 'Access is finished. Go to the surgeon console at the other end of the room.', access.mistakes);
   }
 
   pick(id) {

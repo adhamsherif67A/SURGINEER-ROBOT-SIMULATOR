@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 5 are built. The owner approved `STEPS.md`. Next: step 6, exposure, after the owner says go.
+**Status, 2026-12-30:** steps 1 to 6 are built. Next: the promo video, then step 7, critical view of safety. Each needs the owner's go.
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -115,7 +115,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 ## Step 4 result (2026-12-30)
 - `STEPS.md` is the sourced step list for the three phases, with the mistakes, the critical injuries and the numbers. The models and the open gaps are in `SOURCES.md`.
 - After step 6 the owner wants a promo motion graphics video, made with the Remotion, Video Shotcraft and HyperFrames plugins. HyperFrames is an online service: check its cost, and ask before uploading anything to it.
-- To do in step 6: ask the owner before downloading the two atlases (62 MB and 18 MB), look at their quality, and give the camera its 30 degree angle.
+- Engineering ideas recommended to the owner, not yet approved: a live robot panel (axes, reach, singularity warning), motion data with CSV export, and experiments with motion scaling, tremor filter and delay.
 - PMC and SAGES pages block automatic reading. NCBI's `efetch` service works for papers with an open licence, one at a time.
 - No code changed in this step.
 
@@ -127,6 +127,16 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - The bare skin in the drape is now 26 cm wide, and the cloth is stuck to it. Run `node tools/bake-room.js` after changing the ports.
 - Limits: the table does not tilt in the picture, only on the panel. The cart itself is already parked, only its arms move. The baked light and shadows in the room are those of the docked robot. The instruments the hand holds are simple shapes. No gloved hands are shown.
 - Not tested: a real PS4 controller.
+
+## Step 6 result (2026-12-30)
+- At the surgeon console: the assistant lifts the gallbladder, the learner grips its neck with the Maryland, opens the triangle at the front and the back, points at five landmarks, then pauses. "Skip this phase" counts as not done.
+- Rules, without 3D: `src/exposure.js`. Soft organs, without drawing: `src/organs.js`, on the solver in `src/tissue.js`. Both tested in `test/exposure.test.js`. Drawing: `src/anatomy-view.js`. Panel and controls: `src/exposure-view.js`.
+- `node tools/anatomy.js <folder>` builds `public/anatomy.glb` (0.55 MB) and `src/anatomy-places.json` from the two atlases. The folder's layout is at the top of the script. The atlases themselves are not in the repository.
+- The atlas parts fit together within 0.2 mm. The atlas liver has no Rouviere's sulcus, so we carved one. The atlas duct is only 11 mm long, so the moving one is 24 mm.
+- The endoscope now looks 30 degrees down, and the learner can drive it (key 3). Instruments stop at the liver, the bowel and the main duct. They pass through the gallbladder.
+- One picture of the moving organs takes about 1.7 ms to work out on this laptop.
+- Limits: no bowel loops, no diaphragm detail. The picture stays level when the endoscope rolls. The assistant does one fixed movement. The hook cannot cut yet. In the back view the fatty sheet lies partly over the main duct.
+- Not tested: a real PS4 controller, and how hard the pulling is for a person. It was played by a script.
 
 ## Documentation folder (asked for by the owner on 2026-12-29)
 - The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation": `Documentation.html`, `Photos`, `Videos`, `Designs`. After every step, add that step's text, photos, a video and designs.
