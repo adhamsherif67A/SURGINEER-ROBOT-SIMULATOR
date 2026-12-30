@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watch gears: PreciNeer</title>
+<link rel="icon" href="./brand/precineer/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./brand/precineer/icon-180.png">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="theatre lab">
+<main id="view"></main>
+<div id="eye"><span>From above, without the robot</span></div>
+<p id="stuck" class="prompt" hidden>The arm cannot go further this way.</p>
+<div id="audio" role="group" aria-label="Sound"><button type="button" id="sound">Sound (M)</button><button type="button" id="voice">Voice (V)</button></div>
+<section class="side" aria-labelledby="title">
+  <a href="./"><img class="logo" src="./brand/precineer/lockup-light.svg" alt="PreciNeer, all fields" width="151" height="32"></a>
+  <h1 id="title">Watch gears</h1>
+  <p id="answer" class="answer" role="status">Loading the lab.</p>
+  <div id="result" hidden>
+    <h2>Your run</h2>
+    <dl>
+      <dt>Time</dt><dd id="r-time"></dd>
+      <dt>Stood on a pin</dt><dd id="r-misses"></dd>
+      <dt>Teeth on teeth</dt><dd id="r-clashes"></dd>
+      <dt>Holder slipped</dt><dd id="r-slips"></dd>
+      <dt>Drops</dt><dd id="r-drops"></dd>
+      <dt>Hands too close</dt><dd id="r-bumps"></dd>
+    </dl>
+    <p class="note">The third wheel turns 60 times while the first turns once, like a seconds hand and a minute hand: 80 / 10 x 75 / 10 = 60, counted in teeth. This is practice feedback on your steering.</p>
+  </div>
+  <dl id="live">
+    <dt>Time</dt><dd id="time">0.0 s</dd>
+    <dt id="height-of">Height of the fingertips</dt><dd id="height">-</dd>
+    <dt>Wheel beside its pin</dt><dd id="beside">-</dd>
+    <dt>Holder is held</dt><dd id="steady">no</dd>
+    <dt>First wheel</dt><dd id="first">-</dd>
+    <dt>Second wheel</dt><dd id="second">-</dd>
+    <dt>Third wheel</dt><dd id="third">-</dd>
+  </dl>
+  <div class="tools"><button type="button" id="left">Left hand</button><button type="button" id="right">Right hand</button></div>
+  <p class="note"><kbd>H</kbd> changes the hand. The other hand stays where it is.</p>
+  <div class="tools">
+    <button type="button" id="tip">Steer the hand</button>
+    <button type="button" id="joint">Single joints (T)</button>
+  </div>
+  <p id="how" class="note"></p>
+  <table><tbody id="steer"></tbody></table>
+  <details id="angles">
+    <summary>Joint angles of this arm</summary>
+    <table><tbody id="joints"></tbody></table>
+  </details>
+  <div class="tools"><button type="button" id="near">Close view</button><button type="button" id="whole">Whole robot</button></div>
+  <div class="tools"><button type="button" id="again">Start again</button><button type="button" id="fine">Fine graphics</button></div>
+  <p class="note">Hold <kbd>Shift</kbd> to move slowly. Drag the picture to look around, scroll to come closer. In the small picture, blue is what you hold and orange is where it goes.</p>
+  <details>
+    <summary>PS4 controller: <span id="pad">not connected</span></summary>
+    <p class="note">Press any button on it to connect. Left stick: left, right, up, down. L2, R2: nearer, away. Right stick: turn. Cross, square: close, open. Circle: the other hand. Triangle: single joints, where the arrows left and right close and open the hand.</p>
+  </details>
+  <details>
+    <summary>What is real here</summary>
+    <p class="note"><b>Robot:</b> ABB YuMi IRB 14000. Its shapes, joint limits and joint speed limits are published by Orebro University. ABB's <a href="https://library.e.abb.com/public/ac2e1166cbf04ed192493bad15b6bca3/IRB%2014000_YuMi_DualArm-datasheet_digital_20210331.pdf">data sheet</a> gives a reach of 559 mm for each arm and a repeatability of 0.02 mm (ISO 9283), and names watches as one of its uses. The simulated arms are exact, so they do not show that error.</p>
+    <p class="note"><b>Task:</b> our own exercise, not a real watch factory's. The wheels, their sizes, the plate, the holder, the lab and the speeds are our own design. Only the ratio of 60 is what every watch with minutes and seconds needs.</p>
+    <p class="note"><b>Not simulated:</b> forces, bent pins, and the arms touching each other above the hands.</p>
+    <p class="note"><b>Result:</b> practice feedback on your steering in this simulator. It says nothing about a real robot. No robot maker has reviewed this.</p>
+  </details>
+</section>
+<script type="module" src="/src/gear-page.js"></script>
+</body>
+</html>

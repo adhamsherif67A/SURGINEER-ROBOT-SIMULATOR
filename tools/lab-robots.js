@@ -9,6 +9,7 @@ import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeomet
 
 const MAX_TRIANGLES = 90000; // per robot, shared out by size on the original
 const MAX_ERROR = 0.0015; // allowed change of shape, as a share of the part's size
+const FINER = { yumi_body: 4 }; // its thin cooling slots fold up when they get a normal share
 const CREASE = 32 * Math.PI / 180;
 const CREDIT = {
   panda: 'Franka Emika Panda, from MuJoCo Menagerie and franka_ros. Apache License 2.0. Simplified for this project.',
@@ -35,7 +36,7 @@ for (const [robot, shapes] of Object.entries(listing)) {
   let total = 0;
   shapes.forEach(({ link, colour }, k) => {
     const welded = mergeVertices(new BufferGeometry().setAttribute('position', new BufferAttribute(soups[k], 3)), 1e-6);
-    const target = 3 * Math.max(60, Math.round(Math.min(1, MAX_TRIANGLES / all) * soups[k].length / 9));
+    const target = 3 * Math.max(60, Math.round(Math.min(1, (FINER[link] ?? 1) * MAX_TRIANGLES / all) * soups[k].length / 9));
     const [kept] = MeshoptSimplifier.simplify(Uint32Array.from(welded.index.array), welded.attributes.position.array, 3, Math.min(target, welded.index.count), MAX_ERROR);
     welded.setIndex(new BufferAttribute(kept, 1));
     const { index, attributes: { position, normal } } = mergeVertices(toCreasedNormals(welded, CREASE), 1e-6);

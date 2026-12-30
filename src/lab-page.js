@@ -20,11 +20,13 @@ export function write(kind, text) { $('answer').className = `answer ${kind}`; $(
 export const seconds = (t) => `${t.toFixed(1)} s`;
 
 const EASE = 0.09; // seconds to reach full speed
+const GRIP = ['b', 'n']; // closes and opens the gripper of an arm whose 7 joints need all other keys
 const UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Starts a task. What it gives:
  * robot: a LabRobot. shapes: its .glb. tool: what is steered, an Object3D on the robot. joints: names of the joints that carry it. rest: the pose a 7-joint arm leans to.
+ * arms: instead of tool, joints, rest and start, for a robot with two arms: { left, right }, each with these four. choose(side): the learner takes this one.
  * root: the task's own things. start: { place, turn } of the tool. views: { near, whole }, each camera place and target.
  * speeds: { move, turn, joint, slow } in metres and radians per second, slow as a share, chosen for comfort. slowJaw: the same share for the gripper.
  * steer: labels of the controls when the tool is steered, and only these work. hand: label of the gripper's control, if there is one. how: a text for each way to steer.
@@ -52,10 +54,11 @@ export async function startLab(task) {
   Object.assign(orbit, { minDistance: 0.2, maxDistance: 2.4, maxPolarAngle: Math.PI * 0.55, enablePan: false, keys: {} });
   const picture = new Picture();
 
-  const { robot, tool, joints, rest = null, speeds, eye } = task;
-  const controls = Object.keys(KEYS);
+  const { robot, speeds, eye } = task;
+  const arms = task.arms ?? { only: task };
+  let [arm] = Object.values(arms); // the one that is steered
+  const controls = [...Object.keys(KEYS), 'grip'];
   const speed = Object.fromEntries(controls.map((name) => [name, 0]));
-  let start; // joint values
   let single = false;
   let fine = true;
   let ratio = Math.min(devicePixelRatio, 2);
@@ -67,19 +70,21 @@ export async function startLab(task) {
 
   const [place, turn, step, spin] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Quaternion()];
   const [right, near] = [new THREE.Vector3(), new THREE.Vector3()];
-  const uses = (name) => (name === 'jaw' && task.hand) || (single ? controls.indexOf(name) < joints.length : name in task.steer);
+  const hand = () => task.hand && (single && arm.joints.length > 6 ? 'grip' : 'jaw'); // the control of the gripper
+  const uses = (name) => name === hand() || (single ? controls.indexOf(name) < arm.joints.length : name in task.steer);
 
   function readTool() {
-    tool.updateWorldMatrix(true, false);
-    place.setFromMatrixPosition(tool.matrixWorld);
-    tool.getWorldQuaternion(turn);
+    arm.tool.updateWorldMatrix(true, false);
+    place.setFromMatrixPosition(arm.tool.matrixWorld);
+    arm.tool.getWorldQuaternion(turn);
   }
 
   /** Moves the arm by one small step. What stands in the way holds the tool back, and the arm gives way. Returns the measurement, or null when the arm stays where it was. */
   function moveArm(dt) {
+    const { tool, joints, rest = null } = arm;
     const before = joints.map((name) => robot.get(name));
     readTool();
-    if (task.hand) task.grip(speed.jaw, dt, place, turn);
+    if (task.hand) task.grip(speed[hand()], dt, place, turn);
     if (single) {
       joints.forEach((name, i) => robot.set(name, before[i] + speed[controls[i]] * speeds.joint * dt));
       readTool();
@@ -99,12 +104,14 @@ export async function startLab(task) {
   }
 
   function steer(dt) {
-    const wish = readSpeeds(held, gamepad());
+    const pad = gamepad();
+    const wish = readSpeeds(held, pad);
+    wish.grip = Math.max(-1, Math.min(1, held.has(GRIP[1]) - held.has(GRIP[0]) + (pad ? pad.buttons[15].value - pad.buttons[14].value : 0)));
     camera.getWorldDirection(near).negate().setY(0).normalize();
     right.crossVectors(UP, near);
     let fastest = 0;
     for (const name of controls) {
-      const slow = !held.has('shift') ? 1 : name === 'jaw' && task.hand ? task.slowJaw : speeds.slow;
+      const slow = !held.has('shift') ? 1 : name === hand() ? task.slowJaw : speeds.slow;
       speed[name] += (wish[name] * slow - speed[name]) * Math.min(1, dt / EASE);
       if (Math.abs(speed[name]) < 0.0005) speed[name] = 0;
       if (uses(name)) fastest = Math.max(fastest, Math.abs(speed[name]));
@@ -127,14 +134,23 @@ export async function startLab(task) {
   }
 
   function restart() {
-    joints.forEach((name, i) => robot.set(name, start[i]));
-    for (const name of controls) speed[name] = 0;
+    for (const { joints, first } of Object.values(arms)) joints.forEach((name, i) => robot.set(name, first[i]));
     task.restart();
+    choose(Object.keys(arms)[0]);
   }
 
   // -------------------------------------------------------------- the panel
 
   const rows = {};
+  /** Steers this arm from now on. The other one stays where it is. */
+  function choose(side) {
+    arm = arms[side];
+    for (const name of controls) speed[name] = 0;
+    if (!task.arms) return;
+    for (const name of Object.keys(arms)) $(name).setAttribute('aria-pressed', name === side);
+    task.choose(side);
+    setSingle(single);
+  }
   function setSingle(on) {
     single = on;
     $('joint').setAttribute('aria-pressed', on);
@@ -143,18 +159,18 @@ export async function startLab(task) {
     const row = (label, name) => {
       const tr = document.createElement('tr');
       const keys = document.createElement('td');
-      for (const key of name ? KEYS[name] : []) keys.append(Object.assign(document.createElement('kbd'), { textContent: key.toUpperCase() }), ' ');
+      for (const key of name ? KEYS[name] ?? GRIP : []) keys.append(Object.assign(document.createElement('kbd'), { textContent: key.toUpperCase() }), ' ');
       const value = document.createElement('td');
       tr.append(Object.assign(document.createElement('th'), { scope: 'row', textContent: label }), keys, value);
       return { tr, value };
     };
-    $('steer').replaceChildren(...[...(on ? [] : Object.entries(task.steer)), ...(task.hand ? [['jaw', task.hand]] : [])].map(([name, label]) => row(label, name).tr));
-    $('joints').replaceChildren(...joints.map((name, i) => (rows[name] = row(`Joint ${i + 1}`, on && controls[i])).tr));
+    $('steer').replaceChildren(...[...(on ? [] : Object.entries(task.steer)), ...(task.hand ? [[hand(), task.hand]] : [])].map(([name, label]) => row(label, name).tr));
+    $('joints').replaceChildren(...arm.joints.map((name, i) => (rows[name] = row(`Joint ${i + 1}`, on && controls[i])).tr));
     $('angles').open = on;
   }
 
   function showAngles() {
-    if ($('angles').open) joints.forEach((name, i) => {
+    if ($('angles').open) arm.joints.forEach((name, i) => {
       const { value, lower, upper } = robot.joints[name];
       const atLimit = Math.min(value - (lower ?? -Infinity), (upper ?? Infinity) - value) < 1e-4;
       rows[name].value.textContent = `${THREE.MathUtils.radToDeg(value).toFixed(1)}°${atLimit ? ', limit' : ''}`;
@@ -195,7 +211,7 @@ export async function startLab(task) {
     renderer.setViewport(0, 0, canvas.clientWidth, canvas.clientHeight);
   }
 
-  let toggled = false;
+  let [toggled, swapped] = [false, false];
   function frame(now) {
     const elapsed = last ? now - last : 0;
     last = now;
@@ -203,6 +219,9 @@ export async function startLab(task) {
     const toggle = held.has('t') || Boolean(gamepad()?.buttons[3].pressed);
     if (toggle && !toggled) setSingle(!single);
     toggled = toggle;
+    const swap = task.arms && (held.has('h') || Boolean(gamepad()?.buttons[1].pressed));
+    if (swap && !swapped) choose(arm === arms.left ? 'right' : 'left');
+    swapped = swap;
     $('pad').textContent = gamepad() ? 'connected' : 'not connected';
     sound.update(dt, now / 1000, { patient: false, ...steer(dt) });
     showAngles();
@@ -241,10 +260,13 @@ export async function startLab(task) {
     throw error;
   }
   scene.add(robot.root, task.root);
-  for (let i = 0; i < (rest ? 80 : 1); i++) { // again and again, until a 7-joint arm leans to its rest pose as far as it can
-    if (!robot.reach(tool, task.start.place, task.start.turn, joints, rest)) throw new Error('The start is out of reach');
+  for (const a of Object.values(arms)) {
+    let there = robot.travel(a.tool, a.start.place, a.start.turn, a.joints, a.rest);
+    for (let i = 0; a.rest && i < 80; i++) there &&= robot.reach(a.tool, a.start.place, a.start.turn, a.joints, a.rest); // again and again, until a 7-joint arm leans to its rest pose as far as it can
+    if (!there) throw new Error('The start is out of reach');
+    a.first = a.joints.map((name) => robot.get(name));
+    if (task.arms) $(Object.keys(arms).find((side) => arms[side] === a)).onclick = (e) => choose(e.currentTarget.id);
   }
-  start = joints.map((name) => robot.get(name));
 
   $('joint').onclick = () => setSingle(true);
   $('tip').onclick = () => setSingle(false);
@@ -263,5 +285,5 @@ export async function startLab(task) {
   resize();
   restart();
   renderer.setAnimationLoop(frame);
-  if (import.meta.env.DEV) window.lab = { ...task, camera, orbit, scene, renderer, held, speed, frame, steer, draw };
+  if (import.meta.env.DEV) window.lab = { ...task, choose, camera, orbit, scene, renderer, held, speed, frame, steer, draw };
 }

@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 to 3 are built. Next: lab part 4, watch gears. It needs the owner's go. See "More fields".
+**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 to 4 are built. Next: step 9, results, scoring and accounts for all fields. It needs the owner's go.
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -175,7 +175,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
   1. **Done.** Name, logo, start screen, and the three robots' models.
   2. **Done.** Wire tracing, Franka Emika Panda: move a ring along a bent wire without touching. Distance from the path in mm, touches, time.
   3. **Done.** Chip placement, UR3e with Robotiq 2F-85: error in mm and degrees.
-  4. Watch gears, ABB YuMi with two arms: fit, dropped parts, both hands.
+  4. **Done.** Watch gears, ABB YuMi with two arms: fit, dropped parts, both hands.
 - Promised: the robots, joints and limits are real. The bench, wire, board and gears are our own design, and the site says so. The tasks are exercises, not real industrial uses. Results are about the simulator, not a real robot. Check each published number in its source before it goes on the screen.
 - `index.html` is the start screen, `theatre.html` surgery, `tissue.html` the old tissue test.
 - Robots: `src/lab-robots.json` (links, joints, limits), `public/lab/*.glb` (shapes), `src/lab-robot.js` (moves them), `test/lab-robot.test.js` (flange places, gripper stroke, both YuMi arms). Rebuild: `python tools/lab-robots.py <folder> <work>`, then `node tools/lab-robots.js <work>`. Pictures: `tools/lab-photos.html`.
@@ -183,9 +183,20 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Logos: `python tools/logo.py`, 3D pictures with `tools/logo-3d.html?name=precineer`.
 - Not started, waiting for the owner's answer: live robot panel, motion data as CSV, motion scaling and tremor filter.
 
+## Lab part 4: watch gears (2026-12-30)
+- Open `gears.html`. Rules and measuring, without drawing: `src/gear-task.js`, with a `VERSION`. Drawing: `src/gear-view.js`. Page: `src/gear-page.js`. Tests: `test/gear-task.test.js`.
+- `src/lab-page.js` now takes `arms` for a robot with two. H, the circle button or the two buttons change the arm. With single joints O and P turn joint 7, so B and N close and open the hand there.
+- Left and right are as the learner sees them. The learner's left arm is `_r` in ABB's names.
+- One hand must hold a tab of the holder while the other sets a wheel. A hand that holds a tab stays still until it opens. Without it the holder slips away. The first and third wheel are on the left, the second on the right, so the hands change roles.
+- A wheel goes on its pin when it is within 0.15 mm. Then its small gear must fit between the teeth of the wheel before it, else it stands on them until it is turned. Geared wheels turn each other, 60 to 1 over the train. The order comes from the heights of the wheels.
+- YuMi's body was packed again with four times as many triangles, because its cooling slots looked crumpled. `public/lab/yumi.glb` is now 4.3 MB.
+- Played by a script with the page's own keys: three wheels in 85 s, no mistakes. Also tried: slip, drop, one hand steered into the other, every single joint, start again. Wheel on a pin and teeth on teeth are only in the automatic tests. The wire and chip pages were steered again. Nobody has played it by hand, and no real PS4 controller was used.
+- One picture, Intel UHD: 60 ms fine, 24 ms plain, measured before the finer body. NVIDIA is not measured.
+- Not modelled: the arm's 0.02 mm error, forces, bent pins, and arms that touch each other above the hands. Results are not saved yet: that is step 9.
+
 ## Lab part 3: chip placement (2026-12-30)
 - Open `chips.html`. Rules and measuring, without drawing: `src/chip-task.js`, with a `VERSION`. Drawing: `src/chip-view.js`. Page: `src/chip-page.js`. Tests: `test/chip-task.test.js`.
-- `src/lab-page.js` is new: robot, steering, both pictures and the panel for every lab task. `src/wire-page.js` now uses it too, and was played again. Part 4 needs two arms, so `joints` and `tool` must become changeable there.
+- `src/lab-page.js` is new: robot, steering, both pictures and the panel for every lab task. `src/wire-page.js` now uses it too, and was played again.
 - Three real package sizes with the pads of their maker's drawings. The task itself is ours. Factories use machines with suction for this.
 - A chip is good when it is the right way round and no pin is off its pad by more than 25 % of the pin's width. NASA-STD-8739.2 has that limit for the sides and the toe. We use it for the heel too.
 - The fingers take a chip only at its two ends without pins. Up to 12 degrees crooked they turn it straight. They push a chip that is not in the middle. A chip let go from more than 2 mm up counts as a drop.

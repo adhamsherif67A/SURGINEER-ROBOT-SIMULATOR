@@ -136,6 +136,7 @@ p.answer { min-height: 66px; margin: 0 0 10px; padding: 9px 11px; background: #e
 /* The lab tasks. */
 .lab #view { left: 330px; }
 .lab .side details { margin-bottom: 10px; }
+.lab .side .tools + .note { margin-bottom: 12px; }
 
 #eye { position: fixed; right: 16px; top: 16px; border: 2px solid #9fb3bb; border-radius: 4px; pointer-events: none; }
 #eye span { position: absolute; left: 0; bottom: 0; padding: 3px 9px; background: #0b1419cc; color: #fff; font-size: 13px; }

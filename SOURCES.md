@@ -135,12 +135,17 @@ The Mixkit licences are as listed by Video Shotcraft. Read them on mixkit.co bef
 - Links, joints and limits are unchanged. The UR3e's elbow limit of 180 degrees was set by the authors of that file.
 - Changed by us: fewer triangles, smoothed edges, shine, and the YuMi's greys (its fingers are bright blue in the source). The gripper sits straight on the UR3e's flange, without the adapter plate a real one needs.
 - Bench, light and tasks are our own design.
-- Research to read before numbers are used, so far only seen as abstracts or summaries: UR3e, [CMAME 2025](https://doi.org/10.1016/j.cma.2025.117951). YuMi: ABB's data sheet. No independent measurement of the YuMi's repeatability was found.
+- Research to read before numbers are used, so far only seen as abstracts or summaries: UR3e, [CMAME 2025](https://doi.org/10.1016/j.cma.2025.117951). No independent measurement of the YuMi's repeatability was found.
 
 ## Wire tracing
 - Varga, Fritz, Kiss, Takacs, Galambos: [An Open-Source ROS 2 Framework for Shared Control in Surgical Teleoperation](https://arxiv.org/abs/2611.26485), 19 November 2026. A preprint, not yet reviewed by other researchers. Facts only, no text or pictures copied.
 - Used from it: a wire of 0.21 m in five straight pieces (0.04, 0.03, 0.05, 0.05, 0.04 m), a ring of 0.02 m, and counting touches and time. Also its result without guidance, 20 people: 31.85 touches (SD 16.78) and 96.31 s (SD 37.47). The page shows it for comparison and says it is not a grade.
 - Ours: the bends, the 3 mm wire, the 2.5 mm ring metal, the stand, the buzzer, the lab, the speeds, and when a touch starts and ends.
+
+## Watch gears
+- YuMi, from [ABB's data sheet](https://library.e.abb.com/public/ac2e1166cbf04ed192493bad15b6bca3/IRB%2014000_YuMi_DualArm-datasheet_digital_20210331.pdf), read: reach of each arm 559 mm, repeatability 0.02 mm (ISO 9283), and watches as a use. ABB's product specification could not be downloaded, so the joint speed limits are only from Orebro University's model.
+- The teeth, 80 / 10 x 75 / 10 = 60, are arithmetic: the last wheel turns 60 times as fast as the first. The numbers of teeth are our choice.
+- Ours: the task, the wheels and all their sizes, the plate, the holder, the trays, the speeds, the 0.15 mm around a pin, when teeth fit, and what counts as a drop.
 
 ## Chip placement
 - UR3e: pose repeatability 0.03 mm (ISO 9283), 180 degrees per second for joints 1 to 3 and 360 for the others: [data sheet](https://www.universal-robots.com/media/1802780/ur3e-32528_ur_technical_details_.pdf), read. It gives a reach of 500 mm. The maker's sheet of December 2026 says 540 mm. The page shows neither.

@@ -87,6 +87,14 @@ export class LabRobot {
     return false;
   }
 
+  /** Goes to a far place on a straight way, so an arm with 7 joints ends in a natural pose. Returns whether it got there. */
+  travel(tool, place, turn, names, rest) {
+    tool.updateWorldMatrix(true, false);
+    const [from, start] = [new Vector3().setFromMatrixPosition(tool.matrixWorld), tool.getWorldQuaternion(new Quaternion())];
+    for (let i = 1; i <= 40; i++) if (!this.reach(tool, from.clone().lerp(place, i / 40), start.clone().slerp(turn, i / 40), names, rest)) return false;
+    return true;
+  }
+
   /** scene: from public/lab/<name>.glb, one node for each link. */
   attach(scene) { for (const shape of [...scene.children]) this.links[shape.name].add(shape); }
 }
