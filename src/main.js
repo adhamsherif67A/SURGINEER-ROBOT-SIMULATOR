@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { cutAlongPath } from './cut.js';
 import { testShape } from './shape.js';
 import { Tissue, bedHeight } from './tissue.js';
+import { keyOf } from './robot-input.js';
 
 const $ = (id) => document.getElementById(id);
 const STEP = 1 / 60;
@@ -94,9 +95,10 @@ $('dissect').onclick = () => setTool('dissect');
 $('release').onclick = () => tissue.release();
 $('reset').onclick = reset;
 addEventListener('keydown', (e) => {
-  if (e.key === '1') setTool('grasp');
-  if (e.key === '2') setTool('dissect');
-  if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) tissue.release();
+  const key = keyOf(e);
+  if (key === '1') setTool('grasp');
+  if (key === '2') setTool('dissect');
+  if (key === 'r' && !e.ctrlKey && !e.metaKey) tissue.release();
 });
 
 const ray = new THREE.Raycaster();

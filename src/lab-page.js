@@ -7,6 +7,7 @@ import { LabIntro } from './lab-intro.js';
 import { buildLab, reflectLab } from './lab-scene.js';
 import { addGrain } from './load-robot.js';
 import { loadShapes } from './load-shapes.js';
+import { Pace, watchGraphics } from './pace.js';
 import { showAnswer } from './phase-panel.js';
 import { LOOKS, Picture } from './picture.js';
 import { KEYS, readSpeeds } from './robot-input.js';
@@ -51,6 +52,7 @@ export async function startLab(task) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   $('view').append(renderer.domElement);
   const canvas = renderer.domElement;
+  watchGraphics(canvas);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0a0f12');
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 12);
@@ -65,9 +67,10 @@ export async function startLab(task) {
   const speed = Object.fromEntries(controls.map((name) => [name, 0]));
   let single = false;
   let fine = true;
-  let ratio = Math.min(devicePixelRatio, 2);
+  let wanted = true;
+  try { wanted = localStorage.getItem('fine-graphics') !== 'false'; } catch { /* storage is off */ }
+  const pace = new Pace(Math.min(devicePixelRatio, 2), wanted);
   let last = 0;
-  let slowFrames = 0;
   let refused = 0;
   let intro;
   let ready = false; // every shader is built. Before that, a slow frame says nothing about the computer
@@ -226,11 +229,12 @@ export async function startLab(task) {
       renderer.shadowMap.needsUpdate = true;
       intro.render((view, eye) => { const render = () => renderer.render(view, eye); if (fine) picture.draw(renderer, eye, render, 'robot'); else render(); }, now, dt);
     } else work(now, dt);
-    // shortcut: a slow computer first loses the fine graphics, then resolution, and never gets the resolution back. Add a full quality setting in step 10.
+    // shortcut: a slow computer gets its pixels back only at the next visit. Add a full quality setting in step 10.
     if (!elapsed || !ready) return;
-    slowFrames = elapsed > 28 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-    if (slowFrames > 40 && fine) { setFine(false); slowFrames = 0; }
-    else if (slowFrames > 40 && ratio > 0.7) { ratio *= 0.8; slowFrames = 0; resize(); }
+    if (pace.frame(elapsed)) {
+      if (fine !== pace.fine) setFine(pace.fine);
+      resize();
+    }
   }
 
   /** One frame of the task itself. */
@@ -250,7 +254,7 @@ export async function startLab(task) {
 
   function resize() {
     const { clientWidth, clientHeight } = $('view');
-    renderer.setPixelRatio(ratio);
+    renderer.setPixelRatio(pace.ratio);
     renderer.setSize(clientWidth, clientHeight);
     camera.aspect = clientWidth / clientHeight;
     camera.updateProjectionMatrix();
@@ -289,9 +293,10 @@ export async function startLab(task) {
   $('again').onclick = restart;
   $('fine').onclick = () => {
     setFine(!fine);
+    pace.choose(fine);
     try { localStorage.setItem('fine-graphics', fine); } catch { /* storage is off: the choice lasts until the page is closed */ }
   };
-  try { setFine(localStorage.getItem('fine-graphics') !== 'false'); } catch { /* storage is off */ }
+  setFine(pace.fine);
   addEventListener('resize', resize);
   setSingle(false);
   $('first-keys').replaceChildren(...[...$('steer').children].map((row) => row.cloneNode(true)));

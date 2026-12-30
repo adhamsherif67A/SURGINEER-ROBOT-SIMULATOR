@@ -13,7 +13,9 @@ import { PatientCart } from './patient-cart.js';
 import { Room } from './room.js';
 import { LIVE, drawScreen } from './room-screens.js';
 import specs from './robot-joints.json';
+import { Pace, watchGraphics } from './pace.js';
 import { ring } from './phase-panel.js';
+import { keyOf } from './robot-input.js';
 import './audio-buttons.js';
 import { sound } from './sound.js';
 import { TableView } from './table-view.js';
@@ -40,6 +42,10 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.3;
 $('view').append(renderer.domElement);
 const canvas = renderer.domElement;
+watchGraphics(canvas);
+let wanted = true;
+try { wanted = localStorage.getItem('fine-graphics') !== 'false'; } catch { /* storage is off */ }
+const pace = new Pace(Math.min(devicePixelRatio, 1.5), wanted);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#0a0f12');
@@ -162,6 +168,28 @@ async function enterRoom() {
   dimGoal = 0;
 }
 
+/** Back from the room to the briefing. The case stays as it is. */
+async function leaveRoom() {
+  if (mode !== 'walk') return;
+  mode = 'moving';
+  document.exitPointerLock?.();
+  $('fade').style.opacity = 1;
+  await wait(380);
+  for (const id of ['prompt', 'not-ready', 'guide', 'corner']) $(id).hidden = true;
+  $('intro').hidden = false;
+  $('tabs').querySelector('button').click();
+  $('enter').textContent = 'Back to the operating room';
+  if (spent !== null && !ended) $('status').textContent = 'Your case is still open, and its clock goes on.';
+  dimGoal = 1;
+  $('fade').style.opacity = 0;
+  mode = 'intro';
+  $('enter').focus({ preventScroll: true });
+}
+$('to-briefing').onclick = leaveRoom;
+$('table-back').onclick = () => { if (mode === 'table') useTable(false); };
+$('robot-back').onclick = () => { if (mode === 'robot') leaveRobot(); };
+addEventListener('beforeunload', (e) => { if (spent !== null && !ended) e.preventDefault(); }); // the browser asks before an open case is lost
+
 function pickArm(name) {
   panel.setArm(cart.arms[name]);
   $('left').setAttribute('aria-pressed', name === 'PSM2');
@@ -171,13 +199,13 @@ function pickArm(name) {
 
 addEventListener('keydown', (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || $('report').open) return;
-  if (mode === 'walk' && e.key.toLowerCase() === 'e') use();
+  if (mode === 'walk' && keyOf(e) === 'e') use();
   if (mode === 'table' && e.key === 'Escape') useTable(false);
   if (mode !== 'robot') return;
   if (e.key === 'Escape') leaveRobot();
-  if (e.key === '1') pickArm('PSM2');
-  if (e.key === '2') pickArm('PSM1');
-  if (e.key === '3') pickArm('ECM');
+  if (keyOf(e) === '1') pickArm('PSM2');
+  if (keyOf(e) === '2') pickArm('PSM1');
+  if (keyOf(e) === '3') pickArm('ECM');
 });
 
 const wasDown = {};
@@ -229,8 +257,6 @@ function time(seconds, moved) {
 
 let last;
 let padHeld = false; // the gamepad's Cross was down in the last frame
-let slowFrames = 0;
-let ratio = Math.min(devicePixelRatio, 1.5);
 let count = 0;
 let prepared = false; // every shader is built. Before that, a slow frame says nothing about the computer
 let stale = 60; // how many more times the room's screens draw the endoscope's picture. Nothing moves in it while the learner walks
@@ -258,7 +284,7 @@ function frame(now) {
     if (cross) use();
   } else if (mode === 'table') {
     // On the gamepad, the cross pad walks through the buttons. Cross presses one, or works with the tool once a tool is chosen.
-    const buttons = [...$('table').querySelectorAll('button')].filter((b) => b.offsetParent);
+    const buttons = [...$('table').querySelectorAll('button:not(.back)')].filter((b) => b.offsetParent);
     const now = buttons.indexOf(document.activeElement);
     if (padUp || padLeft) buttons.at(now < 0 ? 0 : now - 1).focus();
     if (padDown || padRight) buttons[(now + 1) % buttons.length].focus();
@@ -274,7 +300,7 @@ function frame(now) {
     if (padRight) pickArm('PSM1');
     if (padUp) pickArm('ECM');
     if (padDown) {
-      const buttons = [...$('robot').querySelectorAll('button')].filter((b) => b.offsetParent);
+      const buttons = [...$('robot').querySelectorAll('button:not(.back)')].filter((b) => b.offsetParent);
       buttons[(buttons.indexOf(document.activeElement) + 1) % buttons.length].focus();
     }
     if (options && document.activeElement?.closest('#robot')) document.activeElement.click();
@@ -312,20 +338,21 @@ function frame(now) {
     field.paint(renderer, scene, camera);
   }
 
-  // shortcut: a slow computer first loses the fine graphics, then resolution, and never gets the resolution back. Add a full quality setting in step 10.
+  // shortcut: a slow computer gets its pixels back only at the next visit. Add a full quality setting in step 10.
   if (elapsed && prepared) {
     stats.frames += 1;
     stats.time += elapsed;
-    slowFrames = elapsed > 28 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-    if (slowFrames > 40 && field.fine) { setFine(false); slowFrames = 0; }
-    else if (slowFrames > 40 && ratio > 0.7) { ratio *= 0.8; slowFrames = 0; resize(); }
+    if (pace.frame(elapsed)) {
+      if (field.fine !== pace.fine) setFine(pace.fine);
+      resize();
+    }
   }
   if (stats.time > 1000) Object.assign(stats, { fps: Math.round((1000 * stats.frames) / stats.time), frames: 0, time: 0 });
 }
 
 function resize() {
   const side = mode === 'robot' || mode === 'table' ? 330 : 0;
-  renderer.setPixelRatio(ratio);
+  renderer.setPixelRatio(pace.ratio);
   $('view').style.left = `${side}px`;
   const [width, height] = [Math.max(1, innerWidth - side), innerHeight];
   renderer.setSize(width, height);
@@ -378,9 +405,10 @@ function setFine(fine) {
 }
 $('fine').onclick = $('fine-2').onclick = () => {
   setFine(!field.fine);
+  pace.choose(field.fine);
   try { localStorage.setItem('fine-graphics', field.fine); } catch { /* storage is off: the choice lasts until the page is closed */ }
 };
-try { setFine(localStorage.getItem('fine-graphics') !== 'false'); } catch { /* storage is off */ }
+setFine(pace.fine);
 $('enter').onclick = enterRoom;
 briefing.setModel(specs, parts, room.reflections[1]);
 room.setDim(dimNow);
@@ -390,7 +418,20 @@ await field.prepareFirst(renderer, briefing.scene, briefing.camera);
 renderer.setAnimationLoop(frame); // the arm shows while the room is made ready
 $('view').classList.add('lit');
 await field.prepareFirst(renderer, scene, camera);
-field.paint(renderer, scene, camera); // sends the room to the graphics card now, not at the first step inside. The arm is drawn over it before anyone sees it
+const drawRoom = () => {
+  const start = performance.now();
+  field.paint(renderer, scene, camera);
+  const gl = renderer.getContext();
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); // waits until the graphics chip is done
+  return performance.now() - start;
+};
+drawRoom(); // sends the room to the graphics card now, not at the first step inside. The arm is drawn over it before anyone sees it
+if (field.fine && pace.judge(Math.min(drawRoom(), drawRoom(), drawRoom()))) { // too slow for the fine graphics: get the plain ones ready before the door opens
+  setFine(pace.fine);
+  await field.prepareFirst(renderer, briefing.scene, briefing.camera);
+  await field.prepareFirst(renderer, scene, camera);
+  drawRoom();
+}
 $('progress').hidden = true;
 $('status').textContent = '';
 $('enter').hidden = false;

@@ -1,4 +1,5 @@
 // The buttons and keys for sound (M) and voice (V). The page needs buttons with the ids sound and voice.
+import { keyOf } from './robot-input.js';
 import { sound } from './sound.js';
 import { voice } from './voice.js';
 
@@ -28,6 +29,6 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('keydown', (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key.toLowerCase() === 'm') setAudio('sound', !sound.on);
-  if (e.key.toLowerCase() === 'v') setAudio('voice', !voice.on);
+  if (keyOf(e) === 'm') setAudio('sound', !sound.on);
+  if (keyOf(e) === 'v') setAudio('voice', !voice.on);
 });

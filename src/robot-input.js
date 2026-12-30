@@ -1,5 +1,11 @@
 // Reads the keyboard and a gamepad as one speed per control, from -1 to 1.
 
+/** The key of a keyboard event as a small Latin letter or a digit, also with a keyboard of another alphabet. */
+export function keyOf({ key, code = '' }) {
+  if (/^Digit\d$/.test(code)) return code[5];
+  return /^Key[A-Z]$/.test(code) && !/^[a-z]$/i.test(key) ? code[3].toLowerCase() : key.toLowerCase();
+}
+
 /** control: [key for minus, key for plus] */
 export const KEYS = {
   yaw: ['a', 'd'],

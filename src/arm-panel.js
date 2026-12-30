@@ -1,6 +1,6 @@
 import { MathUtils, Vector3 } from 'three';
 import { DRIVEN } from './robot-arm.js';
-import { KEYS, readSpeeds } from './robot-input.js';
+import { KEYS, keyOf, readSpeeds } from './robot-input.js';
 
 // Full speed of each control: radians or metres per second. Chosen for comfort, not taken from the real machine.
 const SPEED = { yaw: 0.35, pitch: 0.35, insertion: 0.06, roll: 1.2, wrist_pitch: 1, wrist_yaw: 1, jaw: 1.2 };
@@ -10,8 +10,8 @@ const NAMES = { yaw: 'Yaw', pitch: 'Pitch', insertion: 'Insertion', roll: 'Roll'
 const TIP_NAMES = { yaw: 'Tip left, right', pitch: 'Tip down, up', insertion: 'Tip nearer, deeper' };
 
 export const held = new Set(); // keys that are down now
-addEventListener('keydown', (e) => { if (!e.ctrlKey && !e.metaKey && !e.altKey) held.add(e.key.toLowerCase()); });
-addEventListener('keyup', (e) => held.delete(e.key.toLowerCase()));
+addEventListener('keydown', (e) => { if (!e.ctrlKey && !e.metaKey && !e.altKey) held.add(keyOf(e)); });
+addEventListener('keyup', (e) => held.delete(keyOf(e)));
 addEventListener('blur', () => held.clear()); // otherwise a key released outside the page keeps moving the arm
 
 export const gamepad = () => navigator.getGamepads().find((p) => p?.mapping === 'standard') ?? null;

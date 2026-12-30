@@ -275,3 +275,10 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Room theme, chosen by the owner on 2026-12-29: dark robotic room. Lighting switches by phase: bright while walking and preparing, dimmed once the robot is in use. A first white and teal proposal was rejected.
 - Concept colours: walls `#465664`, lower band `#33424e`, floor `#4a5863`, border `#2b3741`, ceiling `#5d6a74`, drapes `#1f4f70`, steel `#b9c2c6`, covers `#d3d9dc`, bases `#14191d`, accent `#2fb4d6`. Our design, no source.
 - Videos recorded in the browser carry a wrong length. Repack them with `ffmpeg -i in.mp4 -c copy -movflags +faststart out.mp4`.
+
+## Back buttons and speed (2026-12-31)
+- Every page except the menu has a Back button at the top left. It goes one step back: table or console, room, briefing, menu. In a lab task it loads the page again, so the run ends. In the room the case stays open and its clock goes on. Every logo leads to the menu. The browser asks before an open surgery case is lost.
+- `src/pace.js` keeps the picture smooth: a middle frame time above 22 ms first turns the fine graphics off, then lowers the pixels, down to 0.7 per point. It keeps this for the visit (`sessionStorage`). Fine graphics switched on by hand stay on. The room is timed while it loads, so a slow chip starts in the plain picture.
+- Measured in Edge at 1440 x 810, pixel ratio 1.5, on an MSI Katana 15 HX with a 165 Hz screen. Middle frame time on Intel UHD: briefing 54 ms before and 6 ms now, walking 73 and 12 to 18, phases 2 and 3 24 and 18. On its NVIDIA RTX 5060: 6 ms everywhere with fine graphics. One longer frame (up to 0.4 s) can still happen at the first steps in the room.
+- Windows gives the browser the Intel chip there. A page cannot choose. The user can, in Windows Settings, System, Display, Graphics.
+- `keyOf` in `src/robot-input.js` reads the letters from the place of the key when the keyboard has another alphabet, such as Arabic.
