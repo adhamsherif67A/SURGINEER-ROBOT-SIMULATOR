@@ -186,7 +186,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 
 ## New menu design (2026-12-31)
 - Colour blocks layout with dark glass colours, chosen by the owner. Each card shows a picture from inside its level, and the robot in front of it.
-- Pictures in `public/menu/`: `<field>.webp` is the level itself, taken in the simulator with the robot hidden (surgery: the endoscope's view). `<field>-robot.webp` is the robot of the briefing, cut out. For the picture of the gears the three wheels were put on their pins by script.
+- Pictures in `public/menu/`: `<field>.webp` is the level itself, taken in the simulator with the robot hidden `<field>-robot.webp` is the robot of the briefing, cut out. Surgery is one picture of the docked robot over the patient, half bright and half dimmed light, tall and wide (`surgery-wide.webp`): the single arm looked broken off. For the picture of the gears the three wheels were put on their pins by script.
 - My results has the same colours. The briefing screens, side panels and result window still have the older amber look.
 
 ## The operating table tilts (2026-12-30)
