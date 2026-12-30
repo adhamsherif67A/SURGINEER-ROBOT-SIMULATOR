@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wire tracing: PreciNeer</title>
+<link rel="icon" href="./brand/precineer/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./brand/precineer/icon-180.png">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="theatre lab">
+<main id="view"></main>
+<div id="eye"><span>Along the wire, through the ring</span></div>
+<p id="stuck" class="prompt" hidden>The arm cannot go further this way.</p>
+<div id="audio" role="group" aria-label="Sound"><button type="button" id="sound">Sound (M)</button><button type="button" id="voice">Voice (V)</button></div>
+<section class="side" aria-labelledby="title">
+  <a href="./"><img class="logo" src="./brand/precineer/lockup-light.svg" alt="PreciNeer, all fields" width="151" height="32"></a>
+  <h1 id="title">Wire tracing</h1>
+  <p id="answer" class="answer" role="status">Loading the lab.</p>
+  <div id="result" hidden>
+    <h2>Your run</h2>
+    <dl>
+      <dt>Touches</dt><dd id="r-touches"></dd>
+      <dt>Time in contact</dt><dd id="r-touching"></dd>
+      <dt>Time</dt><dd id="r-time"></dd>
+      <dt>Off the middle, average</dt><dd id="r-mean"></dd>
+      <dt>Off the middle, most</dt><dd id="r-worst"></dd>
+    </dl>
+    <p class="note">For comparison: 20 people steered a simulated surgical robot along a wire of the same length, without guidance. On average they had 31.9 touches and took 96 seconds (<a href="https://arxiv.org/abs/2611.26485">Varga et al. 2026</a>, a preprint). Their robot, controls and bends were different, so this is not a grade.</p>
+  </div>
+  <dl id="live">
+    <dt>Touches</dt><dd id="touches">0</dd>
+    <dt>Time</dt><dd id="time">0.0 s</dd>
+    <dt>Wire off the ring's middle</dt><dd id="off">-</dd>
+    <dt>Along the wire</dt><dd id="along">0 %</dd>
+  </dl>
+  <div class="tools">
+    <button type="button" id="tip">Steer the ring</button>
+    <button type="button" id="joint">Single joints (T)</button>
+  </div>
+  <p id="how" class="note"></p>
+  <table><tbody id="steer"></tbody></table>
+  <details id="angles">
+    <summary>Joint angles of the robot</summary>
+    <table><tbody id="joints"></tbody></table>
+  </details>
+  <div class="tools"><button type="button" id="near">Close</button><button type="button" id="whole">Whole robot</button></div>
+  <div class="tools"><button type="button" id="again">Start again</button><button type="button" id="fine">Fine graphics</button></div>
+  <p class="note">Hold <kbd>Shift</kbd> to move slowly. Drag the picture to look around, scroll to come closer. Turning the ring is not needed, but it gives more room in the bends.</p>
+  <details>
+    <summary>PS4 controller: <span id="pad">not connected</span></summary>
+    <p class="note">Press any button on it to connect. Left stick: left, right, up, down. L2, R2: nearer, away. Right stick: turn and tilt. L1, R1: lean. Triangle: single joints.</p>
+  </details>
+  <details>
+    <summary>What is real here</summary>
+    <p class="note"><b>Robot:</b> Franka Emika Panda. Its shapes, joint limits and joint speed limits are published. The <a href="https://www.generationrobots.com/media/panda-franka-emika-datasheet.pdf">data sheet</a> gives 855 mm reach and a repeatability of 0.1 mm (ISO 9283). The simulated arm is exact, so it does not show that error.</p>
+    <p class="note"><b>Task:</b> tests like this are used in robot research. The lengths of the wire's five pieces and the 20 mm ring follow Varga et al. The bends, stand, buzzer, lab and speeds are our own design.</p>
+    <p class="note"><b>Result:</b> practice feedback on your steering in this simulator. It says nothing about a real robot. No robot maker has reviewed this.</p>
+  </details>
+</section>
+<script type="module" src="/src/wire-page.js"></script>
+</body>
+</html>

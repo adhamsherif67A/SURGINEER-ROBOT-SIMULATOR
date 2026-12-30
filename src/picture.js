@@ -19,6 +19,7 @@ const vertexShader = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = v
 export const LOOKS = {
   endoscope: { reach: 0.009, dark: 1.9, tint: new Color(0.85, 1.2, 1.2), soft: 1, focus: 0.1, edge: 0.4, glow: 0.02 }, // shadows in living tissue are red
   room: { reach: 0.24, dark: 1.9, tint: new Color(1, 1, 1), soft: 0, focus: 1, edge: 0.72, glow: 0.02 },
+  bench: { reach: 0.03, dark: 1.8, tint: new Color(1, 1, 1), soft: 0.8, focus: 0.7, edge: 0.6, glow: 0.03 }, // focus follows the camera
   robot: { reach: 0.06, dark: 2, tint: new Color(1, 1, 1), soft: 0, focus: 1, edge: 0.85, glow: 0.02 },
 };
 

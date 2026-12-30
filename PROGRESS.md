@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 8, the promo video and lab part 1 are built. Next: lab part 2, wire tracing. It needs the owner's go. See "More fields".
+**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 and 2 are built. Next: lab part 3, chip placement. It needs the owner's go. See "More fields".
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -173,7 +173,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - The owner wants tasks outside surgery. The project is now **PreciNeer**. SurgiNeer stays the name and logo of the surgery part. Names, robots and logo A were approved by the owner. No trademark register was checked.
 - Agreed order, each shown to the owner before the next, and before steps 9 and 10:
   1. **Done.** Name, logo, start screen, and the three robots' models.
-  2. Wire tracing, Franka Emika Panda: move a ring along a bent wire without touching. Distance from the path in mm, touches, time.
+  2. **Done.** Wire tracing, Franka Emika Panda: move a ring along a bent wire without touching. Distance from the path in mm, touches, time.
   3. Chip placement, UR3e with Robotiq 2F-85: error in mm and degrees.
   4. Watch gears, ABB YuMi with two arms: fit, dropped parts, both hands.
 - Promised: the robots, joints and limits are real. The bench, wire, board and gears are our own design, and the site says so. The tasks are exercises, not real industrial uses. Results are about the simulator, not a real robot. Check each published number in its source before it goes on the screen.
@@ -182,6 +182,15 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Fonts, chosen by the owner from three: Instrument Serif for large headings, Instrument Sans for everything else, also on the room's screens. Set in `src/style.css`. The promo video keeps its old font.
 - Logos: `python tools/logo.py`, 3D pictures with `tools/logo-3d.html?name=precineer`.
 - Not started, waiting for the owner's answer: live robot panel, motion data as CSV, motion scaling and tremor filter.
+
+## Lab part 2: wire tracing (2026-12-30)
+- Open `wire.html`. Rules and measuring, without drawing: `src/wire-task.js`, with a `VERSION` for later scores. Drawing: `src/wire-view.js`. Page: `src/wire-page.js`. The lab room, for all lab tasks: `src/lab-scene.js`. Arm steering for any tool and robot: `reach` in `src/lab-robot.js`. Sound and voice buttons, shared with surgery: `src/audio-buttons.js`. Tests: `test/wire-task.test.js`.
+- The task is a known research test. Wire length, its five pieces, the 20 mm ring, and the measures "touches" and "time" follow Varga et al. 2026, a preprint. The bends are ours, because its text does not give the angles.
+- The ring cannot pass through the wire. The arm gives way instead and slides along it. One scrape counts as one touch until the gap is 0.4 mm. The time runs from the first black sleeve to the second.
+- The arm keeps to its joint limits and joint speed limits. When it cannot follow, it stays, and the page says so.
+- Played by a script with the page's own keys: 0 touches when steered along the middle. Pushing into the wire, both ends, and single joints were tried too. Nobody has played it by hand, and no real PS4 controller was used.
+- One picture, 1665 x 1350, Intel UHD: 71 ms fine, 29 ms plain. A slow computer loses fine graphics and then resolution by itself. NVIDIA is not measured.
+- Not modelled: the arm's own error of 0.1 mm, forces, a wire that bends, and links that hit the stand. Results are not saved yet: that is step 9.
 
 ## Better graphics (2026-12-30)
 - The owner asked for better graphics before a new promo video. Order agreed: 1 inside the patient (built), 2 robot and room (built), 3 a new video with calm, modern, precise music (built). Step 7 is next. Ask before each part.

@@ -1,5 +1,8 @@
 import { Object3D, Quaternion, Vector3 } from 'three';
 
+const [HOLD, WAY, TURN, NOW] = [new Vector3(), new Vector3(), new Vector3(), new Quaternion()];
+const DAMPING = 1e-6; // keeps the arm calm near poses where it loses a direction
+
 /** Rest poses, in radians and metres, in the order of the joints. Panda and YuMi: the ready pose often used for them. UR3e: ours. */
 export const READY = {
   panda: { joint1: 0, joint2: -Math.PI / 4, joint3: 0, joint4: -3 * Math.PI / 4, joint5: 0, joint6: Math.PI / 2, joint7: Math.PI / 4, finger_joint1: 0.04, finger_joint2: 0.04 },
@@ -51,6 +54,57 @@ export class LabRobot {
     return out.setFromMatrixPosition(this.links[link].matrixWorld);
   }
 
+  /**
+   * Turns the given joints until the tool stands at a place with a turn, both in the room. Returns whether it got there.
+   * rest: joint values the arm leans to where it has a choice, as an arm with 7 joints does. If it cannot reach, it goes back.
+   */
+  reach(tool, place, turn, names, rest = null) {
+    const before = names.map((name) => this.get(name));
+    for (let round = 0; round < 40; round++) {
+      tool.updateWorldMatrix(true, false);
+      HOLD.setFromMatrixPosition(tool.matrixWorld);
+      tool.getWorldQuaternion(NOW).invert().premultiply(turn);
+      const sign = NOW.w < 0 ? -1 : 1;
+      WAY.subVectors(place, HOLD);
+      TURN.set(NOW.x, NOW.y, NOW.z).multiplyScalar(2 * sign);
+      if (WAY.length() < 1e-5 && TURN.length() < 1e-4) return true;
+      const columns = names.map((name) => { // what each joint does to the tool
+        const { link, axis } = this.joints[name];
+        const spin = axis.clone().transformDirection(link.matrixWorld);
+        const arm = new Vector3().setFromMatrixPosition(link.matrixWorld).sub(HOLD).negate();
+        return [...new Vector3().crossVectors(spin, arm).toArray(), ...spin.toArray()];
+      });
+      const lean = names.map((name, i) => (rest ? 0.05 * (rest[i] - this.get(name)) : 0));
+      const error = [...WAY.toArray(), ...TURN.toArray()].map((e, r) => e - columns.reduce((sum, c, i) => sum + c[r] * lean[i], 0));
+      const square = error.map((_, r) => error.map((__, s) => columns.reduce((sum, c) => sum + c[r] * c[s], r === s ? DAMPING : 0)));
+      const pull = solve(square, error);
+      names.forEach((name, i) => {
+        const step = lean[i] + columns[i].reduce((sum, v, r) => sum + v * pull[r], 0);
+        this.set(name, this.get(name) + Math.min(0.15, Math.max(-0.15, step)));
+      });
+    }
+    names.forEach((name, i) => this.set(name, before[i]));
+    return false;
+  }
+
   /** scene: from public/lab/<name>.glb, one node for each link. */
   attach(scene) { for (const shape of [...scene.children]) this.links[shape.name].add(shape); }
+}
+
+/** Solves square * x = right by elimination. */
+function solve(square, right) {
+  const rows = square.map((row, i) => [...row, right[i]]);
+  const n = rows.length;
+  for (let i = 0; i < n; i++) {
+    let best = i;
+    for (let r = i + 1; r < n; r++) if (Math.abs(rows[r][i]) > Math.abs(rows[best][i])) best = r;
+    [rows[i], rows[best]] = [rows[best], rows[i]];
+    for (let r = i + 1; r < n; r++) {
+      const share = rows[r][i] / rows[i][i];
+      for (let c = i; c <= n; c++) rows[r][c] -= share * rows[i][c];
+    }
+  }
+  const x = Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) x[i] = (rows[i][n] - rows[i].reduce((sum, v, c) => (c > i && c < n ? sum + v * x[c] : sum), 0)) / rows[i][i];
+  return x;
 }

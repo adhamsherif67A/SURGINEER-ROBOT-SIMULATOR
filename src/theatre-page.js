@@ -13,6 +13,7 @@ import { Room } from './room.js';
 import { LIVE, drawScreen } from './room-screens.js';
 import specs from './robot-joints.json';
 import { ring } from './phase-panel.js';
+import './audio-buttons.js';
 import { sound } from './sound.js';
 import { TableView } from './table-view.js';
 import { BEDSIDE, BODY, CONSOLE, EYE_HEIGHT, START, TABLE, USE_REACH, dockCart } from './theatre-layout.js';
@@ -159,30 +160,6 @@ async function enterRoom() {
   dimGoal = 0;
 }
 
-const AUDIO = { sound, voice };
-/** Turns the sound or the voice on or off, and remembers it on this computer. */
-function setAudio(name, on, keep = true) {
-  AUDIO[name].set(on);
-  $(name).setAttribute('aria-pressed', on);
-  if (keep) try { localStorage.setItem(name, on); } catch { /* storage is off: the choice lasts until the page is closed */ }
-}
-for (const name of Object.keys(AUDIO)) {
-  $(name).onclick = () => setAudio(name, !AUDIO[name].on);
-  let stored = null;
-  try { stored = localStorage.getItem(name); } catch { /* storage is off */ }
-  setAudio(name, stored !== 'false', false);
-}
-const findVoice = () => {
-  $('voice').disabled = !voice.possible;
-  $('voice').textContent = voice.possible ? 'Voice (V)' : 'No voice here';
-  $('voice').title = voice.possible ? '' : 'This browser has no English voice.';
-};
-findVoice();
-voice.synth?.addEventListener?.('voiceschanged', findVoice); // browsers find their voices a little later
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { voice.stop(); sound.context?.suspend(); } else sound.context?.resume();
-});
-
 function pickArm(name) {
   panel.setArm(cart.arms[name]);
   $('left').setAttribute('aria-pressed', name === 'PSM2');
@@ -192,8 +169,6 @@ function pickArm(name) {
 
 addEventListener('keydown', (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key.toLowerCase() === 'm') setAudio('sound', !sound.on);
-  if (e.key.toLowerCase() === 'v') setAudio('voice', !voice.on);
   if (mode === 'walk' && e.key.toLowerCase() === 'e') use();
   if (mode === 'table' && e.key === 'Escape') useTable(false);
   if (mode !== 'robot') return;

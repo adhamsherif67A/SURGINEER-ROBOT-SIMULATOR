@@ -114,8 +114,8 @@ export class Sound {
 
   play(name) { if (this.context) Sound.EFFECTS[name](this); }
 
-  /** Every frame. now: the time the screens are drawn with. walked: metres in this frame. moving: the robot moves. current, burning: the current is on, and it meets tissue. */
-  update(dt, now, { walked = 0, moving = false, current = false, burning = false } = {}) {
+  /** Every frame. now: the time the screens are drawn with. walked: metres in this frame. moving: the robot moves. current, burning: the current is on, and it meets tissue. patient: there is one, with a heartbeat and breath. */
+  update(dt, now, { walked = 0, moving = false, current = false, burning = false, patient = true } = {}) {
     const { context: c } = this;
     if (!c) return;
     const t = c.currentTime;
@@ -130,6 +130,7 @@ export class Sound {
     this.#walked += walked;
     if (this.#walked > STEP) { this.#walked = 0; this.#puff('lowpass', 240, 0, 0.13, 0.5, 0.008); this.#puff('bandpass', 1700, 0.015, 0.05, 0.03); }
 
+    if (!patient) return;
     // Heartbeat and breath are planned a little ahead, so they stay even when pictures come slowly.
     const heart = Math.floor((now + 0.25) / HEART - PEAK);
     if (heart !== this.#beat) {

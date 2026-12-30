@@ -130,10 +130,17 @@ The Mixkit licences are as listed by Video Shotcraft. Read them on mixkit.co bef
 | ABB YuMi | [OrebroUniversity/yumi](https://github.com/OrebroUniversity/yumi/tree/fb7f57df05444e6a28df6eda26034de730b8f8fe), Orebro University | BSD-2-Clause |
 
 - The licence texts are in `public/lab/licences.txt` and go out with the site.
+- The Panda's joint speed limits are from [franka_ros](https://github.com/frankaemika/franka_ros/blob/develop/franka_description/robots/panda/joint_limits.yaml), Apache-2.0. Reach 855 mm and repeatability 0.1 mm (ISO 9283): Franka's [data sheet](https://www.generationrobots.com/media/panda-franka-emika-datasheet.pdf), read.
+- The Panda's link lengths match the table in [Gaz et al. 2019](https://hal.science/hal-02265293), figure 1, read.
 - Links, joints and limits are unchanged. The UR3e's elbow limit of 180 degrees was set by the authors of that file.
 - Changed by us: fewer triangles, smoothed edges, shine, and the YuMi's greys (its fingers are bright blue in the source). The gripper sits straight on the UR3e's flange, without the adapter plate a real one needs.
 - Bench, light and tasks are our own design.
-- Research to read before numbers are used, so far only seen as abstracts or summaries: Panda, [Gaz et al. 2019](https://doi.org/10.1109/LRA.2019.2931248). UR3e, [data sheet](https://www.universal-robots.com/manuals/latest/en/datasheets/ur3e/) and [CMAME 2025](https://doi.org/10.1016/j.cma.2025.117951). YuMi: ABB's data sheet. No independent measurement of the YuMi's repeatability was found.
+- Research to read before numbers are used, so far only seen as abstracts or summaries: UR3e, [data sheet](https://www.universal-robots.com/manuals/latest/en/datasheets/ur3e/) and [CMAME 2025](https://doi.org/10.1016/j.cma.2025.117951). YuMi: ABB's data sheet. No independent measurement of the YuMi's repeatability was found.
+
+## Wire tracing
+- Varga, Fritz, Kiss, Takacs, Galambos: [An Open-Source ROS 2 Framework for Shared Control in Surgical Teleoperation](https://arxiv.org/abs/2611.26485), 19 November 2026. A preprint, not yet reviewed by other researchers. Facts only, no text or pictures copied.
+- Used from it: a wire of 0.21 m in five straight pieces (0.04, 0.03, 0.05, 0.05, 0.04 m), a ring of 0.02 m, and counting touches and time. Also its result without guidance, 20 people: 31.85 touches (SD 16.78) and 96.31 s (SD 37.47). The page shows it for comparison and says it is not a grade.
+- Ours: the bends, the 3 mm wire, the 2.5 mm ring metal, the stand, the buzzer, the lab, the speeds, and when a touch starts and ends.
 
 ## Fonts
 | What | Licence |

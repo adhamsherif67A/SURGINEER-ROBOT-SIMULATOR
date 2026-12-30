@@ -106,6 +106,8 @@ def read_mjcf(name, file, under=None, rename={}):
 
 robot('panda')
 read_mjcf('panda', root / 'menagerie/franka_emika_panda/panda.xml')
+for part in robots['panda']['links']:  # the MuJoCo file has no speed limits. These are from franka_ros, robots/panda/joint_limits.yaml
+    if re.fullmatch(r'joint\d', part.get('joint', {}).get('name', '')): part['joint']['velocity'] = 2.175 if int(part['joint']['name'][5]) < 5 else 2.61
 
 # ---------------------------------------------------------------- UR3e, from its maker's settings files
 def read_yaml(file):
