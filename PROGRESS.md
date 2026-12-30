@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 to 4 are built, and the speed work is done. A new briefing screen was asked for: designs come first, and the owner picks one. After that: step 9, results, scoring and accounts for all fields. It needs the owner's go.
+**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 to 4 are built, and the speed work is done. A new briefing screen was asked for: three designs are in the desktop documentation folder under `Designs/Briefing screen`, and the owner picks one. After that: step 9, results, scoring and accounts for all fields. It needs the owner's go.
 
 ## Owner's answers
 - No deadline, but sooner is better.
