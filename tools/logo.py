@@ -1,10 +1,17 @@
-"""Draws both logos. PreciNeer, the project: a robot arm bent into the letter P, holding a point of light.
-SurgiNeer, its surgery part: the same arm bent into the letter S, reaching for the point.
+"""Draws both logos.
+PreciNeer, the project: a realistic robot arm that stands as the letter P and holds a point of light. The picture is tools/precineer-logo.webp, from tools/logo-studio.html.
+Here it gets its name, in Instrument Sans, and a simple drawing for places too small for the picture.
+SurgiNeer, its surgery part: an arm bent into the letter S, reaching for the point. Everything is built from bars, rings and discs. The realistic picture is made by tools/logo-3d.html.
 
-Usage: python tools/logo.py public/brand
-Everything is built from bars, rings and discs, so no font is used. The realistic pictures, logo-3d.webp, are made by tools/logo-3d.html.
+Usage: python tools/logo.py public/brand   Needs pillow, fonttools and brotli.
 """
-import json, math, pathlib, sys
+import base64, io, json, math, pathlib, sys
+
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.pens.transformPen import TransformPen
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+from PIL import Image
 
 INK = {'dark': '#f1f6f8', 'light': '#14232b'}   # the name says which background the file is for
 TEAL = {'dark': '#5fd6e0', 'light': '#0b7d8a'}
@@ -37,15 +44,8 @@ def arm_s(w, joint, grip, y=42, r=43):
     joints = [(104 - r, y + r), (152 + r, y + 3 * r)]
     return links, joints, [disc(*j, joint) for j in joints], [finger(151, y, grip, s) for s in (1, -1)]
 
-def arm_p(w, joint, grip, y=42, r=48):
-    """The P, standing on a foot. The gripper points back at the upright and holds the light in the letter's opening."""
-    h, x, bend = w / 2, 70, 156
-    links = [box(x - h, y + h, x + h, 214), box(x - h, y - h, bend, y + h), ring(bend, y + r, r, w, -90, 90), box(x - 36, 206, x + 36, 230)]
-    joints = [(x, y), (bend + r, y + r)]
-    return links, joints, [disc(*j, joint) for j in joints], [finger(bend + 1, y + 2 * r, grip, s, -1) for s in (1, -1)]
-
-def word(x, name):
-    """name + 'Neer' in our own letters. Returns the two halves and the right edge."""
+def word(x):
+    """SurgiNeer in our own letters. Returns the two halves and the right edge."""
     w, base, h, cap = 19, 182, 96, 48
     r, mid = (h - w) / 2, base - h / 2
     first, second = [], []
@@ -58,24 +58,14 @@ def word(x, name):
         nonlocal x
         to += [ring(x + r + w / 2, mid, r, w, 42, 360), box(x + w / 2, mid - 8.5, x + 2 * r + w, mid + 8.5)]
         x += 2 * r + w + 13
-    if name == 'Surgi':
-        s = (base - cap - w) / 4
-        first += [ring(x + s + w / 2, cap + w / 2 + s, s, w, 90, 325), ring(x + s + w / 2, cap + w / 2 + 3 * s, s, w, -90, 145)]
-        x += 2 * s + w + 15
-        first += [stem(x, base - h, mid + 4), ring(x + r + w / 2, mid, r, w, 0, 180), stem(x + 2 * r, base - h)]
-        x += 2 * r + w + 19
-        small_r(first)
-        first += [ring(x + r + w / 2, mid, r, w, 0, 359.9), stem(x + 2 * r, base - h, base + 4), ring(x + r + w / 2, base + 4, r, w, 0, 140)]
-        x += 2 * r + w + 21
-    else:
-        bowl, bend = 31.5, x + 52
-        first += [stem(x, cap), box(x, cap, bend, cap + w), box(x, cap + 2 * bowl, bend, cap + 2 * bowl + w), ring(bend, cap + w / 2 + bowl, bowl, w, -90, 90)]
-        x = bend + bowl + w / 2 + 17
-        small_r(first)
-        x += 3
-        small_e(first)
-        first += [ring(x + r + w / 2, mid, r, w, 42, 318)]
-        x += 2 * r + w + 9
+    s = (base - cap - w) / 4
+    first += [ring(x + s + w / 2, cap + w / 2 + s, s, w, 90, 325), ring(x + s + w / 2, cap + w / 2 + 3 * s, s, w, -90, 145)]
+    x += 2 * s + w + 15
+    first += [stem(x, base - h, mid + 4), ring(x + r + w / 2, mid, r, w, 0, 180), stem(x + 2 * r, base - h)]
+    x += 2 * r + w + 19
+    small_r(first)
+    first += [ring(x + r + w / 2, mid, r, w, 0, 359.9), stem(x + 2 * r, base - h, base + 4), ring(x + r + w / 2, base + 4, r, w, 0, 140)]
+    x += 2 * r + w + 21
     first += [stem(x, base - h), disc(x + w / 2, base - h - 25, 12)]
     x += w + 30
     foot = w / math.sin(math.radians(60))  # the slanted stroke stands at 60 degrees
@@ -97,7 +87,6 @@ def svg(name, view, *paths, tile=''):
 # light: place and size of the point, then the same for the icon. Browser tabs show about 16 points: thicker arm, larger gripper and light, no holes.
 LOGOS = {
     'SurgiNeer': dict(arm=arm_s, grip=1.08, light=(224, 42, 9), thick=(46, 31, 1.4), far=(254, 42, 19), view=(-28, -42, 336, 336)),
-    'PreciNeer': dict(arm=arm_p, grip=0.82, light=(101, 138, 8), thick=(46, 31, 0), far=(134, 138, 17), view=(-11, -25, 290, 290)),
 }
 parts = {}
 for name, look in LOGOS.items():
@@ -106,8 +95,8 @@ for name, look in LOGOS.items():
     links, centres, joints, grip = look['arm'](34, 27, look['grip'])
     body = ''.join(links + joints + grip + [hole(*c, 10) for c in centres])
     light = disc(*look['light'])
-    start, neer, right = word(290, name[:5])
-    a, b, edge = word(0, name[:5])
+    start, neer, right = word(290)
+    a, b, edge = word(0)
     files = {}
     for bg in INK:
         files[f'lockup-{bg}'] = svg(name, (30, 0, right - 24, 240), (INK[bg], body + start), (TEAL[bg], light + neer))
@@ -121,3 +110,52 @@ for name, look in LOGOS.items():
     for file, text in files.items(): (out / f'{file}.svg').write_text(text, encoding='utf-8')
     parts[name.lower()] = {'links': links, 'grip': grip, 'joints': centres, 'light': look['light']}
 pathlib.Path(__file__).with_name('logo-parts.json').write_text(json.dumps(parts))
+
+# ---------------------------------------------------------------- PreciNeer
+here = pathlib.Path(__file__).parent
+out = pathlib.Path(sys.argv[1]) / 'precineer'
+picture = Image.open(here / 'precineer-logo.webp').convert('RGBA')
+picture = picture.crop(picture.getchannel('A').point(lambda v: 255 * (v > 150)).getbbox())  # without the soft shine
+
+def webp(height, quality=90):
+    small = picture.convert('RGBa').resize((round(picture.width * height / picture.height), height), Image.LANCZOS).convert('RGBA')
+    data = io.BytesIO()
+    small.save(data, 'webp', quality=quality, method=6)
+    return data.getvalue()
+
+def letters(text, x, base, size, tight=-0.035):
+    """text as one outline, and where it ends."""
+    font = instantiateVariableFont(TTFont(here.parent / 'node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2'), {'wght': 600})
+    glyphs, names, scale = font.getGlyphSet(), font.getBestCmap(), size / font['head'].unitsPerEm
+    pen = SVGPathPen(glyphs, ntos=n)
+    for c in text:
+        glyph = glyphs[names[ord(c)]]
+        glyph.draw(TransformPen(pen, (scale, 0, 0, -scale, x, base)))
+        x += glyph.width * scale + tight * size
+    return pen.getCommands(), x - tight * size
+
+def simple(ink, light):
+    """The same arm without its details, for small places and one colour. ink and light: colours."""
+    joints = ''.join(hole(x, y, 9) for x, y in [(0, 0), (74, 30)])
+    arm = (box(-12, 14, 12, 96) + box(14, -11, 44, 11) + ring(44, 30, 30, 22, -90, 90) + box(-30, 92, 30, 108) + disc(0, 0, 20) + disc(74, 30, 20) + joints
+           + 'M46 42V78H24V71H38V49H24V42Z')
+    return f'<path fill="{ink}" d="{arm}"/><path fill="{light}" d="{disc(27, 60, 7.5)}"/>'
+
+wide = 100 * picture.width / picture.height
+name, right = letters('PreciNeer', wide + 17, 72, 66)
+alone, edge = letters('PreciNeer', 0, 58, 66)
+shell = lambda w, h, body: (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n(w)} {n(h)}" width="{n(w)}" height="{n(h)}" role="img"><title>PreciNeer</title>{body}</svg>')
+image = f'<image width="{n(wide)}" height="100" href="data:image/webp;base64,{base64.b64encode(webp(160, 95)).decode()}"/>'
+files = {'wordmark-dark': shell(edge, 74, f'<path fill="#f3f5fa" d="{alone}"/>')}
+for bg, colour in [('dark', '#f3f5fa'), ('light', '#14182a')]:
+    files[f'lockup-{bg}'] = shell(right, 100, image + f'<path fill="{colour}" d="{name}"/>')
+    files[f'symbol-{bg}'] = shell(140, 140, f'<g transform="translate(37 26)">{simple(colour, TEAL[bg])}</g>')
+for shade, colour in [('black', '#000'), ('white', '#fff')]:
+    files[f'lockup-{shade}'] = shell(right, 100, f'<g transform="translate(21 14) scale(.76)">{simple(colour, colour)}</g><path fill="{colour}" d="{name}"/>')
+files['icon'] = shell(160, 160, f'<rect width="160" height="160" rx="36" fill="#171b2b"/><g transform="translate(43 33) scale(1.04)">{simple("#f3f5fa", "#3fe0e2")}</g>')
+for file, text in files.items(): (out / f'{file}.svg').write_text(text, encoding='utf-8')
+(out / 'logo-3d.webp').write_bytes(webp(180, 95))
+tile = Image.new('RGBA', (180, 180), '#171b2b')
+arm = Image.open(io.BytesIO(webp(148))).convert('RGBA')
+tile.alpha_composite(arm, ((180 - arm.width) // 2, 16))
+tile.convert('RGB').save(out / 'icon-180.png')

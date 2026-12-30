@@ -225,7 +225,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - `index.html` is the start screen, `theatre.html` surgery, `tissue.html` the old tissue test.
 - Robots: `src/lab-robots.json` (links, joints, limits), `public/lab/*.glb` (shapes), `src/lab-robot.js` (moves them), `test/lab-robot.test.js` (flange places, gripper stroke, both YuMi arms). Rebuild: `python tools/lab-robots.py <folder> <work>`, then `node tools/lab-robots.js <work>`. Pictures: `tools/lab-photos.html`.
 - Fonts, chosen by the owner from three: Instrument Serif for large headings, Instrument Sans for everything else, also on the room's screens. Set in `src/style.css`. The second promo video keeps the old font, the third uses these.
-- Logos: `python tools/logo.py`, 3D pictures with `tools/logo-3d.html?name=precineer`.
+- Logos: `python tools/logo.py public/brand` writes every file. The realistic picture of SurgiNeer comes from `tools/logo-3d.html`.
 - Not started, waiting for the owner's answer: live robot panel, motion data as CSV, motion scaling and tremor filter.
 
 ## Lab part 4: watch gears (2026-12-30)
@@ -282,3 +282,9 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Measured in Edge at 1440 x 810, pixel ratio 1.5, on an MSI Katana 15 HX with a 165 Hz screen. Middle frame time on Intel UHD: briefing 54 ms before and 6 ms now, walking 73 and 12 to 18, phases 2 and 3 24 and 18. On its NVIDIA RTX 5060: 6 ms everywhere with fine graphics. One longer frame (up to 0.4 s) can still happen at the first steps in the room.
 - Windows gives the browser the Intel chip there. A page cannot choose. The user can, in Windows Settings, System, Display, Graphics.
 - `keyOf` in `src/robot-input.js` reads the letters from the place of the key when the keyboard has another alphabet, such as Arabic.
+
+## New PreciNeer logo (2026-12-31)
+- The owner chose a realistic robot arm that stands as the letter P and holds a point of light. The arm is our own design. SurgiNeer keeps its logo.
+- `tools/logo-studio.html` holds the 3D model and renders it with simulated light (`three-gpu-pathtracer`, only for this page, needs WebGPU). With `?size=2048&samples=700&light=0.88` it takes about 80 seconds. A soft shine round the light was added afterwards. The result is `tools/precineer-logo.webp`.
+- `tools/logo.py` makes the files in `public/brand/precineer` from that picture. The name is in Instrument Sans, drawn as outlines. `icon.svg`, `symbol-*` and the black and white lockups use a simple drawing of the same arm.
+- The promo video still shows the old logo.

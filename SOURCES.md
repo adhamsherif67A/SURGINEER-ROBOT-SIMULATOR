@@ -99,6 +99,7 @@ The VA plan shows the robot at the patient's feet. We follow the papers instead,
 |---|---|
 | [Three.js](https://www.npmjs.com/package/three) 0.188.0 | MIT |
 | [Vite](https://www.npmjs.com/package/vite), build tool only | MIT |
+| [three-gpu-pathtracer](https://www.npmjs.com/package/three-gpu-pathtracer) 0.0.31, only to render the PreciNeer logo | MIT |
 | [three-mesh-bvh](https://www.npmjs.com/package/three-mesh-bvh), used to pre-calculate the light, and in the site to find what an instrument touches | MIT |
 | Tissue method: [XPBD, Macklin et al. 2016](https://doi.org/10.1145/2994258.2994272) | Published method; the code is our own |
 | [Firebase Spark plan](https://firebase.google.com/pricing) | No billing account. 50K sign-in users a month; Firestore 1 GiB, 50K reads and 20K writes a day |
@@ -163,4 +164,4 @@ The Mixkit licences are as listed by Video Shotcraft. Read them on mixkit.co bef
 The licence texts are in `public/font-licences.txt`. The fonts go out with the site, so nothing is loaded from Google.
 
 ## Name and logo
-- The SurgiNeer and PreciNeer logos and their letters are our own drawing. No font, stock picture or company mark was used.
+- The SurgiNeer and PreciNeer logos are our own drawing. No stock picture or company mark was used. The name PreciNeer in its logo is set in Instrument Sans (SIL Open Font License); the letters of SurgiNeer are our own.

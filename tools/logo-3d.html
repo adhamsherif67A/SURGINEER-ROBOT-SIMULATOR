@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- The realistic picture of a logo. Run tools/logo.py first, then open /tools/logo-3d.html?name=precineer or ?name=surgineer on the dev server and save the picture in that folder of public/brand. -->
+<!-- The realistic picture of a logo. Run tools/logo.py first, then open /tools/logo-3d.html on the dev server and save the picture in that folder of public/brand. -->
 <html lang="en">
 <meta charset="utf-8">
 <title>Logo in 3D</title>
@@ -14,13 +14,12 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import all from './logo-parts.json';
 
-const name = new URLSearchParams(location.search).get('name') ?? 'precineer';
+const name = new URLSearchParams(location.search).get('name') ?? 'surgineer';
 const parts = all[name];
 const [lightX, lightY, lightSize] = parts.light;
 // Where the gripper turns, and the dark bands around the links
 const { pivot, bands } = {
   surgineer: { pivot: [151, 42], bands: ['M128 24h6v36h-6Z', 'M52 196h6v36h-6Z'] },
-  precineer: { pivot: [157, 138], bands: ['M122 24h6v36h-6Z', 'M52 186h36v6h-36Z'] },
 }[name];
 const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);

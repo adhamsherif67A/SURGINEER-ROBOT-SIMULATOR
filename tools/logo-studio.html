@@ -1,0 +1,353 @@
+<!doctype html>
+<!-- Renders the realistic PreciNeer logo with simulated light. Needs a browser with WebGPU. Open /tools/logo-studio.html?size=1600&samples=600 on the dev server; the title of the page becomes "ready". close=x,y,height looks at one part. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Logo studio</title>
+<style>html, body { margin: 0; background: transparent; } canvas { display: block; }</style>
+<script type="module">
+import * as THREE from 'three/webgpu';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
+import '@fontsource-variable/instrument-sans';
+
+const ask = new URLSearchParams(location.search);
+const [size, samples] = [Number(ask.get('size') ?? 1024), Number(ask.get('samples') ?? 200)];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const [X, Y, Z] = [V(1, 0), V(0, 1), V(0, 0, 1)];
+const { lerp, smoothstep } = THREE.MathUtils;
+
+// ---------------------------------------------------------------- the photo studio: soft boxes around the arm
+function studio() {
+  const [w, h] = [1024, 512];
+  const data = new Float32Array(w * h * 4);
+  // az: degrees to the right of the viewer's place, el: up, wide and high: half sizes in degrees
+  const boxes = [
+    { az: -48, el: 46, wide: 27, high: 20, c: [1, 0.97, 0.93], s: 15 }, // the key light
+    { az: 32, el: 62, wide: 34, high: 8, c: [1, 1, 1], s: 7 },
+    { az: -98, el: 6, wide: 9, high: 46, c: [0.62, 0.95, 1], s: 9 }, // edges on the left
+    { az: 104, el: 14, wide: 15, high: 48, c: [0.68, 0.74, 1], s: 9 }, // edges on the right
+    { az: 158, el: 30, wide: 20, high: 30, c: [0.8, 0.86, 1], s: 6 },
+    { az: 40, el: 2, wide: 5, high: 34, c: [1, 1, 1], s: 2.4 },
+    { az: 0, el: -6, wide: 30, high: 16, c: [0.9, 0.94, 1], s: 0.75 }, // for the flat metal that faces the camera
+    { az: 8, el: -52, wide: 40, high: 12, c: [0.8, 0.72, 1], s: 1.1 },
+  ];
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const el = ((j + 0.5) / h - 0.5) * 180;
+    const angle = ((i + 0.5) / w - 0.5) * 360; // from +x towards +z
+    const up = 0.5 + el / 180;
+    const rgb = [0.05 + 0.13 * up, 0.055 + 0.135 * up, 0.075 + 0.16 * up];
+    for (const b of boxes) {
+      const off = ((90 - angle - b.az + 540) % 360) - 180;
+      const x = Math.abs(off) * Math.cos(THREE.MathUtils.degToRad(el - b.el * 0.5));
+      const inside = (1 - smoothstep(x, b.wide * 0.86, b.wide)) * (1 - smoothstep(Math.abs(el - b.el), b.high * 0.86, b.high));
+      const middle = 1 - 0.45 * Math.min(1, Math.hypot(x / b.wide, (el - b.el) / b.high)); // a soft box is brighter in the middle
+      for (let k = 0; k < 3; k++) rgb[k] += inside * middle * b.s * b.c[k];
+    }
+    data.set([...rgb, 1], 4 * (j * w + i));
+  }
+  const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType);
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+// ---------------------------------------------------------------- surfaces
+/** A tile of fine relief. octaves: [cells, strength] pairs. Returns a normal map and a roughness map. */
+function relief(octaves, steep, rough) {
+  const n = 512;
+  const height = new Float32Array(n * n);
+  for (const [cells, strength] of octaves) {
+    const grid = Float32Array.from({ length: cells * cells }, () => Math.random() - 0.5);
+    const at = (x, y) => grid[(y % cells) * cells + (x % cells)];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const [u, v] = [(x / n) * cells, (y / n) * cells];
+      const [a, b] = [Math.floor(u), Math.floor(v)];
+      const [s, t] = [smoothstep(u - a, 0, 1), smoothstep(v - b, 0, 1)];
+      height[y * n + x] += strength * lerp(lerp(at(a, b), at(a + 1, b), s), lerp(at(a, b + 1), at(a + 1, b + 1), s), t);
+    }
+  }
+  const [normal, roughness] = [new Uint8Array(n * n * 4), new Uint8Array(n * n * 4)];
+  const get = (x, y) => height[((y + n) % n) * n + ((x + n) % n)];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const v = V((get(x - 1, y) - get(x + 1, y)) * steep, (get(x, y - 1) - get(x, y + 1)) * steep, 1).normalize();
+    normal.set([v.x, v.y, v.z].map((c) => Math.round((c * 0.5 + 0.5) * 255)).concat(255), 4 * (y * n + x));
+    roughness.set([0, Math.round(255 * THREE.MathUtils.clamp(1 - rough + rough * 2 * get(x, y), 0, 1)), 255, 255], 4 * (y * n + x));
+  }
+  return [normal, roughness].map((d) => {
+    const t = new THREE.DataTexture(d, n, n);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.minFilter = t.magFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+    return t;
+  });
+}
+const TILE = 9; // size of a relief tile on the arm
+const [peel, smudge] = relief([[7, 1], [40, 0.35]], 1.6, 0.12); // the skin of sprayed paint
+const [grain, sand] = relief([[128, 1], [256, 0.8]], 0.5, 0.25); // blasted metal and moulded plastic
+const side = THREE.DoubleSide;
+const make = (o) => new THREE.MeshPhysicalMaterial({ side, ...o });
+const paint = make({ color: '#eceef0', roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.09, normalMap: peel, normalScale: new THREE.Vector2(0.05, 0.05), clearcoatNormalMap: peel, clearcoatNormalScale: new THREE.Vector2(0.035, 0.035), roughnessMap: smudge });
+const cast = make({ color: '#23262c', roughness: 0.62, metalness: 0.35, normalMap: grain, normalScale: new THREE.Vector2(0.35, 0.35), roughnessMap: sand });
+const anodised = make({ color: '#14161b', roughness: 0.4, metalness: 0.8, normalMap: grain, normalScale: new THREE.Vector2(0.12, 0.12), roughnessMap: sand });
+const aluminium = make({ color: '#c9ccd1', roughness: 0.34, metalness: 1, normalMap: grain, normalScale: new THREE.Vector2(0.14, 0.14), roughnessMap: sand });
+const lathed = make({ color: '#d3d6da', roughness: 0.3, metalness: 1, anisotropy: 0.85 }); // turned on a lathe: the shine runs across the grooves
+const steel = make({ color: '#b9bdc4', roughness: 0.2, metalness: 1 });
+const rubber = make({ color: '#101114', roughness: 0.85, normalMap: grain, normalScale: new THREE.Vector2(0.3, 0.3) });
+const black = make({ color: '#050506', roughness: 0.9 });
+const brass = make({ color: '#d9a94e', roughness: 0.25, metalness: 1 });
+const lit = (colour, strength) => make({ color: '#0a0c0e', emissive: colour, emissiveIntensity: strength, roughness: 0.3 });
+const led = lit('#00c9d2', 1.7);
+
+const scene = new THREE.Scene();
+scene.environment = studio();
+const logo = new THREE.Group();
+scene.add(logo);
+
+// ---------------------------------------------------------------- tools
+function put(geometry, material, at = V(0, 0), axis = null, into = logo) {
+  const m = new THREE.Mesh(geometry, material);
+  m.position.copy(at);
+  if (axis) m.quaternion.setFromUnitVectors(Z, axis.clone().normalize());
+  into.add(m);
+  return m;
+}
+/** A turned part: outline of [radius, height] pairs along the axis, with every corner a little round. */
+function turned(outline, material, at, axis = Z, round = 0.5, into = logo) {
+  const path = new THREE.Path();
+  outline.forEach(([r, y], i) => {
+    const p = new THREE.Vector2(r, y);
+    if (!i) { path.moveTo(p.x, p.y); return; }
+    if (i === outline.length - 1) { path.lineTo(p.x, p.y); return; }
+    const [a, b] = [outline[i - 1], outline[i + 1]].map(([x, z]) => new THREE.Vector2(x, z).sub(p));
+    const cut = Math.min(round, a.length() / 2.01, b.length() / 2.01);
+    const [from, to] = [a, b].map((v) => v.setLength(cut).add(p));
+    path.lineTo(from.x, from.y);
+    path.quadraticCurveTo(p.x, p.y, to.x, to.y);
+  });
+  const points = path.getPoints(8);
+  const turns = 192;
+  const g = new THREE.LatheGeometry(points, turns);
+  const most = Math.max(...points.map((p) => p.x));
+  const around = Math.max(1, Math.round((2 * Math.PI * most) / TILE));
+  let far = 0;
+  const along = points.map((p, i) => (far += i ? p.distanceTo(points[i - 1]) : 0));
+  for (let i = 0; i <= turns; i++) points.forEach((_, j) => g.attributes.uv.setXY(i * points.length + j, (i / turns) * around, along[j] / TILE));
+  const m = put(g, material, at, null, into);
+  m.quaternion.setFromUnitVectors(Y, axis.clone().normalize());
+  return m;
+}
+const hexagon = (r) => Array.from({ length: 6 }, (_, i) => new THREE.Vector2(r * Math.cos(i * 1.0472), r * Math.sin(i * 1.0472)));
+const head = (() => { // of a socket screw, 1 wide
+  const shape = new THREE.Shape().absarc(0, 0, 0.9, 0, 2 * Math.PI);
+  shape.holes.push(new THREE.Path().setFromPoints(hexagon(0.5).reverse()).closePath());
+  return new THREE.ExtrudeGeometry(shape, { depth: 0.75, bevelThickness: 0.1, bevelSize: 0.1, bevelSegments: 4, curveSegments: 28 });
+})();
+const pit = new THREE.CircleGeometry(0.88, 24);
+function screw(at, axis, r = 1, material = steel, into = logo) {
+  for (const [g, m, lift] of [[head, material, 0], [pit, black, 0.12]]) put(g, m, at.clone().addScaledVector(axis, lift * r), axis, into).scale.setScalar(r);
+}
+/** Any two directions across an axis. */
+function across(axis) {
+  const a = Math.abs(axis.z) < 0.9 ? Z.clone().cross(axis).normalize() : X.clone();
+  return [a, axis.clone().cross(a).normalize()];
+}
+function around(n, at, axis, r, each, start = 0) {
+  const [a, b] = across(axis);
+  for (let i = 0; i < n; i++) {
+    const t = start + (i / n) * 2 * Math.PI;
+    const out = a.clone().multiplyScalar(Math.cos(t)).addScaledVector(b, Math.sin(t));
+    each(at.clone().addScaledVector(out, r), out, i);
+  }
+}
+function tube(curve, r, material, from = 0, to = 1, turns = 128) {
+  class Part extends THREE.Curve { getPoint(t) { return curve.getPointAt(from + t * (to - from)); } }
+  const part = new Part();
+  const g = new THREE.TubeGeometry(part, 260, r, turns);
+  const [u, v] = [(curve.getLength() * (to - from)) / TILE, Math.max(1, Math.round((2 * Math.PI * r) / TILE))];
+  for (let i = 0; i < g.attributes.uv.count; i++) g.attributes.uv.setXY(i, g.attributes.uv.getX(i) * u, g.attributes.uv.getY(i) * v);
+  return put(g, material);
+}
+/** Where two shells are screwed together: a machined ring between two rubber lips, with countersunk screws round it. */
+function coupling(at, axis, r, screws = 10) {
+  turned([[r - 2, -3.1], [r + 0.75, -3.1], [r + 0.75, -2.2], [r - 2, -2.2]], rubber, at, axis, 0.25);
+  turned([[r - 2, 2.2], [r + 0.75, 2.2], [r + 0.75, 3.1], [r - 2, 3.1]], rubber, at, axis, 0.25);
+  turned([[r - 2, -2.1], [r + 0.3, -2.1], [r + 1, -1.6], [r + 1, 1.6], [r + 0.3, 2.1], [r - 2, 2.1]], aluminium, at, axis, 0.3);
+  around(screws, at, axis, r + 0.62, (p, out) => {
+    turned([[0, 0], [1.12, 0], [1.12, 0.42], [0.98, 0.42]], black, p, out, 0.05);
+    screw(p, out, 0.82);
+  }, 0.2);
+}
+function rounded(w, h, d, r, material, at, into = logo) {
+  const g = new RoundedBoxGeometry(w, h, d, 8, r);
+  for (let i = 0; i < g.attributes.uv.count; i++) g.attributes.uv.setXY(i, (g.attributes.uv.getX(i) * w) / TILE, (g.attributes.uv.getY(i) * h) / TILE);
+  return put(g, material, at, null, into);
+}
+function plate(points, round, thick, material, z = 0, into = logo, bevel = 0.45) {
+  const shape = new THREE.Shape();
+  const n = points.length;
+  points.forEach(([x, y], i) => {
+    const p = new THREE.Vector2(x, y);
+    const [a, b] = [points[(i + n - 1) % n], points[(i + 1) % n]].map((q) => new THREE.Vector2(...q).sub(p));
+    const cut = Math.min(round, a.length() / 2.05, b.length() / 2.05);
+    const [from, to] = [a, b].map((v) => v.setLength(cut).add(p));
+    if (i) shape.lineTo(from.x, from.y); else shape.moveTo(from.x, from.y);
+    shape.quadraticCurveTo(p.x, p.y, to.x, to.y);
+  });
+  shape.closePath();
+  const g = new THREE.ExtrudeGeometry(shape, { depth: thick - 2 * bevel, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 5, curveSegments: 20 });
+  for (let i = 0; i < g.attributes.uv.count; i++) g.attributes.uv.setXY(i, g.attributes.uv.getX(i) / TILE, g.attributes.uv.getY(i) / TILE);
+  return put(g, material, V(0, 0, z - thick / 2 + bevel), null, into);
+}
+
+/** A motor joint that faces the viewer: painted housing with cooling ribs, status light, degree scale, cover and hub. */
+function joint(x, y, r, deep, turn = 0) {
+  const at = V(x, y);
+  const h = deep / 2;
+  const ribs = [];
+  for (let i = 0; i < 5; i++) { const z = -h + 5 + i * 2.1; ribs.push([r - 0.2, z], [r - 1.7, z + 0.25], [r - 1.7, z + 1.15], [r - 0.2, z + 1.4]); }
+  turned([[0, -h], [r - 2.4, -h], [r, -h + 2.4], [r, -h + 4], ...ribs, [r, -h + 15.6]], cast, at, Z, 0.25);
+  turned([[r - 3, -h + 15.4], [r - 0.6, -h + 15.4], [r - 0.6, -h + 16.6], [r - 3, -h + 16.6]], black, at, Z, 0.1);
+  turned([[r - 3, -h + 16.4], [r - 0.25, -h + 16.4], [r + 0.05, -h + 16.9], [r + 0.05, h - 2.2], [r - 2, h], [r * 0.84, h], [r * 0.83, h - 3], [0, h - 3]], paint, at, Z, 1.1);
+  turned([[r * 0.835, h - 2], [r * 0.835, h - 0.5], [r * 0.8, h - 0.5], [r * 0.8, h - 2]], rubber, at, Z, 0.15);
+  turned([[r * 0.797, h - 2], [r * 0.797, h - 0.95], [r * 0.755, h - 0.95], [r * 0.755, h - 2]], led, at, Z, 0.1);
+  turned([[r * 0.75, h - 2], [r * 0.75, h - 0.1], [r * 0.735, h + 0.15], [r * 0.6, h + 0.15], [r * 0.585, h - 0.3], [r * 0.585, h - 2]], lathed, at, Z, 0.12);
+  const mark = new THREE.BoxGeometry(1, 1, 0.08);
+  for (let i = 0; i < 72; i++) {
+    const t = (i * Math.PI) / 36;
+    const long = i % 6 === 0 ? 0.105 : i % 2 ? 0.045 : 0.07;
+    const m = put(mark, black, at.clone().add(V(Math.cos(t) * r * (0.73 - long / 2), Math.sin(t) * r * (0.73 - long / 2), h + 0.16)));
+    m.scale.set(r * long, i % 6 ? 0.14 : 0.24, 1);
+    m.rotation.z = t;
+  }
+  turned([[r * 0.58, h - 2], [r * 0.58, h + 0.5], [r * 0.55, h + 0.95], [r * 0.29, h + 0.95], [r * 0.275, h + 0.4], [r * 0.275, h - 1]], anodised, at, Z, 0.25);
+  around(8, at.clone().add(V(0, 0, h + 0.95)), Z, r * 0.42, (p) => {
+    turned([[0, 0.02], [r * 0.062, 0.02], [r * 0.062, 0.06], [r * 0.055, 0.06]], black, p, Z, 0.01);
+    screw(p, Z, r * 0.05);
+  }, turn);
+  turned([[r * 0.27, h - 1], [r * 0.27, h + 0.9], [r * 0.24, h + 1.5], [r * 0.1, h + 1.5], [r * 0.085, h + 0.5], [0, h + 0.5]], lathed, at, Z, 0.2);
+  for (const s of [0, Math.PI]) turned([[0, 0.03], [r * 0.024, 0.03], [r * 0.024, 0]], black, at.clone().add(V(Math.cos(turn + s) * r * 0.175, Math.sin(turn + s) * r * 0.175, h + 1.5)), Z, 0.01);
+}
+
+// ---------------------------------------------------------------- the base
+const floor = -4;
+turned([[0, 0], [29.4, 0], [30, 0.6], [30, 3.6], [29.2, 4.4], [20, 4.4], [0, 4.4]], aluminium, V(0, floor), Y, 0.3);
+around(8, V(0, floor + 4.4), Y, 25.6, (p) => {
+  turned([[0, 0.04], [2.05, 0.04], [2.2, 0.02]], black, p, Y, 0.01);
+  screw(p, Y, 1.75);
+}, 0.39);
+turned([[21.4, 4.3], [21.4, 5.1], [18, 5.1]], rubber, V(0, floor), Y, 0.3);
+turned([[20.8, 5], [20.8, 9.2], [19.8, 10.4], [15.2, 14.6], [14.4, 16], [14.4, 21], [0, 21]], cast, V(0, floor), Y, 0.9);
+turned([[20.85, 6.4], [21.05, 6.5], [21.05, 7.5], [20.85, 7.6]], led, V(0, floor), Y, 0.05);
+around(3, V(0, floor + 18.2), Y, 14.3, (p, out) => screw(p, out, 1), 0.65);
+
+// ---------------------------------------------------------------- the upright
+const [thick, slim] = [11.6, 10.4];
+turned([[0, 0], [thick, 0], [thick - 0.6, 74], [0, 74]], paint, V(0, 18), Y, 0.4);
+coupling(V(0, 20.6), Y, thick, 12);
+coupling(V(0, 85), Y, thick - 0.6, 12);
+{
+  // A cover with the name on it, set into the shell.
+  const label = Object.assign(document.createElement('canvas'), { width: 1536, height: 512 });
+  await document.fonts.load('600 260px "Instrument Sans Variable"');
+  const pen = label.getContext('2d');
+  pen.fillStyle = '#e9eaec';
+  pen.fillRect(0, 0, 1536, 512);
+  pen.fillStyle = '#1c2026';
+  pen.font = '600 262px "Instrument Sans Variable"';
+  pen.letterSpacing = '-8px';
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  pen.fillText('PreciNeer', 768, 268);
+  const map = new THREE.CanvasTexture(label);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.center.set(0.5, 0.5);
+  map.rotation = -Math.PI / 2;
+  const bow = (r, half, low, high, material) => put(new THREE.CylinderGeometry(r - 0.2, r, high - low, 96, 1, true, 0.12 - half, 2 * half), material, V(0, (low + high) / 2));
+  bow(thick + 0.08, 0.5, 33.4, 76.6, black);
+  bow(thick + 0.36, 0.475, 34, 76, make({ map, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.1 }));
+  for (const y of [36.2, 73.8]) for (const s of [-0.38, 0.38]) screw(V(Math.sin(0.12 + s) * (thick + 0.2), y, Math.cos(0.12 + s) * (thick + 0.2)), V(Math.sin(0.12 + s), 0, Math.cos(0.12 + s)), 0.75);
+}
+
+// ---------------------------------------------------------------- the bowl of the P
+const way = new THREE.CurvePath();
+way.add(new THREE.LineCurve3(V(0, 106), V(44, 106)));
+way.add(new (class extends THREE.Curve { getPoint(t) { const a = Math.PI / 2 - t * Math.PI; return V(44 + 30 * Math.cos(a), 76 + 30 * Math.sin(a)); } })());
+tube(way, slim, paint);
+for (const t of [0.185, 0.88]) coupling(way.getPointAt(t), way.getTangentAt(t), slim, 12);
+joint(0, 106, 17.5, 34, 0.2);
+joint(74, 76, 16, 32, 0.5);
+
+// ---------------------------------------------------------------- the wrist and the gripper
+const wrist = V(45, 46);
+const L = X.clone().negate();
+turned([[slim + 0.2, 0], [slim + 0.2, 1.6], [slim - 0.8, 2], [0, 2]], rubber, wrist, L, 0.3);
+turned([[slim - 0.6, 1.8], [slim - 0.6, 2.8], [0, 2.8]], led, wrist, L, 0.1);
+turned([[slim, 2.8], [slim + 0.2, 3.1], [slim + 0.2, 5.6], [slim - 0.3, 6], [0, 6]], lathed, wrist, L, 0.2);
+around(6, wrist.clone().add(V(-4.4, 0)), L, slim + 0.1, (p, out) => screw(p, out, 0.7), 0.4);
+const hand = new THREE.Group();
+hand.position.set(39, 46, 0);
+hand.rotation.y = Math.PI;
+logo.add(hand);
+rounded(8.6, 29, 17, 1.6, anodised, V(4.3, 0), hand);
+rounded(1.2, 27, 5.4, 0.3, steel, V(8.9, 0), hand); // the rail the fingers run on
+for (const s of [1, -1]) rounded(1, 26, 0.6, 0.2, black, V(8.4, 0, s * 4.1), hand);
+for (const y of [-11.6, 11.6]) for (const x of [2.2, 6.4]) screw(V(39 - x, 46 + y, 8.45), Z, 0.8);
+rounded(4.2, 9, 0.5, 0.2, aluminium, V(4.3, 0, -8.6), hand);
+rounded(1.1, 6.4, 0.5, 0.2, led, V(4.3, 0, -8.9), hand);
+const grip = 4.55; // half of what is held
+for (const s of [1, -1]) {
+  rounded(3.6, 7.2, 11.4, 0.5, steel, V(10.9, s * 8.6), hand);
+  plate([[12.5, s * 5], [12.5, s * 12.4], [16.5, s * 12.4], [27, s * 8.9], [28.6, s * 7.4], [28.6, s * (grip + 1.5)], [19.6, s * (grip + 1.5)], [17.4, s * 6.8], [16, s * 5]], 0.9, 8.4, aluminium, 0, hand);
+  for (const x of [14.7, 18.3]) screw(V(39 - x, 46 + s * 9.7, 4.15), Z, 0.85);
+  // The rubber pad, with ribs that hold.
+  rounded(8.2, 1, 7.6, 0.25, rubber, V(24.2, s * (grip + 1)), hand);
+  for (let i = 0; i < 9; i++) rounded(0.55, 0.7, 7.4, 0.2, rubber, V(20.8 + i * 0.85, s * (grip + 0.42)), hand);
+}
+
+// ---------------------------------------------------------------- what it holds: the point of light
+const point = V(39 - 24.4, 46);
+put(new THREE.SphereGeometry(grip - 0.05, 128, 96), new THREE.MeshPhysicalMaterial({ color: '#dffcff', roughness: 0.02, transmission: 1, ior: 1.5, thickness: 1, attenuationColor: new THREE.Color('#27d9dd'), attenuationDistance: 5 }), point); // glass
+put(new THREE.SphereGeometry(grip * 0.56, 96, 64), lit('#5ff0ee', 3), point);
+
+// ---------------------------------------------------------------- cables
+function plug(at, axis) {
+  turned([[0, 0], [2.7, 0], [2.7, 1.3], [2.2, 1.6], [2.2, 2.2], [0, 2.2]], lathed, at, axis, 0.2);
+  const nut = put(new THREE.ExtrudeGeometry(new THREE.Shape(hexagon(2.35)), { depth: 1.7, bevelThickness: 0.2, bevelSize: 0.15, bevelSegments: 3 }), brass, at.clone().addScaledVector(axis, 2.3), axis);
+  nut.rotateZ(0.3);
+  turned([[1.7, 4], [1.7, 5.2], [1.35, 7.4], [0, 7.4]], rubber, at, axis, 0.3);
+}
+const down = V(-0.35, -1).normalize();
+const [out, into] = [V(60.5, 63.5, 11), V(34.6, 60.2, 0)];
+plug(out, V(-1, 0.25, 0.1).normalize());
+plug(into, Y);
+tube(new THREE.CatmullRomCurve3([out.clone().add(V(-6, 1.5, 0.6)), V(48, 67.5, 10), V(39.5, 71, 4), into.clone().add(V(0, 6.6))], false, 'centripetal'), 1.12, rubber, 0, 1, 32);
+
+// ---------------------------------------------------------------- the picture
+const canvas = document.createElement('canvas');
+const renderer = new THREE.WebGPURenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance' });
+await renderer.init();
+renderer.setPixelRatio(1);
+renderer.setSize(size, size);
+renderer.setClearColor(0, 0);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = Number(ask.get('light') ?? 1);
+document.body.append(canvas);
+const [cx, cy, high] = (ask.get('close') ?? '32,57,148').split(',').map(Number);
+const middle = V(cx, cy);
+const camera = new THREE.PerspectiveCamera(17, 1, 10, 3000);
+const [turn, up] = [0.3, 0.17];
+camera.position.set(Math.sin(turn) * Math.cos(up), Math.sin(up), Math.cos(turn) * Math.cos(up)).multiplyScalar(high / 2 / Math.tan(THREE.MathUtils.degToRad(8.5))).add(middle);
+camera.lookAt(middle);
+camera.updateMatrixWorld();
+const tracer = new WebGPUPathTracer(renderer);
+tracer.maxBounces = 8;
+tracer.maxSamples = samples;
+tracer.frameBudget = 3e6;
+tracer.addEventListener('complete', () => { const p = point.clone().project(camera); document.title = `ready ${(p.x + 1) / 2} ${(1 - p.y) / 2} ${grip / high}`; });
+tracer.addEventListener('progress', (e) => { window.progress = `${e.stage} ${e.progress}`; });
+scene.updateMatrixWorld(true);
+await tracer.setScene(scene, camera);
+renderer.setAnimationLoop(() => tracer.renderSample());
+</script>
+</html>
