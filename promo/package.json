@@ -1,11 +1,11 @@
 {
-  "name": "surgineer-promo",
+  "name": "precineer-promo",
   "private": true,
   "type": "module",
   "license": "MIT",
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render src/index.ts Promo out/promo.mp4 --color-space=bt709 --crf=17"
+    "render": "remotion render src/index.ts Promo out/precineer-promo.mp4 --color-space=bt709 --crf=17"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.552",

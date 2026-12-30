@@ -179,6 +179,10 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Tested with `firebase emulators:start` (needs Java 25): `tools/rules-check.js`, and the site built with `VITE_FIREBASE_EMULATOR=1`. Not tested with a real Google account. The pop-up does not work in Claude's browser pane.
 
 ## Promo video (2026-12-30)
+- Third version, 37.5 seconds, 1920 x 1080, for PreciNeer and all four fields. In the documentation folder as `Videos/precineer-promo.mp4`; the second one is kept there as `surgineer-promo-version-2.mp4`. The points after these are about the second version. Its film, music script and logo scenes were taken out of `promo/` and are in commit `1e80cc3`.
+- **The sound of the third version comes from a clip by someone else, chosen by the owner. Its rights are not known.** Before the video is published: get permission, or use a track with a clear licence and set the new beat in `Promo.tsx`. The sound is not in the repository.
+- Its beat: one every 0.80515 s, beat 0 at 10.442 s. Every cut in `promo/src/Promo.tsx` is given in beats. Measured after rendering: all 26 cuts are within one picture of their beat. `promo/sound.py` stops the sound at 34.085 s, before the sound of the clip's app, and lets it ring out.
+- `promo/film-lab.js` films the three lab tasks, `promo/film.js` the room and the organs. The turning robots, the pictures of the website's screens and the hook shot (`burn`) came from throwaway scripts; the clips are in `promo/public/`, which is not in the repository. The result window in the film is an example, made with `showReport`, and says so.
 - Second version, 84 seconds, 1920 x 1080, in `promo/`. The owner found the first one (49 seconds, "Cat Walk") not professional enough and chose the music for this one: "Convergence" by Scott Buckley. All pictures of the room, the robot and the organs are filmed in the simulator. The result is in the documentation folder, `Videos/surgineer-promo.mp4`. The first version is kept there as `surgineer-promo-version-1.mp4`.
 - `promo/film.js` films the simulator picture by picture. `promo/logo/` holds the two logo scenes, made with HyperFrames. `promo/src/Promo.tsx` is the film, made with Remotion. The captions, joint list, landmark marks and transitions follow Video Shotcraft's cards and rules.
 - HyperFrames also exists as a free program that runs on this computer (Apache-2.0). That one was used. Its online service renders for money, and nothing was uploaded to it.
@@ -201,7 +205,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Promised: the robots, joints and limits are real. The bench, wire, board and gears are our own design, and the site says so. The tasks are exercises, not real industrial uses. Results are about the simulator, not a real robot. Check each published number in its source before it goes on the screen.
 - `index.html` is the start screen, `theatre.html` surgery, `tissue.html` the old tissue test.
 - Robots: `src/lab-robots.json` (links, joints, limits), `public/lab/*.glb` (shapes), `src/lab-robot.js` (moves them), `test/lab-robot.test.js` (flange places, gripper stroke, both YuMi arms). Rebuild: `python tools/lab-robots.py <folder> <work>`, then `node tools/lab-robots.js <work>`. Pictures: `tools/lab-photos.html`.
-- Fonts, chosen by the owner from three: Instrument Serif for large headings, Instrument Sans for everything else, also on the room's screens. Set in `src/style.css`. The promo video keeps its old font.
+- Fonts, chosen by the owner from three: Instrument Serif for large headings, Instrument Sans for everything else, also on the room's screens. Set in `src/style.css`. The second promo video keeps the old font, the third uses these.
 - Logos: `python tools/logo.py`, 3D pictures with `tools/logo-3d.html?name=precineer`.
 - Not started, waiting for the owner's answer: live robot panel, motion data as CSV, motion scaling and tremor filter.
 

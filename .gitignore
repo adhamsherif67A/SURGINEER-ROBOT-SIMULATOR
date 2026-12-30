@@ -2,5 +2,3 @@ node_modules/
 dist/
 promo/public/
 promo/out/
-promo/logo/index.html
-promo/logo/.hyperframes/

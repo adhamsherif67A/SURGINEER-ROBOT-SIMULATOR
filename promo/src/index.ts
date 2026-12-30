@@ -1,5 +1,10 @@
 import React from 'react';
-import { Composition, registerRoot } from 'remotion';
+import { Composition, continueRender, delayRender, registerRoot, staticFile } from 'remotion';
 import { LENGTH, Promo } from './Promo';
 
-registerRoot(() => React.createElement(Composition, { id: 'Promo', component: Promo, defaultProps: { music: true }, durationInFrames: LENGTH, fps: 30, width: 1920, height: 1080 }));
+const fonts = delayRender('The fonts');
+Promise.all([['Instrument Serif', 'serif'], ['Instrument Sans Variable', 'sans']].map(async ([name, file]) => {
+  document.fonts.add(await new FontFace(name, `url(${staticFile(`${file}.woff2`)})`, name.includes('Sans') ? { weight: '400 700' } : {}).load());
+})).then(() => continueRender(fonts));
+
+registerRoot(() => React.createElement(Composition, { id: 'Promo', component: Promo, durationInFrames: LENGTH, fps: 30, width: 1920, height: 1080 }));
