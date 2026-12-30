@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 8 and the promo video are built. Next: step 9, results, versioned scoring and accounts. It needs the owner's go.
+**Status, 2026-12-30:** steps 1 to 8, the promo video and lab part 1 are built. Next: lab part 2, wire tracing. It needs the owner's go. See "More fields".
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -168,6 +168,19 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - In the exposure shot the lift is shown twice as fast than in the simulator.
 - For a version without music, render with `--props` and `{"music": false}`. The first version has one in the folder.
 - Filming showed that the bile after a tear looked like a green leaf. It now spreads out as a smooth, see-through pool, in the simulator too.
+
+## More fields (2026-12-30)
+- The owner wants tasks outside surgery. The project is now **PreciNeer**. SurgiNeer stays the name and logo of the surgery part. Names, robots and logo A were approved by the owner. No trademark register was checked.
+- Agreed order, each shown to the owner before the next, and before steps 9 and 10:
+  1. **Done.** Name, logo, start screen, and the three robots' models.
+  2. Wire tracing, Franka Emika Panda: move a ring along a bent wire without touching. Distance from the path in mm, touches, time.
+  3. Chip placement, UR3e with Robotiq 2F-85: error in mm and degrees.
+  4. Watch gears, ABB YuMi with two arms: fit, dropped parts, both hands.
+- Promised: the robots, joints and limits are real. The bench, wire, board and gears are our own design, and the site says so. The tasks are exercises, not real industrial uses. Results are about the simulator, not a real robot. Check each published number in its source before it goes on the screen.
+- `index.html` is the start screen, `theatre.html` surgery, `tissue.html` the old tissue test.
+- Robots: `src/lab-robots.json` (links, joints, limits), `public/lab/*.glb` (shapes), `src/lab-robot.js` (moves them), `test/lab-robot.test.js` (flange places, gripper stroke, both YuMi arms). Rebuild: `python tools/lab-robots.py <folder> <work>`, then `node tools/lab-robots.js <work>`. Pictures: `tools/lab-photos.html`.
+- Logos: `python tools/logo.py`, 3D pictures with `tools/logo-3d.html?name=precineer`.
+- Not started, waiting for the owner's answer: live robot panel, motion data as CSV, motion scaling and tremor filter.
 
 ## Better graphics (2026-12-30)
 - The owner asked for better graphics before a new promo video. Order agreed: 1 inside the patient (built), 2 robot and room (built), 3 a new video with calm, modern, precise music (built). Step 7 is next. Ask before each part.

@@ -121,5 +121,19 @@ The simulator's sounds are made by our own code from tones and noise. Its voice 
 
 The Mixkit licences are as listed by Video Shotcraft. Read them on mixkit.co before publishing the video.
 
+## Lab robots
+| What | Source, version | Licence |
+|---|---|---|
+| Franka Emika Panda: shapes, joints, limits | [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie/tree/0b8773ab17a2472e819ac366cd9f73d4df352435/franka_emika_panda), from franka_ros | Apache-2.0 |
+| Robotiq 2F-85 gripper | [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie/tree/0b8773ab17a2472e819ac366cd9f73d4df352435/robotiq_2f85_v4), from ROS-Industrial | BSD-2-Clause |
+| Universal Robots UR3e | [Universal_Robots_ROS2_Description](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description/tree/d2d53bb3dd80ff343852c01464474fd2aee18453), from its maker | BSD-3-Clause |
+| ABB YuMi | [OrebroUniversity/yumi](https://github.com/OrebroUniversity/yumi/tree/fb7f57df05444e6a28df6eda26034de730b8f8fe), Orebro University | BSD-2-Clause |
+
+- The licence texts are in `public/lab/licences.txt` and go out with the site.
+- Links, joints and limits are unchanged. The UR3e's elbow limit of 180 degrees was set by the authors of that file.
+- Changed by us: fewer triangles, smoothed edges, shine, and the YuMi's greys (its fingers are bright blue in the source). The gripper sits straight on the UR3e's flange, without the adapter plate a real one needs.
+- Bench, light and tasks are our own design.
+- Research to read before numbers are used, so far only seen as abstracts or summaries: Panda, [Gaz et al. 2019](https://doi.org/10.1109/LRA.2019.2931248). UR3e, [data sheet](https://www.universal-robots.com/manuals/latest/en/datasheets/ur3e/) and [CMAME 2025](https://doi.org/10.1016/j.cma.2025.117951). YuMi: ABB's data sheet. No independent measurement of the YuMi's repeatability was found.
+
 ## Name and logo
-- The SurgiNeer logo and its letters are our own drawing. No font, stock picture or company mark was used.
+- The SurgiNeer and PreciNeer logos and their letters are our own drawing. No font, stock picture or company mark was used.

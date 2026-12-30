@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tissue test - SurgiNeer</title>
+<link rel="icon" href="./brand/surgineer/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./brand/surgineer/icon-180.png">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<section class="panel" id="controls">
+  <img class="logo" src="./brand/surgineer/lockup-light.svg" alt="SurgiNeer" width="137" height="32">
+  <h1>Tissue test</h1>
+  <p id="hint"></p>
+  <div class="tools">
+    <button id="grasp">Grasp (1)</button>
+    <button id="dissect">Dissect (2)</button>
+  </div>
+  <div class="tools">
+    <button id="release">Release (R)</button>
+    <button id="reset">Reset</button>
+  </div>
+  <p class="note">Right-drag to look around, scroll to zoom. This is a technical test: the shape and stiffness are not anatomical or measured.</p>
+  <p class="note"><a href="robot.html">Robot test</a></p>
+</section>
+<section class="panel" id="stats">
+  <dl>
+    <dt>Frames per second</dt><dd id="fps">-</dd>
+    <dt>Slowest 5% of frames</dt><dd id="slow">-</dd>
+    <dt>Tissue time per frame</dt><dd id="solve">-</dd>
+    <dt>Strands left</dt><dd id="left">-</dd>
+    <dt>Strands cut</dt><dd id="cut">-</dd>
+    <dt>Strands torn by pulling</dt><dd id="torn">-</dd>
+    <dt id="gpu"></dt>
+  </dl>
+</section>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

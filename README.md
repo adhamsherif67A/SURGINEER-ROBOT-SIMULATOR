@@ -1,9 +1,12 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="public/brand/lockup-dark.svg">
-  <img src="public/brand/lockup-light.svg" alt="SurgiNeer" width="360">
+  <source media="(prefers-color-scheme: dark)" srcset="public/brand/precineer/lockup-dark.svg">
+  <img src="public/brand/precineer/lockup-light.svg" alt="PreciNeer" width="360">
 </picture>
 
-A free, browser-based simulator for learning robot-assisted gallbladder removal. It is an early version: you can walk the operating room and move the robot. The operation itself is still being built.
+A free, browser-based simulator for precise work with robot arms. It is an early version.
+
+- **SurgiNeer, surgery:** robot-assisted gallbladder removal up to the critical view of safety. Three phases can be played. The score is still being built.
+- **Wire tracing** (Franka Emika Panda), **chip placement** (UR3e) and **watch gears** (ABB YuMi) are being built. Only the robots are ready.
 
 **No surgeon has reviewed this project.** It is not clinical training, and a score will be practice feedback, not proof of skill.
 
@@ -16,11 +19,11 @@ npm install
 npm run dev
 ```
 
-Then open `theatre.html` at the address it prints. Run the tests with `npm test`.
+Then open the address it prints. Run the tests with `npm test`.
 
 ## More
 
 - [SOURCES.md](SOURCES.md): where the data, models and facts come from, and what is our own design.
 - [PROGRESS.md](PROGRESS.md): what is done and what comes next.
 
-The code is under the [MIT License](LICENSE). SurgiNeer is not connected to Intuitive Surgical, the maker of the da Vinci robot.
+The code is under the [MIT License](LICENSE). The robot models keep their [own licences](public/lab/licences.txt). This project is not connected to the makers of the robots: Intuitive Surgical, Franka, Universal Robots, Robotiq and ABB.

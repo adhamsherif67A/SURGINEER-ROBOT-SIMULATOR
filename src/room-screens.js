@@ -5,7 +5,7 @@ const BG = '#06141b';
 const LINE = '#35b7d8';
 const PALE = '#cfe6ee';
 export const logo = new Image();
-logo.src = './brand/lockup-dark.svg';
+logo.src = './brand/surgineer/lockup-dark.svg';
 const font = (px, weight = 400) => `${weight} ${px}px "Segoe UI", system-ui, sans-serif`;
 
 function text(c, words, x, y, px, color = PALE, weight = 400, align = 'left') {

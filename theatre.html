@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SurgiNeer: surgical robot simulator</title>
-<link rel="icon" href="./brand/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./brand/icon-180.png">
+<title>SurgiNeer: surgery with PreciNeer</title>
+<link rel="icon" href="./brand/surgineer/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./brand/surgineer/icon-180.png">
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body class="theatre">
@@ -14,7 +14,7 @@
 <div id="stage" hidden><svg id="leaders" aria-hidden="true"></svg></div>
 <section id="intro" aria-labelledby="title">
   <header>
-    <div id="brand"><img src="./brand/logo-3d.webp" alt="" width="64" height="64"><p><img src="./brand/wordmark-dark.svg" alt="SurgiNeer" width="135" height="35">Case 001</p></div>
+    <div id="brand"><img src="./brand/surgineer/logo-3d.webp" alt="" width="64" height="64"><p><img src="./brand/surgineer/wordmark-dark.svg" alt="SurgiNeer" width="135" height="35">Case 001</p></div>
     <div id="reading" role="group" aria-label="Way of reading">
       <button type="button" value="medical">Medical</button><button type="button" value="engineering">Engineering</button>
     </div>
@@ -65,14 +65,15 @@
     </dl>
     <p><button type="button" id="fine-2" aria-pressed="true">Fine graphics</button></p>
     <p class="fine">PS4 controller: left stick walks, right stick looks, Cross starts work at the table or the console, Circle leaves it.</p>
-    <p class="fine">Test pages: <a href="robot.html">robot</a>, <a href="index.html">tissue</a>.</p>
+    <p class="fine"><a href="./">All fields of PreciNeer</a>. Test pages: <a href="robot.html">robot</a>, <a href="tissue.html">tissue</a>.</p>
   </div>
   <footer>
+    <p>SurgiNeer is the surgery part of <a href="./">PreciNeer</a>.</p>
     <p><b>Early version.</b> You can do all three phases. The timer and the score are still being built.</p>
     <p>A score here will be practice feedback, not a judgement of competence. No surgeon has reviewed this simulator. The room follows a US Veterans Affairs template and is not a scan. The patient is computer-made, not a real person.</p>
   </footer>
 </section>
-<img id="corner" src="./brand/lockup-dark.svg" alt="SurgiNeer" width="137" height="32" hidden>
+<img id="corner" src="./brand/surgineer/lockup-dark.svg" alt="SurgiNeer" width="137" height="32" hidden>
 <p id="prompt" role="status" hidden><kbd>E</kbd> Use robot</p>
 <p id="not-ready" class="prompt" role="status" hidden>The robot is not docked yet. Go to the patient first.</p>
 <p id="guide" class="prompt" role="status" hidden></p>
@@ -81,7 +82,7 @@
 <div id="audio" role="group" aria-label="Sound"><button type="button" id="sound">Sound (M)</button><button type="button" id="voice">Voice (V)</button></div>
 <div id="inside" hidden><span>Inside, from the camera</span></div>
 <section class="side" id="table" hidden>
-  <img class="logo" src="./brand/lockup-light.svg" alt="SurgiNeer" width="137" height="32">
+  <img class="logo" src="./brand/surgineer/lockup-light.svg" alt="SurgiNeer" width="137" height="32">
   <h1>Phase 1: access</h1>
   <p id="answer" class="answer" role="status"></p>
   <div id="finish" class="finish" hidden><p></p><ul></ul></div>
@@ -104,7 +105,7 @@
   <p class="note">Without a mouse: arrow keys move the hand, <kbd>Space</kbd> uses the tool. PS4 controller: left stick and Cross; the direction buttons choose a tool.</p>
 </section>
 <section class="side" id="robot" data-phase="2" hidden>
-  <img class="logo" src="./brand/lockup-light.svg" alt="SurgiNeer" width="137" height="32">
+  <img class="logo" src="./brand/surgineer/lockup-light.svg" alt="SurgiNeer" width="137" height="32">
   <h1 class="p2">Phase 2: exposure</h1>
   <h1 class="p3">Phase 3: critical view of safety</h1>
   <p id="told" class="answer" role="status"></p>
