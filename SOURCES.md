@@ -104,6 +104,10 @@ The VA plan shows the robot at the patient's feet. We follow the papers instead,
 | [Firebase Spark plan](https://firebase.google.com/pricing) | No billing account. 50K sign-in users a month; Firestore 1 GiB, 50K reads and 20K writes a day |
 | [Supabase Free](https://supabase.com/pricing) | 50K users a month, 500 MB. Pauses after 1 week without activity |
 
+## Sound and voice
+
+The simulator's sounds are made by our own code from tones and noise. Its voice is the browser's own speech. There are no recordings to credit. The sounds are our design and are not copied from a real device.
+
 ## Promo video
 
 | What | Licence |

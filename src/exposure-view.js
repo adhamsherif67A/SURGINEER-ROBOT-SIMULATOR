@@ -2,11 +2,14 @@ import { Vector2, Vector3 } from 'three';
 import { held } from './arm-panel.js';
 import { Exposure, LANDMARKS, STEPS } from './exposure.js';
 import { TIGHT } from './organs.js';
-import { showAnswer, showFinish, showSteps } from './phase-panel.js';
+import { askHint, markButtons, ring, showAnswer, showFinish, showSteps } from './phase-panel.js';
+import { sound } from './sound.js';
 import { ORGANS } from './theatre-layout.js';
 
 const $ = (id) => document.getElementById(id);
 const [OPEN, SHUT] = [0.3, 0.12]; // jaw angles, radians, at which the Maryland lets go and grips. Ours
+// Where the neck shows each side well, from where it hangs. Ours, inside the limits in exposure.js
+const HOLD_AT = { front: new Vector3(0.012, -0.003, -0.009), back: new Vector3(-0.018, 0.004, 0.01) };
 const POKE = { liver: 0.002, duodenum: 0.002, stomach: 0.004, ligament: 0.006 }; // metres an instrument may press into an organ before it stops. The peritoneum gives way most
 
 /** Phase 2 at the console: draws it, and turns the learner's moves into calls on the rules in exposure.js. */
@@ -28,7 +31,10 @@ export class ExposureView {
     $('hint-2').onclick = () => {
       const { next, wanted } = this.exposure;
       const landmark = next?.id === 'landmarks' ? ` Now: ${LANDMARKS[wanted].name}, ${LANDMARKS[wanted].about}.` : '';
-      this.#say('note', next ? next.hint + landmark : 'Nothing is left to do here.');
+      const { text, show } = askHint(this.exposure, next && next.hint + landmark);
+      this.#say('note', text);
+      this.#count();
+      if (show) this.#showPlace(next.id);
     };
     $('skip-2').onclick = () => this.skip();
     canvas.addEventListener('pointermove', (e) => { if (this.pointing) this.#aimAt(e); });
@@ -56,12 +62,27 @@ export class ExposureView {
     showFinish($('finish-2'), this.skipped ? 'You skipped this phase. It counts as not done.' : 'Exposure is finished.', exposure.mistakes);
   }
 
+  #showPlace(step) {
+    const { organs } = this.anatomy;
+    markButtons({ lifted: 'lift', gripped: 'left', front: 'left', back: 'left', landmarks: 'point', paused: 'check' }[step]);
+    if (step === 'gripped') ring.show(() => organs.neck.add(ORGANS));
+    if (step === 'front' || step === 'back') this.showSide(step);
+    if (step === 'landmarks') { const id = this.exposure.wanted; ring.show(() => (this.exposure.wanted === id ? this.anatomy.landmark(id).add(ORGANS) : null)); }
+  }
+
+  /** A ring where the neck must be held to see one side. */
+  showSide(side) {
+    const { organs } = this.anatomy;
+    ring.show(() => organs.hung && organs.hung.clone().add(HOLD_AT[side]).add(ORGANS));
+  }
+
   #aimAt(e) {
     const box = this.canvas.getBoundingClientRect();
     this.aim.set(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2);
   }
 
   lift() {
+    markButtons();
     this.#tell(this.exposure.lift());
     this.anatomy.grasper.visible = true;
   }
@@ -72,6 +93,7 @@ export class ExposureView {
     $('cross').hidden = !on;
     this.canvas.style.cursor = on ? 'none' : '';
     if (!on) return;
+    markButtons();
     const { wanted } = this.exposure;
     this.#say('note', wanted ? `Click on ${LANDMARKS[wanted].name}: ${LANDMARKS[wanted].about}.` : 'You found all five.');
     this.canvas.focus();
@@ -149,10 +171,11 @@ export class ExposureView {
     const jaw = arm.get('jaw');
     const holds = Boolean(organs.tissue.grabs.learner);
     if (jaw > OPEN) {
-      if (holds) { organs.release(); exposure.release(); }
+      if (holds) { organs.release(); exposure.release(); sound.play('grip'); }
       this.#wasOpen = true;
     } else if (jaw < SHUT && this.#wasOpen) {
       this.#wasOpen = false;
+      sound.play('grip');
       this.#tell(exposure.grip(organs.grip(tip.clone().sub(ORGANS))));
     }
     if (organs.tissue.grabs.learner && jaw < SHUT) arm.set('jaw', SHUT - 0.02); // the tissue between the jaws keeps them apart

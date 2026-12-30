@@ -2,7 +2,8 @@ import { Vector3 } from 'three';
 import { AnatomyView } from './anatomy-view.js';
 import { gamepad, held } from './arm-panel.js';
 import { Dissection, LIFTED, STEPS } from './dissection.js';
-import { showAnswer, showFinish, showSteps } from './phase-panel.js';
+import { askHint, markButtons, ring, showAnswer, showFinish, showSteps } from './phase-panel.js';
+import { sound } from './sound.js';
 import { ORGANS } from './theatre-layout.js';
 
 const $ = (id) => document.getElementById(id);
@@ -19,6 +20,7 @@ const BLOOD = { hepaticArtery: 0.014, cysticArtery: 0.0085, liver: 0.006 };
 export class DissectionView {
   dissection = new Dissection();
   active = false;
+  burning = { current: false, burning: false }; // for the sound: the current is on, and it meets tissue
 
   /** exposure: the view of phase 2. draw: paints one full picture. */
   constructor({ field, cart, canvas, exposure, draw }) {
@@ -30,13 +32,38 @@ export class DissectionView {
     $('burn').onkeyup = $('burn').onblur = () => { this.pushed = false; };
     $('confirm').onclick = () => {
       this.#tell(this.dissection.confirm(this.anatomy.organs.torn));
-      if (this.dissection.confirmed && !this.saved) this.#save();
+      if (this.dissection.confirmed && !this.saved) { this.#save(); sound.play('picture'); }
     };
     $('help').onclick = () => this.#tell(this.dissection.help());
     $('hint-3').onclick = () => {
       const { next, bleeding } = this.dissection;
-      this.#say('note', bleeding ? 'It bleeds. Put an instrument on the point, without current, and hold it there for 5 seconds.' : next?.hint ?? 'Nothing is left to do here.');
+      const { text, show } = askHint(this.dissection, bleeding ? 'It bleeds. Put an instrument on the point, without current, and hold it there for 5 seconds.' : next?.hint);
+      this.#say('note', text);
+      this.#count();
+      if (show) this.#showPlace(bleeding ? 'bleeding' : next.id);
     };
+  }
+
+  /** Marks what to use, and rings the place where to go on. */
+  #showPlace(step) {
+    const { organs, sheet } = this.anatomy;
+    const { seen, now } = this.dissection;
+    const tip = this.cart.arms.PSM1.tipPosition().sub(ORGANS);
+    if (step === 'bleeding') { ring.show(() => (this.blood ? this.blood.userData.point.clone().add(ORGANS) : null)); return; }
+    if (step === 'confirmed') { markButtons('confirm'); return; }
+    if (step === 'checked') { markButtons('left'); this.exposure.showSide(seen.front ? 'back' : 'front'); return; }
+    if (step === 'freed') {
+      markButtons('right');
+      const strand = organs.nextStrand(tip);
+      ring.show(() => (organs.tissue.linkAlive[strand] ? organs.strandMiddle(strand).add(ORGANS) : null));
+      return;
+    }
+    const side = step === 'cleared' || step === 'window' ? (now.back < now.front ? 'back' : 'front') : step;
+    const pulled = organs.pull.x;
+    if (side === 'back' ? pulled > -0.006 : pulled < 0.006) { markButtons('left'); this.exposure.showSide(side); return; } // first turn that side to the camera
+    markButtons('right');
+    const i = sheet.nextIn(step === 'window' ? 'window' : side, tip);
+    ring.show(() => (sheet.left.getX(i) > 0.4 ? new Vector3().fromArray(sheet.base, 3 * i).add(ORGANS) : null));
   }
 
   #say(kind, text) { showAnswer($('told'), { kind, text }); }
@@ -74,6 +101,7 @@ export class DissectionView {
 
   /** hook: the learner drives the hook now, so Square on the gamepad is its current. */
   update(dt, hook) {
+    this.burning = { current: false, burning: false };
     if (!this.active) return;
     const { dissection, anatomy, field, cart } = this;
     const { organs, sheet } = anatomy;
@@ -112,7 +140,9 @@ export class DissectionView {
       blood: this.blood ? at.distanceTo(this.blood.userData.point) : Infinity,
     });
     if (on && (this.puffed = (this.puffed ?? 0) + dt) > 0.09 && (sheet.caught >= 0 || strands.length)) { this.puffed = 0; anatomy.puff(at); }
+    this.burning = { current: on, burning: on && (sheet.caught >= 0 || strands.length > 0) };
     if (result?.cut) {
+      sound.play('bite');
       if (sheet.caught >= 0) { sheet.cut(sheet.caught, FAT_BITE); sheet.caught = -1; }
       for (const n of strands) organs.tissue.cutLink(n);
       const before = dissection.done;

@@ -12,8 +12,11 @@ import { PatientCart } from './patient-cart.js';
 import { Room } from './room.js';
 import { LIVE, drawScreen } from './room-screens.js';
 import specs from './robot-joints.json';
+import { ring } from './phase-panel.js';
+import { sound } from './sound.js';
 import { TableView } from './table-view.js';
 import { BEDSIDE, BODY, CONSOLE, EYE_HEIGHT, START, TABLE, USE_REACH, dockCart } from './theatre-layout.js';
+import { voice } from './voice.js';
 import { walk } from './walk.js';
 
 const $ = (id) => document.getElementById(id);
@@ -72,6 +75,15 @@ function look(right, down) {
 const near = ([x, z]) => Math.hypot(me.x - x, me.z - z) < USE_REACH;
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
+/** A line of help in the room itself, read aloud too. */
+function guide(text) {
+  $('guide').textContent = text;
+  $('guide').hidden = false;
+  guideLeft = 9;
+  voice.say('note', text);
+}
+let guideLeft = 0;
+
 async function useRobot() {
   mode = 'moving';
   document.exitPointerLock?.();
@@ -82,6 +94,7 @@ async function useRobot() {
   await wait(380);
   mode = 'robot';
   $('robot').hidden = false;
+  voice.say('note', $('told').textContent);
   $('corner').hidden = true; // the side panel has its own
   resize();
   $('fade').style.opacity = 0;
@@ -95,6 +108,8 @@ async function useTable(open) {
   await wait(380);
   mode = open ? 'table' : 'walk';
   table.show(open);
+  if (open) voice.say('note', $('answer').textContent);
+  else if (table.finished) guide('Go to the surgeon console at the other end of the room, and press E.');
   $('table').hidden = !open;
   $('corner').hidden = open;
   $('inside').hidden = !open || !table.seesInside;
@@ -112,6 +127,7 @@ function use() {
 async function leaveRobot() {
   mode = 'moving';
   exposure.setPointing(false);
+  ring.hide();
   $('fade').style.opacity = 1;
   await wait(380);
   $('robot').hidden = true;
@@ -129,6 +145,8 @@ const briefingOpen = () => !$('intro').hidden;
 async function enterRoom() {
   if (mode !== 'intro') return;
   mode = 'moving';
+  sound.start();
+  voice.ready = true;
   canvas.requestPointerLock?.()?.catch?.(() => {});
   $('fade').style.opacity = 1;
   await wait(380);
@@ -137,8 +155,33 @@ async function enterRoom() {
   camera.clearViewOffset();
   $('fade').style.opacity = 0;
   mode = 'walk';
+  guide('Walk to the patient, and press E to start.');
   dimGoal = 0;
 }
+
+const AUDIO = { sound, voice };
+/** Turns the sound or the voice on or off, and remembers it on this computer. */
+function setAudio(name, on, keep = true) {
+  AUDIO[name].set(on);
+  $(name).setAttribute('aria-pressed', on);
+  if (keep) try { localStorage.setItem(name, on); } catch { /* storage is off: the choice lasts until the page is closed */ }
+}
+for (const name of Object.keys(AUDIO)) {
+  $(name).onclick = () => setAudio(name, !AUDIO[name].on);
+  let stored = null;
+  try { stored = localStorage.getItem(name); } catch { /* storage is off */ }
+  setAudio(name, stored !== 'false', false);
+}
+const findVoice = () => {
+  $('voice').disabled = !voice.possible;
+  $('voice').textContent = voice.possible ? 'Voice (V)' : 'No voice here';
+  $('voice').title = voice.possible ? '' : 'This browser has no English voice.';
+};
+findVoice();
+voice.synth?.addEventListener?.('voiceschanged', findVoice); // browsers find their voices a little later
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { voice.stop(); sound.context?.suspend(); } else sound.context?.resume();
+});
 
 function pickArm(name) {
   panel.setArm(cart.arms[name]);
@@ -149,6 +192,8 @@ function pickArm(name) {
 
 addEventListener('keydown', (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key.toLowerCase() === 'm') setAudio('sound', !sound.on);
+  if (e.key.toLowerCase() === 'v') setAudio('voice', !voice.on);
   if (mode === 'walk' && e.key.toLowerCase() === 'e') use();
   if (mode === 'table' && e.key === 'Escape') useTable(false);
   if (mode !== 'robot') return;
@@ -175,12 +220,14 @@ function move(dt, pad) {
   let right = on('d', 'arrowright') - on('a', 'arrowleft') + stick(pad?.axes[0]);
   let ahead = on('w', 'arrowup') - on('s', 'arrowdown') - stick(pad?.axes[1]);
   const size = Math.hypot(right, ahead);
-  if (size === 0) return;
+  if (size === 0) return 0;
   const pace = (WALK * dt * (held.has('shift') ? 1.7 : 1)) / Math.max(1, size);
   right *= pace;
   ahead *= pace;
   const [sin, cos] = [Math.sin(me.yaw), Math.cos(me.yaw)];
+  const [x, z] = [me.x, me.z];
   [me.x, me.z] = walk(me.x, me.z, right * cos - ahead * sin, -right * sin - ahead * cos, BODY, room.solids);
+  return Math.hypot(me.x - x, me.z - z);
 }
 
 let last;
@@ -196,13 +243,16 @@ function frame(now) {
   const dt = Math.min(elapsed, 100) / 1000;
   const pad = gamepad();
   const [cross, circle, padLeft, padRight, padUp, padDown, options] = [0, 1, 14, 15, 12, 13, 9].map((i) => pressed(pad, i));
+  const heard = { walked: 0, moving: false, current: false, burning: false };
   if (mode === 'walk') {
-    move(dt, pad);
+    heard.walked = move(dt, pad);
+    guideLeft -= dt;
     const [patient, surgeon] = [near(BEDSIDE), near(CONSOLE)];
     $('prompt').hidden = !patient && !surgeon;
     $('prompt').lastChild.textContent = patient ? ' Work at the table' : ' Use robot';
     $('not-ready').hidden = patient || !surgeon || table.finished;
     if (!$('not-ready').hidden) $('prompt').hidden = true;
+    if (guideLeft < 0 || !$('prompt').hidden || !$('not-ready').hidden) $('guide').hidden = true;
     if (cross) use();
   } else if (mode === 'table') {
     // On the gamepad, the cross pad walks through the buttons. Cross presses one, or works with the tool once a tool is chosen.
@@ -214,9 +264,10 @@ function frame(now) {
     if (table.start && pad && !pad.buttons[0].pressed && !held.has(' ') && !held.has('enter') && padHeld) table.release();
     if (circle) useTable(false);
   } else if (mode === 'robot') {
-    if (exposure.pointing) { if (cross) exposure.press(); } else exposure.guard(panel.arm, () => panel.update(dt));
+    if (exposure.pointing) { if (cross) exposure.press(); } else heard.moving = exposure.guard(panel.arm, () => panel.update(dt));
     exposure.update(dt, exposure.pointing ? [stick(pad?.axes[0]), stick(pad?.axes[1])] : [0, 0]);
     dissection.update(dt, panel.arm === cart.arms.PSM1);
+    Object.assign(heard, dissection.burning);
     if (padLeft) pickArm('PSM2');
     if (padRight) pickArm('PSM1');
     if (padUp) pickArm('ECM');
@@ -227,6 +278,9 @@ function frame(now) {
     if (options && document.activeElement?.closest('#robot')) document.activeElement.click();
     if (circle) leaveRobot();
   }
+  if (mode !== 'walk') $('guide').hidden = true;
+  sound.update(dt, now / 1000, heard);
+  ring.update(dt, mode === 'robot' ? field.camera : mode === 'table' ? table.camera : null, canvas);
   padHeld = Boolean(pad?.buttons[0].pressed);
   table.update(dt, mode === 'table' ? [stick(pad?.axes[0]), stick(pad?.axes[1])] : [0, 0]);
   if (dimNow !== dimGoal) {
@@ -339,4 +393,4 @@ $('status').textContent = '';
 $('enter').hidden = false;
 $('enter').focus();
 renderer.setAnimationLoop(frame);
-if (import.meta.env.DEV) window.theatre = { me, table, exposure, dissection, pickArm, panel, stats, renderer, camera, room, cart, field, briefing, setDim: (v) => { dimGoal = v; }, mode: () => mode };
+if (import.meta.env.DEV) window.theatre = { sound, voice, ring, me, table, exposure, dissection, pickArm, panel, stats, renderer, camera, room, cart, field, briefing, setDim: (v) => { dimGoal = v; }, mode: () => mode };

@@ -148,6 +148,14 @@ export class Organs {
     });
   }
 
+  strandMiddle(n) { return this.point(this.tissue.linkVertex[n]).add(new Vector3().fromArray(this.tissue.linkAnchor, 3 * n)).divideScalar(2); }
+
+  /** The nearest strand under the lower third that still holds. */
+  nextStrand(at) {
+    const far = (n) => this.strandMiddle(n).distanceTo(at);
+    return this.lower.filter((n) => this.tissue.linkAlive[n]).reduce((a, b) => (far(b) < far(a) ? b : a));
+  }
+
   /** Share of the strands under the lower third that are cut. */
   get freed() { return this.lower.filter((n) => !this.tissue.linkAlive[n]).length / this.lower.length; }
 

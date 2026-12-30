@@ -43,6 +43,7 @@ export class Dissection {
   stopped = false; // asked for help
   bleeding = null; // what bleeds now
   mistakes = []; // { step, text, critical }
+  hints = []; // { step, text, show }, each one the learner asked for
   #hurt = new Set();
   #burst = 0;
   #held = 0;

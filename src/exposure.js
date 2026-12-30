@@ -30,6 +30,7 @@ export class Exposure {
   paused = false;
   holding = null; // 'neck' or 'body'
   mistakes = []; // { step, text, critical }
+  hints = []; // { step, text, show }, each one the learner asked for
   #held = 0;
   #tight = false;
 

@@ -100,7 +100,7 @@ tr.limit td:last-child { font-weight: 600; }
 
 /* The operating table: hand steps. */
 #hand-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-#hand-tools .hinted { outline: 3px solid #d98a1f; outline-offset: 1px; }
+button.hinted { outline: 3px solid #d98a1f; outline-offset: 1px; }
 .answer { min-height: 66px; padding: 9px 11px; background: #eef3f4; border-left: 4px solid #8aa0a8; }
 .answer.good { border-color: #1e7a4a; background: #e8f4ed; }
 .answer.mistake { border-color: #b86a00; background: #fbf0df; }
@@ -119,5 +119,13 @@ tr.limit td:last-child { font-weight: 600; }
 .done li::before { content: "\2713"; color: #1e7a4a; font-weight: 700; margin-right: 8px; }
 #inside { position: fixed; right: 16px; top: 16px; pointer-events: none; border: 2px solid #9fb3bb; border-radius: 4px; }
 #inside span { position: absolute; left: 0; bottom: 0; padding: 3px 9px; background: #0b1419cc; color: #fff; font-size: 13px; }
+#ring { position: fixed; z-index: 1; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 4px solid #ffb648; border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 2px #0b1419b0, inset 0 0 0 2px #0b1419b0; animation: ring 1.1s ease-in-out infinite alternate; }
+@keyframes ring { to { transform: scale(0.72); } }
+@media (prefers-reduced-motion: reduce) { #ring { animation: none; } }
+#audio { position: fixed; z-index: 3; right: 16px; bottom: 16px; display: flex; gap: 6px; }
+#audio button { padding: 6px 12px; white-space: nowrap; background: #0b1419d9; color: #cfd8dc; border-color: #55666e; font-size: 14px; }
+#audio button[aria-pressed="true"] { background: #0b1419d9; color: #fff; border-color: #7fe3ee; }
+#audio button[aria-pressed="false"] { text-decoration: line-through; }
+#audio button:disabled { cursor: default; color: #8a979d; }
 #cross { position: fixed; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 2px solid #7fe3ee; border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 1px #0b141999, inset 0 0 0 1px #0b141999; }
 #cross::after { content: ""; position: absolute; left: 9px; top: 9px; width: 4px; height: 4px; border-radius: 50%; background: #7fe3ee; }

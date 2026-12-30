@@ -112,6 +112,13 @@ class Sheet {
   /** The last shreds of what had to be cleared come away. */
   tidy() { this.#remove(ALL, () => 0); }
 
+  /** The nearest place of a part that still has fat on it. */
+  nextIn(part, at) {
+    const p = new Vector3();
+    const far = (i) => p.fromArray(this.base, 3 * i).distanceTo(at);
+    return PARTS[part].filter((i) => this.left.getX(i) > 0.4).reduce((a, b) => (far(b) < far(a) ? b : a));
+  }
+
   /** Share of a part that is gone. */
   gone(part) { return PARTS[part].filter((i) => this.left.getX(i) < 0.4).length / PARTS[part].length; }
 

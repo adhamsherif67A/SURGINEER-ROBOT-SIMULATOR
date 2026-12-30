@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 7 and the promo video are built. Next: step 8, hints, sound and voice. It needs the owner's go.
+**Status, 2026-12-30:** steps 1 to 8 and the promo video are built. Next: step 9, results, versioned scoring and accounts. It needs the owner's go.
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -39,7 +39,7 @@ Each ends with a commit and something the owner can open.
 5. **Done.** Access phase: hand steps, ports, docking.
 6. **Done.** Exposure phase, with automated assistants.
 7. **Done.** Critical view phase: dissection, bleeding and injury consequences, the three criteria.
-8. Hints, sound and voice. **Done early, on the owner's request:** briefing screen, arm anatomy panel, medical/engineering switch.
+8. **Done.** Hints, sound and voice. **Done early, on the owner's request:** briefing screen, arm anatomy panel, medical/engineering switch.
 9. Results, versioned scoring, accounts.
 10. Credits, phone version (explanations only), test on a mid-range laptop, publish.
 
@@ -145,8 +145,16 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Changed from step 6: the stomach and duodenum lie 6 mm lower, the hook waits in view instead of inside the stomach, and the bowel gives way to the shaft, so there only the last 15 mm of an instrument is stopped. A search tree (three-mesh-bvh) made that check fall from 4.3 ms to 0.01 ms.
 - Played from start to end by a script at the real speed of the arms: about 50 bites, critical view reached. Between runs the script made no mistake, or one or two small ones. Injuries, pressing, burning in blood and asking for help were tried too.
 - Speed, 1590 x 1080, Intel UHD: 98 ms fine and 46 ms plain, against 95 and 48 ms before this step. The NVIDIA card is not measured.
-- Limits: fat is a thin sheet that disappears in bites, not a solid. Strands to the liver are not drawn. The shaft can sink into the stomach. In the back view the Maryland hides part of the artery. No suction by the learner: the assistant rinses by itself. No sound yet (step 8). The 20 minutes and the score come in step 9.
+- Limits: fat is a thin sheet that disappears in bites, not a solid. Strands to the liver are not drawn. The shaft can sink into the stomach. In the back view the Maryland hides part of the artery. No suction by the learner: the assistant rinses by itself. The 20 minutes and the score come in step 9.
 - Not tested: a person playing it, a real PS4 controller.
+
+## Step 8 result (2026-12-30)
+- Hints, only on request. The first one for a step is words. Asking again also marks the button to use and puts a ring around the place for 6 seconds. Every hint is written down in `hints` of its phase (step, words, shown or not), ready for the score of step 9. The panel shows how many were used. Rules: `askHint` in `src/phase-panel.js`.
+- Sound: `src/sound.js` makes everything from tones and noise. No recordings. Room air, heartbeat and breath in time with the patient monitor, steps, tools, gas, the robot's motors, the current and its crackle, and a tone for a right move, a mistake and an injury. How things sound is ours, not copied from a real device.
+- Voice: `src/voice.js` reads the messages and hints aloud with the browser's own English voices, those on the computer first. A new message replaces the old one, but a note waits until a mistake or injury has been read. Everything spoken is also on the screen.
+- M turns the sound off, V the voice. The two choices are kept in the browser (localStorage), nothing else is. A line of text now tells the learner where to walk.
+- Tests: `test/guidance.test.js`. Tried in the browser: the ring and the marked button for the steps of all three phases, the level of each sound, both switches. The voice was tried in Edge, muted: it starts about 1 second after the first message and 0.2 seconds after later ones, and an injury interrupts a note. The browser built into the Claude app does not speak.
+- Not checked: nobody has listened to the sounds or the voice. Other browsers and a real PS4 controller. If a browser has no English voice, the button says "No voice here". An online voice, used only when the computer has none, sends the words to the maker of the browser.
 
 ## Promo video (2026-12-30)
 - Second version, 84 seconds, 1920 x 1080, in `promo/`. The owner found the first one (49 seconds, "Cat Walk") not professional enough and chose the music for this one: "Convergence" by Scott Buckley. All pictures of the room, the robot and the organs are filmed in the simulator. The result is in the documentation folder, `Videos/surgineer-promo.mp4`. The first version is kept there as `surgineer-promo-version-1.mp4`.

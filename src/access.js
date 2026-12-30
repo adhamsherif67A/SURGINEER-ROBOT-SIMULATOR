@@ -36,6 +36,7 @@ export class Access {
   docked = false;
   inside = { endoscope: false, hook: false, maryland: false };
   mistakes = []; // { step, text, critical }
+  hints = []; // { step, text, show }, each one the learner asked for
 
   get done() {
     const all = (o) => Object.values(o).every(Boolean);

@@ -5,7 +5,8 @@ import {
 import { Access, GAS, LAYERS, PLACES, STEPS } from './access.js';
 import { held } from './arm-panel.js';
 import { INSIDE } from './field-view.js';
-import { showAnswer, showFinish, showSteps } from './phase-panel.js';
+import { askHint, markButtons, ring, showAnswer, showFinish, showSteps } from './phase-panel.js';
+import { sound } from './sound.js';
 import { HELPER, PORTS, TABLE, lift } from './theatre-layout.js';
 
 const $ = (id) => document.getElementById(id);
@@ -127,7 +128,10 @@ export class TableView {
   show(open) {
     this.open = open;
     if (open) this.#sync();
-    else this.hand.visible = this.spot.visible = this.marks.visible = this.rings.visible = false;
+    else {
+      ring.hide();
+      this.hand.visible = this.spot.visible = this.marks.visible = this.rings.visible = false;
+    }
   }
 
   /** share: 0 is from his left side, bent over him. 1 is from his feet, clear of the docked arms. */
@@ -153,18 +157,24 @@ export class TableView {
       const pressure = MathUtils.clamp(Math.round(Number($('pressure').value) || 0), 0, 30);
       $('pressure').value = pressure;
       this.#tell(this.access.setGas(pressure));
+      if (this.access.ports.camera && pressure) sound.play('gas');
       if (this.access.ports.camera) this.#run(4, (t, from = this.gas) => this.#fill(from + (Math.min(pressure / GAS.low, 1.1) - from) * t));
     };
     for (const button of $('tilt').querySelectorAll('button')) {
       button.onclick = () => {
+        if (!this.access.docked) sound.play('motor');
         this.#tell(this.access.setTilt(button.name, button.value));
         for (const b of $('tilt').querySelectorAll('button')) b.setAttribute('aria-pressed', this.access.tilt[b.name] === b.value);
       };
     }
     $('ask').onclick = () => {
       const next = this.access.next;
-      this.#say('note', next ? next.hint : 'Nothing is left to do here.');
-      if (next) this.#mark(next.tool);
+      const { text, show } = askHint(this.access);
+      this.#say('note', text);
+      this.#count();
+      if (next) this.#mark(this.#toolFor(next));
+      const place = show && this.#placeOf(next.id);
+      if (place) ring.show(() => place);
     };
     $('skip').onclick = () => this.skip();
     $('step-back').onclick = onLeave;
@@ -172,7 +182,29 @@ export class TableView {
     this.#count();
   }
 
-  #mark(tool) { for (const b of $('hand-tools').children) b.classList.toggle('hinted', b.value === tool); }
+  #mark(tool) {
+    markButtons();
+    for (const b of $('hand-tools').children) b.classList.toggle('hinted', b.value === tool);
+  }
+
+  /** The tool a step needs now. Two steps use several, one after the other. */
+  #toolFor({ id, tool }) {
+    const { layer, inside } = this.access;
+    if (id === 'opened' && layer) return 'retractors';
+    return id === 'instruments' ? Object.keys(inside).find((n) => !inside[n]) : tool;
+  }
+
+  /** Where on the skin a step is done, or nothing when it has no place. */
+  #placeOf(step) {
+    const { access } = this;
+    const name = {
+      opened: 'camera', cameraPort: 'camera', looked: access.scope ? null : 'camera',
+      ports: ['hook', 'maryland', 'helper'].find((n) => !access.ports[n]), instruments: { endoscope: 'camera', hook: 'hook', maryland: 'maryland' }[this.#toolFor({ id: 'instruments' })],
+    }[step];
+    if (!name) return null;
+    const { x, z } = PORT_AT[name];
+    return new Vector3(x, this.#skinAt(x, z) - (1 - this.gas) * lift(x, z), z);
+  }
 
   #say(kind, text) { showAnswer($('answer'), { kind, text }); }
 
@@ -187,6 +219,8 @@ export class TableView {
 
   pick(id) {
     this.#mark(null);
+    ring.hide();
+    sound.play('tool');
     if (DIRECT.includes(id)) {
       const result = this.access[id]();
       this.#tell(result);
@@ -241,8 +275,11 @@ export class TableView {
     if (!this.start || this.tool === 'knife') return;
     const at = this.#from(this.start);
     const { access } = this;
-    if (this.tool === 'retractors') this.#tell(access.spread(at));
-    else if (this.tool === 'port') this.#tell(access.port(at));
+    if (this.tool === 'retractors') {
+      const { layer } = access;
+      this.#tell(access.spread(at));
+      if (access.layer > layer) sound.play('layer');
+    } else if (this.tool === 'port') this.#tell(access.port(at));
     else if (this.tool === 'camera') {
       this.#tell(access.look(at));
       if (access.scope) this.#pointScope(access.scope);
@@ -252,7 +289,9 @@ export class TableView {
   release() {
     if (this.tool === 'knife' && this.start) {
       const end = this.#touch() ?? this.start;
-      this.#tell(this.access.knife(this.#from(this.start), this.#from(end)), Math.atan2(end.x - this.start.x, end.z - this.start.z));
+      const result = this.access.knife(this.#from(this.start), this.#from(end));
+      if (result.kind !== 'note') sound.play('cut');
+      this.#tell(result, Math.atan2(end.x - this.start.x, end.z - this.start.z));
     }
     this.start = null;
   }
@@ -263,9 +302,9 @@ export class TableView {
     this.#say(result.kind, result.text);
     if (result.wound) this.#cut(result.wound, turn);
     if (result.critical) this.field.bleed(result.at);
-    if (result.port) this.#placePort(result.port);
-    if (result.dock) this.#dock();
-    if (result.insert) this.#insert(result.insert);
+    if (result.port) { this.#placePort(result.port); sound.play('port'); }
+    if (result.dock) { this.#dock(); sound.play('dock'); }
+    if (result.insert) { this.#insert(result.insert); sound.play('motor'); }
     this.#sync();
     this.#count();
   }

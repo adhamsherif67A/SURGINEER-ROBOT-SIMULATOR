@@ -60,6 +60,8 @@
       <dt>Look</dt><dd>Mouse</dd>
       <dt>Walk faster</dt><dd><kbd>Shift</kbd></dd>
       <dt>Work at the table, or use the robot</dt><dd><kbd>E</kbd> when you are close</dd>
+      <dt>Sound on or off</dt><dd><kbd>M</kbd></dd>
+      <dt>Voice on or off</dt><dd><kbd>V</kbd></dd>
     </dl>
     <p><button type="button" id="fine-2" aria-pressed="true">Fine graphics</button></p>
     <p class="fine">PS4 controller: left stick walks, right stick looks, Cross starts work at the table or the console, Circle leaves it.</p>
@@ -73,7 +75,10 @@
 <img id="corner" src="./brand/lockup-dark.svg" alt="SurgiNeer" width="137" height="32" hidden>
 <p id="prompt" role="status" hidden><kbd>E</kbd> Use robot</p>
 <p id="not-ready" class="prompt" role="status" hidden>The robot is not docked yet. Go to the patient first.</p>
+<p id="guide" class="prompt" role="status" hidden></p>
 <div id="cross" hidden></div>
+<div id="ring" hidden></div>
+<div id="audio" role="group" aria-label="Sound"><button type="button" id="sound">Sound (M)</button><button type="button" id="voice">Voice (V)</button></div>
 <div id="inside" hidden><span>Inside, from the camera</span></div>
 <section class="side" id="table" hidden>
   <img class="logo" src="./brand/lockup-light.svg" alt="SurgiNeer" width="137" height="32">
