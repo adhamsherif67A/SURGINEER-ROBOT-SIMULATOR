@@ -36,6 +36,11 @@ export function attempts(from = key()) {
 
 /** The newest one of a task. */
 export const last = (task) => attempts().findLast((r) => r.task === task);
+/** The same for a briefing, with its date. */
+export function lastLine(task) {
+  const r = last(task);
+  return r ? `${describe(r)}, on ${new Date(r.date).toLocaleDateString('en-GB', { dateStyle: 'long' })}.` : 'None yet.';
+}
 
 export const store = (list, to = key()) => localStorage.setItem(to, JSON.stringify(list.slice(-KEEP)));
 

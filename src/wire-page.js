@@ -32,6 +32,7 @@ function finish() {
 
 startLab({
   robot, tool, joints, task, view, camera,
+  id: 'wire', from: [0.7, 0.22, 0.75],
   shapes: './lab/panda.glb',
   root: view.root,
   rest: joints.map((name) => robot.get(name)),

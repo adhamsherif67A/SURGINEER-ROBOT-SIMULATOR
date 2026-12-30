@@ -73,6 +73,7 @@ const moveFingers = () => { for (const side of ['left', 'right']) robot.set(arms
 moveFingers();
 await startLab({
   robot, arms, task, view,
+  id: 'gears', from: [0.95, 0.2, 0.35],
   shapes: './lab/yumi.glb',
   root: view.root,
   views: { near: [[0.8, 0.25, 0.004], [0.31, 0.052, 0]], whole: [[1.75, 0.85, 0.75], [0.1, 0.27, 0]] },

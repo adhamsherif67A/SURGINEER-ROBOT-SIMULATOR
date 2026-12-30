@@ -76,6 +76,7 @@ moveFingers();
 await startLab({
   robot, tool, task, view,
   joints: ['shoulder_pan', 'shoulder_lift', 'elbow', 'wrist_1', 'wrist_2', 'wrist_3'],
+  id: 'chips', from: [0.7, 0.22, 0.75],
   shapes: './lab/ur3e.glb',
   root: view.root,
   // Between the mat and the board, high up, the fingers closing from left and right.

@@ -10,13 +10,79 @@
 </head>
 <body class="theatre lab">
 <main id="view"></main>
+<div id="fade"></div>
+<section id="intro" aria-labelledby="title">
+  <header>
+    <a id="brand" href="./"><img src="./brand/precineer/logo-3d.webp" alt="" width="52" height="52"><img src="./brand/precineer/wordmark-dark.svg" alt="PreciNeer" width="150" height="34"></a>
+    <nav id="tabs" aria-label="Details">
+      <button type="button" value="overview" aria-controls="tab-overview">Overview</button>
+      <button type="button" value="task" aria-controls="tab-task">The task</button>
+      <button type="button" value="robot" aria-controls="tab-robot">The robot</button>
+      <button type="button" value="measured" aria-controls="tab-measured">What is measured</button>
+      <button type="button" value="controls" aria-controls="tab-controls">Controls</button>
+    </nav>
+    <a href="./">All fields</a>
+  </header>
+  <div id="words">
+  <div id="text">
+  <div id="tab-overview">
+    <h1 id="title">Watch gears</h1>
+    <p id="about">Put three small wheels on their pins with two hands. One hand holds the holder still while the other sets a wheel.</p>
+  </div>
+  <div id="tab-task" hidden>
+    <h2>The task</h2>
+    <ol id="phases">
+      <li><b>Hold</b> Let one hand hold a steel tab of the holder.</li>
+      <li><b>Set</b> Take a wheel with the other hand, bring it over its pin and lower it. Turn it a little until the teeth fit.</li>
+      <li><b>Finish</b> Set the first, second and third wheel in this order. Then they turn together.</li>
+    </ol>
+  </div>
+  <div id="tab-robot" hidden>
+    <h2>ABB YuMi IRB 14000</h2>
+    <p>Two arms with 7 joints each. The maker gives a reach of 559 mm for each arm and a repeatability of 0.02 mm (<a href="https://library.e.abb.com/public/ac2e1166cbf04ed192493bad15b6bca3/IRB%2014000_YuMi_DualArm-datasheet_digital_20210331.pdf">data sheet</a>).</p>
+    <p>Choose a joint to see it move. Both arms have the same joints.</p>
+    <table><tbody id="joint-list"></tbody></table>
+  </div>
+  <div id="tab-measured" hidden>
+    <h2>What is measured</h2>
+    <dl>
+      <dt>Your run</dt>
+      <dd>The time from your first movement.</dd>
+      <dd>Wheels that stood on top of a pin, and teeth on teeth.</dd>
+      <dd>Slips of the holder, drops, and hands that came too close.</dd>
+      <dt>Last attempt</dt><dd id="last-attempt">None yet.</dd>
+    </dl>
+    <p class="fine">There is no pass mark. You compare a run only with your own earlier ones. <a href="results.html">All my results</a></p>
+  </div>
+  <div id="tab-controls" hidden>
+    <h2>Controls</h2>
+    <table><tbody id="first-keys"></tbody></table>
+    <dl class="keys">
+      <dt>Move slowly</dt><dd><kbd>Shift</kbd></dd>
+      <dt>Steer single joints</dt><dd><kbd>T</kbd></dd>
+      <dt>Change the hand</dt><dd><kbd>H</kbd></dd>
+      <dt>Sound, voice</dt><dd><kbd>M</kbd> <kbd>V</kbd></dd>
+    </dl>
+    <p class="fine">PS4 controller: left stick moves left, right, up and down. L2 and R2 move nearer and away. Right stick turns. Cross and square close and open. Circle changes the hand. Triangle changes to single joints.</p>
+  </div>
+  </div>
+  <div id="start">
+    <button id="enter" hidden>Start the task</button>
+    <progress id="progress" max="1" value="0" aria-label="Loading"></progress>
+    <p id="status" role="status">Loading the robot.</p>
+  </div>
+  </div>
+  <footer>
+    <p>Early version. No robot maker has reviewed this simulator. A result here is practice feedback and says nothing about a real robot.</p>
+  </footer>
+</section>
 <div id="eye"><span>From above, without the robot</span></div>
 <p id="stuck" class="prompt" hidden>The arm cannot go further this way.</p>
 <div id="audio" role="group" aria-label="Sound"><button type="button" id="sound">Sound (M)</button><button type="button" id="voice">Voice (V)</button></div>
-<section class="side" aria-labelledby="title">
-  <a href="./"><img class="logo" src="./brand/precineer/lockup-light.svg" alt="PreciNeer, all fields" width="151" height="32"></a>
-  <h1 id="title">Watch gears</h1>
-  <p id="answer" class="answer" role="status">Loading the lab.</p>
+<section class="side" aria-labelledby="task-title">
+  <a href="./"><img class="logo" src="./brand/precineer/lockup-dark.svg" alt="PreciNeer, all fields" width="151" height="32"></a>
+  <h1 id="task-title">Watch gears</h1>
+  <p id="answer" class="answer" role="status"></p>
   <div id="result" hidden>
     <h2>Your run</h2>
     <dl>

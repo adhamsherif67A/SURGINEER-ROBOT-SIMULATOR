@@ -46,8 +46,10 @@ tr.limit td:last-child { font-weight: 600; }
 
 /* The briefing: the robot arm in a dark studio, few words, one warm accent. */
 .theatre:has(#intro:not([hidden])) { background: radial-gradient(circle at 66% 42%, #353a42 0, #262a31 26%, #17191e 52%, #0f1114 76%); }
-.theatre:not(.lab) #view { opacity: 0; transition: opacity 1.4s; }
+.theatre #view { opacity: 0; transition: opacity 1.4s; }
 .theatre #view.lit { opacity: 1; }
+.theatre:has(#intro:not([hidden])) #view { left: 0; }
+#intro:not([hidden]) ~ :is(.side, #eye, #stuck) { display: none; }
 #intro { --lamp: #f2c572; --pale: #f5f3ee; --soft: #bcc1c8; --rule: #ffffff24;
   position: fixed; inset: 0; padding: 26px clamp(24px, 4vw, 72px) 22px; display: flex; flex-direction: column; overflow: hidden;
   color: var(--soft); font-size: 17px; line-height: 1.55; scrollbar-color: #4a515b transparent; }
@@ -91,6 +93,15 @@ tr.limit td:last-child { font-weight: 600; }
 #intro dt { color: var(--pale); font-weight: 600; }
 #intro dd { text-align: left; }
 #intro dd + dt { margin-top: 12px; }
+#intro table { max-width: 420px; margin: 0 0 12px; }
+#intro td:last-child { text-align: right; }
+#intro td:empty { display: none; }
+#intro #first-keys :is(th, td) { padding: 4px 0; color: var(--pale); }
+#intro #first-keys th { width: 240px; }
+#intro #first-keys td { text-align: left; }
+.lab #intro .keys { grid-template-columns: 228px 1fr; }
+#intro #joint-list button { padding: 3px 0; color: var(--pale); text-decoration: underline 1px var(--rule); text-underline-offset: 5px; }
+#intro #joint-list button[aria-pressed="true"] { background: none; color: var(--lamp); text-decoration-color: var(--lamp); }
 #intro .keys { display: grid; gap: 8px 12px; margin-bottom: 16px; }
 #intro .keys dt { font-weight: 400; margin: 0; }
 #intro kbd { background: #ffffff14; border-color: var(--rule); color: var(--pale); }
@@ -113,6 +124,25 @@ tr.limit td:last-child { font-weight: 600; }
   #stage button { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .theatre #view { transition: none; } }
+
+/* The panel beside the picture, in the same dark. */
+.theatre .side { --soft: #b9bfc7; background: #1c2025; color: #dfe2e7; border-color: #ffffff1c; color-scheme: dark; }
+.theatre .side :is(h1, h2) { color: #f5f3ee; }
+.theatre .side :is(dt, .note) { color: var(--soft); }
+.theatre .side a { color: #f2c572; }
+.theatre .side button { background: #2a2f36; border-color: #59616c; }
+.theatre .side button:hover:not(:disabled) { border-color: #a9b0ba; }
+.theatre .side button:disabled { opacity: 0.5; cursor: default; }
+.theatre .side button[aria-pressed="true"] { background: #f2c572; border-color: #f2c572; color: #2b1f07; }
+.theatre .side :is(button, a, summary, input):focus-visible { outline: 3px solid #f5f3ee; outline-offset: 2px; }
+.theatre .side kbd { background: #ffffff14; border-color: #ffffff30; color: #f5f3ee; }
+.theatre .side tr.active { background: #f2c572; color: #2b1f07; }
+.theatre .side tr.active kbd { color: #2b1f07; border-color: #2b1f0766; }
+.theatre .side .answer { background: #2a2f36; border-color: #8b939e; }
+.theatre .side .answer.good, .theatre .side #result { background: #1f3a2d; border-color: #5fc48b; }
+.theatre .side .answer.mistake { background: #42301a; border-color: #f0a24a; }
+.theatre .side .answer.critical { background: #4a2220; border-color: #ff7b6e; }
+.theatre .side .done li::before { color: #5fc48b; }
 
 /* The operating table: hand steps. */
 #hand-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ArmPanel, gamepad, held } from './arm-panel.js';
 import { AnatomyView } from './anatomy-view.js';
-import { clock, describe, last as lastOf } from './attempts.js';
+import { clock, lastLine } from './attempts.js';
 import { Briefing } from './briefing.js';
 import { dressCart } from './cart-details.js';
 import { DissectionView } from './dissection-view.js';
@@ -26,8 +26,7 @@ import { walk } from './walk.js';
 const $ = (id) => document.getElementById(id);
 const WALK = 1.5; // metres per second
 const briefing = new Briefing(); // the text can be read while the room loads
-const before = lastOf('surgery');
-if (before) $('last-attempt').textContent = `${describe(before)}, on ${new Date(before.date).toLocaleDateString('en-GB', { dateStyle: 'long' })}.`;
+$('last-attempt').textContent = lastLine('surgery');
 
 let renderer;
 try {

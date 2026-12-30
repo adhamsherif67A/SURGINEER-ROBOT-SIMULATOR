@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { gamepad, held } from './arm-panel.js';
 import './audio-buttons.js';
+import { LabIntro } from './lab-intro.js';
 import { buildLab, reflectLab } from './lab-scene.js';
 import { addGrain } from './load-robot.js';
 import { loadShapes } from './load-shapes.js';
@@ -20,12 +21,14 @@ export const say = (kind, text) => showAnswer($('answer'), { kind, text });
 export function write(kind, text) { $('answer').className = `answer ${kind}`; $('answer').textContent = text; }
 export const seconds = (t) => `${t.toFixed(1)} s`;
 
+const fail = (text) => { $('status').textContent = text; $('progress').hidden = true; };
 const EASE = 0.09; // seconds to reach full speed
 const GRIP = ['b', 'n']; // closes and opens the gripper of an arm whose 7 joints need all other keys
 const UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Starts a task. What it gives:
+ * id: the name for saved results. from: where the briefing sees the robot from.
  * robot: a LabRobot. shapes: its .glb. tool: what is steered, an Object3D on the robot. joints: names of the joints that carry it. rest: the pose a 7-joint arm leans to.
  * arms: instead of tool, joints, rest and start, for a robot with two arms: { left, right }, each with these four. choose(side): the learner takes this one.
  * root: the task's own things. start: { place, turn } of the tool. views: { near, whole }, each camera place and target.
@@ -40,7 +43,7 @@ export async function startLab(task) {
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   } catch (error) {
-    $('answer').textContent = 'This page needs WebGL, the 3D graphics feature of your browser, and it is not available. Try another browser, or turn on hardware acceleration in the browser settings.';
+    fail('This page needs WebGL, the 3D graphics feature of your browser, and it is not available. Try another browser, or turn on hardware acceleration in the browser settings.');
     throw error;
   }
   renderer.shadowMap.enabled = true;
@@ -66,6 +69,8 @@ export async function startLab(task) {
   let last = 0;
   let slowFrames = 0;
   let refused = 0;
+  let intro;
+  let ready = false; // every shader is built. Before that, a slow frame says nothing about the computer
 
   // -------------------------------------------------------------- steering
 
@@ -217,6 +222,19 @@ export async function startLab(task) {
     const elapsed = last ? now - last : 0;
     last = now;
     const dt = Math.min(elapsed, 100) / 1000;
+    if (intro.open) {
+      renderer.shadowMap.needsUpdate = true;
+      intro.render((view, eye) => { const render = () => renderer.render(view, eye); if (fine) picture.draw(renderer, eye, render, 'robot'); else render(); }, now, dt);
+    } else work(now, dt);
+    // shortcut: a slow computer first loses the fine graphics, then resolution, and never gets the resolution back. Add a full quality setting in step 10.
+    if (!elapsed || !ready) return;
+    slowFrames = elapsed > 28 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+    if (slowFrames > 40 && fine) { setFine(false); slowFrames = 0; }
+    else if (slowFrames > 40 && ratio > 0.7) { ratio *= 0.8; slowFrames = 0; resize(); }
+  }
+
+  /** One frame of the task itself. */
+  function work(now, dt) {
     const toggle = held.has('t') || Boolean(gamepad()?.buttons[3].pressed);
     if (toggle && !toggled) setSingle(!single);
     toggled = toggle;
@@ -228,11 +246,6 @@ export async function startLab(task) {
     showAngles();
     orbit.update();
     draw();
-    // shortcut: a slow computer first loses the fine graphics, then resolution, and never gets the resolution back. Add a full quality setting in step 10.
-    if (!elapsed) return;
-    slowFrames = elapsed > 28 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-    if (slowFrames > 40 && fine) { setFine(false); slowFrames = 0; }
-    else if (slowFrames > 40 && ratio > 0.7) { ratio *= 0.8; slowFrames = 0; resize(); }
   }
 
   function resize() {
@@ -251,13 +264,13 @@ export async function startLab(task) {
   scene.add(buildLab());
   reflectLab(renderer, scene);
   try {
-    const { scene: shapes } = await loadShapes(task.shapes);
+    const { scene: shapes } = await loadShapes(task.shapes, (share) => { $('progress').value = share; });
     const seen = new Set();
     shapes.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; seen.add(o.material); } });
     seen.forEach(addGrain);
     robot.attach(shapes);
   } catch (error) {
-    $('answer').textContent = 'The robot could not be loaded. Check your connection and reload the page.';
+    fail('The robot could not be loaded. Check your connection and reload the page.');
     throw error;
   }
   scene.add(robot.root, task.root);
@@ -279,14 +292,36 @@ export async function startLab(task) {
     try { localStorage.setItem('fine-graphics', fine); } catch { /* storage is off: the choice lasts until the page is closed */ }
   };
   try { setFine(localStorage.getItem('fine-graphics') !== 'false'); } catch { /* storage is off */ }
-  for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, () => { sound.start(); voice.ready = true; }, { once: true }); // browsers want a click or a key first
   addEventListener('resize', resize);
-  await warm(renderer, scene, camera, picture.whole);
-  await warm(renderer, scene, camera);
   setSingle(false);
+  $('first-keys').replaceChildren(...[...$('steer').children].map((row) => row.cloneNode(true)));
   look('near');
+  intro = new LabIntro({ task: task.id, robot, arm: Object.values(arms)[0], from: new THREE.Vector3(...task.from), environment: scene.environment });
+  const { studio } = intro;
   resize();
-  restart();
-  renderer.setAnimationLoop(frame);
-  if (import.meta.env.DEV) window.lab = { ...task, choose, camera, orbit, scene, renderer, held, speed, frame, steer, draw };
+  await warm(renderer, studio.scene, studio.camera, fine ? picture.whole : null);
+  renderer.setAnimationLoop(frame); // the robot shows while the lab is made ready
+  $('view').classList.add('lit');
+  scene.add(robot.root); // in the lab for a moment: a shader depends on the lamps around it
+  const shaders = [warm(renderer, scene, camera, picture.whole), warm(renderer, scene, camera)];
+  studio.scene.add(robot.root);
+  await Promise.all([...shaders, warm(renderer, studio.scene, studio.camera, fine ? null : picture.whole)]);
+  ready = true;
+  $('progress').hidden = true;
+  $('status').textContent = '';
+  $('enter').hidden = false;
+  $('enter').focus({ preventScroll: true });
+  $('enter').onclick = async () => {
+    $('enter').disabled = true;
+    sound.start(); // browsers want a click first
+    voice.ready = true;
+    $('fade').style.opacity = 1;
+    await new Promise((done) => { setTimeout(done, 380); });
+    $('intro').hidden = true;
+    scene.add(robot.root);
+    resize();
+    restart();
+    $('fade').style.opacity = 0;
+  };
+  if (import.meta.env.DEV) window.lab = { ...task, intro, choose, camera, orbit, scene, renderer, held, speed, frame, steer, draw };
 }
