@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="./brand/precineer/icon-180.png">
 <link rel="stylesheet" href="/src/style.css">
 </head>
-<body class="theatre lab">
+<body class="theatre lab" data-level="wire">
 <main id="view"></main>
 <div id="fade"></div>
 <div id="stage" hidden><svg id="leaders" aria-hidden="true"></svg></div>
@@ -22,6 +22,7 @@
       <button type="button" value="robot" aria-controls="tab-robot">The robot</button>
       <button type="button" value="measured" aria-controls="tab-measured">What is measured</button>
       <button type="button" value="controls" aria-controls="tab-controls">Controls</button>
+      <button type="button" value="guide" aria-controls="tab-guide">Guide</button>
     </nav>
   </header>
   <div id="words">
@@ -40,7 +41,7 @@
   </div>
   <div id="tab-robot" hidden>
     <h2 id="part-name">Franka Emika Panda</h2>
-    <p id="part-text" aria-live="polite">One arm with 7 joints, one more than a hand needs to reach any place at any angle. The maker gives 855 mm reach and a repeatability of 0.1 mm (<a href="https://www.generationrobots.com/media/panda-franka-emika-datasheet.pdf">data sheet</a>). Choose a part on the picture to see it move.</p>
+    <p id="part-text" aria-live="polite">One arm with 7 joints, one more than a hand needs to reach any place at any angle. The maker gives 855 mm reach and a repeatability of 0.1 mm (<a href="https://www.generationrobots.com/media/panda-franka-emika-datasheet.pdf">data sheet</a>). <span class="pick">Choose a part on the picture to see it move.</span></p>
   </div>
   <div id="tab-measured" hidden>
     <h2>What is measured</h2>
@@ -53,15 +54,50 @@
     </dl>
     <p class="fine">There is no pass mark. You compare a run only with your own earlier ones. <a href="results.html">All my results</a></p>
   </div>
+  <div id="tab-guide" hidden>
+    <div class="demo">
+      <video controls playsinline preload="none" width="1920" height="1080" poster="./guide/wire.webp" src="./guide/wire.mp4" aria-label="Demo of wire tracing"></video>
+      <p class="fine">Filmed in this simulator, without sound. A script plays it with the same keys that you use, better than most people will. Parts are sped up, and then it says so.</p>
+    </div>
+    <div>
+      <h2>How to do it</h2>
+      <ol>
+        <li>Move the ring to the right, off the black sleeve. The time starts there.</li>
+        <li>Follow the wire in small steps, and look at the small picture more than at the large one.</li>
+        <li>At a bend, stop first. Then go on in the new direction, or turn the ring along with the wire.</li>
+        <li>A buzz means that the ring touches. Move away from the red mark, then go on.</li>
+        <li>Reach the black sleeve at the other end. The panel shows your run.</li>
+      </ol>
+      <h3>Keys</h3>
+      <dl class="how">
+        <dt><kbd data-pad="L stick ↔">A</kbd> <kbd data-pad="">D</kbd></dt><dd>Left, right.</dd>
+        <dt><kbd data-pad="L stick ↕">S</kbd> <kbd data-pad="">W</kbd></dt><dd>Down, up.</dd>
+        <dt><kbd data-pad="R stick ↕">Q</kbd> <kbd data-pad="">E</kbd></dt><dd>Nearer, away.</dd>
+        <dt><kbd data-pad="R stick ↔">J</kbd> <kbd data-pad="">L</kbd></dt><dd>Turn the ring.</dd>
+        <dt><kbd data-pad="R1 + R stick ↕">I</kbd> <kbd data-pad="">K</kbd></dt><dd>Tilt the ring.</dd>
+        <dt><kbd data-pad="R1 + R stick ↔">Z</kbd> <kbd data-pad="">X</kbd></dt><dd>Lean the ring.</dd>
+        <dt><kbd data-pad="L1">Shift</kbd></dt><dd>Hold it to move slowly. Use it for every fine movement.</dd>
+        <dt>Single joints <kbd data-pad="△">T</kbd></dt><dd>Each pair of keys turns one joint of the robot. This is much harder, and shows what the computer does for you.</dd>
+      </dl>
+      <h3>In the panel</h3>
+      <dl class="how">
+        <dt>Whole robot, close view</dt><dd>See all joints, or come back to the work. You can also drag the picture and scroll.</dd>
+        <dt>Joint angles</dt><dd>Open it to see every joint in degrees, and when one is at its limit.</dd>
+        <dt>Start again</dt><dd>Puts everything back. Finished runs stay under My results.</dd>
+        <dt>Fine graphics</dt><dd>Switch it off when the picture is not smooth.</dd>
+        <dt>Small picture</dt><dd>Looks along the wire, through the ring. Keep the wire near the middle.</dd>
+      </dl>
+    </div>
+  </div>
   <div id="tab-controls" hidden>
     <h2>Controls</h2>
     <table><tbody id="first-keys"></tbody></table>
     <dl class="keys">
-      <dt>Move slowly</dt><dd><kbd>Shift</kbd></dd>
-      <dt>Steer single joints</dt><dd><kbd>T</kbd></dd>
+      <dt>Move slowly</dt><dd><kbd data-pad="L1">Shift</kbd></dd>
+      <dt>Steer single joints</dt><dd><kbd data-pad="△">T</kbd></dd>
       <dt>Sound, voice</dt><dd><kbd>M</kbd> <kbd>V</kbd></dd>
     </dl>
-    <p class="fine">PS4 controller: left stick moves left, right, up and down. L2 and R2 move nearer and away. Right stick turns and tilts. L1 and R1 lean. Triangle changes to single joints.</p>
+    <p class="fine">PS4 controller: press any button and the page shows the buttons. Left stick: left, right, up, down. Right stick: nearer, away and turn. Hold R1 to tilt and lean with it. L1: slowly. Triangle: single joints. Up and down on the D-pad choose a button of the panel, Cross presses it.</p>
   </div>
   </div>
   <div id="start">
@@ -101,7 +137,7 @@
   </dl>
   <div class="tools">
     <button type="button" id="tip">Steer the ring</button>
-    <button type="button" id="joint">Single joints (T)</button>
+    <button type="button" id="joint">Single joints (<span data-pad="△">T</span>)</button>
   </div>
   <p id="how" class="note"></p>
   <table><tbody id="steer"></tbody></table>
@@ -111,10 +147,10 @@
   </details>
   <div class="tools"><button type="button" id="near">Close</button><button type="button" id="whole">Whole robot</button></div>
   <div class="tools"><button type="button" id="again">Start again</button><button type="button" id="fine">Fine graphics</button></div>
-  <p class="note">Hold <kbd>Shift</kbd> to move slowly. Drag the picture to look around, scroll to come closer. Turning the ring is not needed, but it gives more room in the bends.</p>
+  <p class="note">Hold <kbd data-pad="L1">Shift</kbd> to move slowly. Drag the picture to look around, scroll to come closer. Turning the ring is not needed, but it gives more room in the bends.</p>
   <details>
     <summary>PS4 controller: <span id="pad">not connected</span></summary>
-    <p class="note">Press any button on it to connect. Left stick: left, right, up, down. L2, R2: nearer, away. Right stick: turn and tilt. L1, R1: lean. Triangle: single joints.</p>
+    <p class="note">Press any button on it to connect. Left stick: left, right, up, down. Right stick: nearer, away and turn. Hold R1 to tilt and lean with it. L1: slowly. Triangle: single joints. Up and down on the D-pad choose a button of this panel, Cross presses it.</p>
   </details>
   <details>
     <summary>What is real here</summary>
@@ -123,6 +159,6 @@
     <p class="note"><b>Result:</b> practice feedback on your steering in this simulator. It says nothing about a real robot. No robot maker has reviewed this.</p>
   </details>
 </section>
-<script type="module" src="/src/wire-page.js"></script>
+<script type="module" src="/src/start.js"></script>
 </body>
 </html>

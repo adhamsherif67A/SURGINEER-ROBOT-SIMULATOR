@@ -16,6 +16,8 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true, args:
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
 page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
 page.on('dialog', (d) => d.accept());
+await page.routeWebSocket(/.*/, () => {}); // the dev server cannot reload the page when a file is edited
+await page.addInitScript(() => { navigator.getGamepads = () => []; }); // a controller on this computer does not play along
 await page.clock.install();
 await page.goto(`http://localhost:5173/${level === 'surgery' ? 'theatre' : level}.html`);
 await page.locator('#enter').waitFor({ state: 'visible', timeout: 120000 });
@@ -61,9 +63,14 @@ async function press(selector, text) {
   await roll(0.3);
   await button.evaluate((b) => { b.style.outline = b.style.outlineOffset = ''; }).catch(() => {});
 }
-const check = async (what) => console.log(what.padEnd(12), '|', await page.evaluate(() => [...document.querySelectorAll('.answer, #count, #wrong, #wrong-2, #wrong-3')].filter((e) => e.offsetParent && e.textContent).map((e) => e.textContent).join(' | ')));
+const check = async (what) => {
+  const says = await page.evaluate(() => [...document.querySelectorAll('.answer, #count, #wrong, #wrong-2, #wrong-3')].filter((e) => e.offsetParent && e.textContent).map((e) => e.textContent).join(' | '));
+  console.log(what.padEnd(12), '|', says);
+  if (/[1-9]\d* mistake/.test(says) && what !== 'at') throw new Error(`a mistake at ${what}`);
+};
 
 await page.addStyleTag({ content: `
+  #film, #film-hand { pointer-events: none; }
   #film { position: fixed; z-index: 50; left: 354px; top: 20px; max-width: 540px; padding: 12px 18px; border-radius: 14px; background: #11131ce0; color: #eef0f6; font: 500 19px/1.4 'Instrument Sans Variable', sans-serif; opacity: 0; }
   #film kbd { font-size: 17px; background: #eef0f6; color: #11131c; padding: 3px 9px; margin-right: 5px; } #film-keys:not(:empty) { margin-top: 9px; } #film-rate:not(:empty) { margin-left: 10px; color: #a5e3ea; font-size: 15px; white-space: nowrap; }
   #film-hand { position: fixed; z-index: 60; width: 22px; height: 22px; margin: -11px; border: 3px solid #ffc46b; border-radius: 50%; display: none; } #film-hand.down { background: #ffc46b90; }
@@ -145,7 +152,7 @@ async function labPilots() {
 
 async function begin(title) {
   await tell(title);
-  await page.evaluate(() => { Object.assign(document.querySelector('#film').style, { left: '30%', top: 'auto', bottom: '64px' }); });
+  await page.evaluate(() => { Object.assign(document.querySelector('#film').style, { left: '30%', top: 'auto', bottom: '84px' }); });
   await roll(2);
   await press('#enter');
   await roll(0.6);
@@ -273,7 +280,7 @@ async function gears() {
     });
   });
   await begin('Watch gears. This demo is played by a script, with the same keys that you use.');
-  await tell('Three wheels go on their pins, the first wheel first. Every gap is a few hundredths of a millimetre wide.');
+  await tell('Three wheels go on their pins, the first wheel first. A wheel may be 0.15 mm beside its pin, no more.');
   await roll(3.5);
   await tell('H changes the hand. The right hand holds the holder by its tab, or it slides away.');
   await play('swap');
@@ -335,23 +342,23 @@ async function surgery() {
   const noHand = () => page.evaluate(() => { document.querySelector('#film-hand').style.display = 'none'; });
 
   await tell('SurgiNeer. This demo is played by a script. The long parts are sped up.');
-  await page.evaluate(() => { Object.assign(document.querySelector('#film').style, { left: '30%', top: 'auto', bottom: '64px' }); });
+  await page.evaluate(() => { Object.assign(document.querySelector('#film').style, { left: '30%', top: 'auto', bottom: '84px' }); });
   await roll(2.2);
   await press('#enter');
   await roll(1.2);
-  await page.evaluate(() => { Object.assign(document.querySelector('#film').style, { left: '30%', top: 'auto', bottom: '64px' }); });
+  await page.evaluate(() => { Object.assign(document.querySelector('#film').style, { left: '30%', top: 'auto', bottom: '190px' }); });
   await tell('Walk with W A S D and look with the mouse. First go to the patient, then press E.');
   await page.evaluate(async () => {
-    const { BODY } = await import('/src/theatre-layout.js');
+    const { BODY, USE_REACH } = await import('/src/theatre-layout.js');
     const { pushOut } = await import('/src/walk.js');
-    const free = (x, z) => { const [a, b] = pushOut(x, z, BODY + 0.05, theatre.room.solids); return Math.hypot(a - x, b - z) < 1e-6; };
+    const free = (x, z) => { const [a, b] = pushOut(x, z, BODY + 0.01, theatre.room.solids); return Math.hypot(a - x, b - z) < 1e-6; };
     /** The shortest way on a grid of 10 cm. */
     const wayTo = (x, z) => {
       const me = theatre.me, S = 0.1, id = (i, k) => `${i},${k}`;
       const from = [0, 0], came = new Map([[id(0, 0), null]]), queue = [from];
       for (const at of queue) {
         const [px, pz] = [me.x + at[0] * S, me.z + at[1] * S];
-        if (Math.hypot(px - x, pz - z) < 0.3) { const way = []; for (let a = at; a; a = came.get(id(...a))) way.unshift([me.x + a[0] * S, me.z + a[1] * S]); return way; }
+        if (Math.hypot(px - x, pz - z) < USE_REACH - 0.1) { const way = []; for (let a = at; a; a = came.get(id(...a))) way.unshift([me.x + a[0] * S, me.z + a[1] * S]); return way; }
         for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
           const n = [at[0] + i, at[1] + k];
           if (came.has(id(...n)) || Math.abs(n[0]) > 90 || Math.abs(n[1]) > 90 || !free(me.x + n[0] * S, me.z + n[1] * S)) continue;
@@ -363,8 +370,8 @@ async function surgery() {
     window.pilots.walk = async (gx, gz) => {
       const me = theatre.me;
       const way = wayTo(gx, gz);
-      for (let t = 0; t < 40 && document.querySelector('#prompt').hidden; t += 0.016) {
-        while (way.length > 1 && Math.hypot(way[0][0] - me.x, way[0][1] - me.z) < 0.45) way.shift();
+      for (let t = 0; t < 40 && Math.hypot(me.x - gx, me.z - gz) > USE_REACH - 0.08; t += 0.016) {
+        while (way.length > 1 && Math.hypot(way[0][0] - me.x, way[0][1] - me.z) < 0.3) way.shift();
         const [x, z] = way[0];
         const [dx, dz] = [x - me.x, z - me.z];
         const e = Math.atan2(Math.sin(Math.atan2(-dx, -dz) - me.yaw), Math.cos(Math.atan2(-dx, -dz) - me.yaw));
@@ -384,7 +391,7 @@ async function surgery() {
   await roll(0.5);
   await play('key', ['e']);
   await roll(0.8);
-  await page.evaluate(() => { Object.assign(document.querySelector('#film').style, { left: '', top: '', bottom: '' }); });
+  await page.evaluate(() => { Object.assign(document.querySelector('#film').style, { left: '354px', top: 'auto', bottom: '84px' }); });
 
   await tell('Phase 1, at the table. Choose a tool in the panel, then work with the mouse on the patient.');
   await tool('Check patient');
@@ -421,16 +428,17 @@ async function surgery() {
   await press('#step-back');
   await roll(0.6);
 
-  await page.evaluate(() => { Object.assign(document.querySelector('#film').style, { left: '30%', top: 'auto', bottom: '64px' }); });
+  await page.evaluate(() => { Object.assign(document.querySelector('#film').style, { left: '30%', top: 'auto', bottom: '190px' }); });
   await tell('Now go to the surgeon console at the other end of the room, and press E.');
   await play('walk', await page.evaluate(async () => (await import('/src/theatre-layout.js')).CONSOLE), 4); await play('key', ['e']); await roll(2.4);
-  await page.evaluate(() => { Object.assign(document.querySelector('#film').style, { left: '', top: '', bottom: '' }); });
-  console.log('mode', await page.evaluate(() => theatre.mode()));
+  await page.evaluate(() => { Object.assign(document.querySelector('#film').style, { left: '354px', top: 'auto', bottom: '84px' }); });
+  if (await page.evaluate(() => theatre.mode()) !== 'robot') throw new Error('not at the console');
   await page.evaluate(() => {
     const T = window.theatre, V = T.panel.step.constructor, D = T.dissection.dissection;
     const O = T.field.anatomy.root.position;
     const A = T.field.anatomy, o = A.organs, S = A.sheet;
     const wait = window.pilots.wait;
+    const SAFE = 0.0013;
     const gripper = () => T.cart.arms.PSM2, hook = () => T.cart.arms.PSM1;
     async function go(name, to, sec = 3, stop = () => false) {
       const arm = T.cart.arms[name], goal = to.clone().add(O);
@@ -443,7 +451,7 @@ async function surgery() {
       }
       return arm.tipPosition().sub(goal).length();
     }
-    async function burn(s) { showKeys(new Set(['f'])); T.dissection.pushed = true; await wait(s); T.dissection.pushed = false; showKeys(new Set()); await F(); }
+    async function burn(s, stop = () => false) { showKeys(new Set(['f'])); T.dissection.pushed = true; for (let t = 0; t < s && !stop(); t += 0.016) await F(); T.dissection.pushed = false; showKeys(new Set()); await F(); }
     const point = (a, i) => new V().fromArray(a, 3 * i);
     async function dab(p, away, stop, seconds) { await go('PSM1', p.clone().addScaledVector(away, 0.004), 1.5); await go('PSM1', p, 1, stop); }
     async function face(part, share) {
@@ -487,8 +495,11 @@ async function surgery() {
           const k = best[1];
           if (k < 0) break;
           const was = o.freed;
-          await go('PSM1', point(o.tissue.linkAnchor, k).lerp(o.point(o.tissue.linkVertex[k]), 0.5), 2);
-          await burn(0.42);
+          const inside = () => o.depthIn(hook().tipPosition().sub(O)); // metres in the gallbladder. Its wall forgives a little
+          for (const share of [0.5, 0.35, 0.2, 0.1]) { // closer to the liver when the tip would be in it
+            await go('PSM1', point(o.tissue.linkAnchor, k).lerp(o.point(o.tissue.linkVertex[k]), share), 2);
+            if (inside() < SAFE) { await burn(0.42, () => inside() > SAFE + 0.0003); break; }
+          }
           if (o.freed <= was) bad.add(k);
         }
         return `freed ${D.done.freed}, mistakes ${JSON.stringify(D.mistakes.map((m) => m.text))}`;
@@ -509,8 +520,12 @@ async function surgery() {
   await tell('Pause and check, then go on to phase 3.');
   await press('#check'); await press('#go-3'); await roll(0.8); await check('phase 3');
 
-  await tell('Phase 3. Hook (2): touch the fatty tissue, lift a little, and hold F for the current.');
+  await tell('Phase 3. Hook (2) in the right hand clears the fatty tissue around the duct and the artery.');
   await press('#right');
+  await tell('Tip control (T): steer the tip as you see it on screen. Single joints moves one joint with each pair of keys.');
+  await press('#tip');
+  await roll(1);
+  await tell('Touch the fatty tissue with the hook, lift it a little, and hold F for the current.');
   await play('release', [], 2); await play('grip', [[-0.018, 0.004, 0.01]], 2);
   await play('face', ['back', 0.12]);
   await tell('Clear the fat behind the gallbladder. Short touches, always away from the bile duct.');

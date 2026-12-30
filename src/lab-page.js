@@ -1,8 +1,9 @@
 // What the pages of the lab tasks share: the robot in its lab, steering by tool or by single joints, the two pictures, and the panel.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { gamepad, held } from './arm-panel.js';
+import { held } from './arm-panel.js';
 import './audio-buttons.js';
+import { either, gamepad, nameAll, onPress, showBinds, step as stepTo, write as fill } from './device.js';
 import { LabIntro } from './lab-intro.js';
 import { buildLab, reflectLab } from './lab-scene.js';
 import { addGrain } from './load-robot.js';
@@ -10,7 +11,7 @@ import { loadShapes } from './load-shapes.js';
 import { Pace, watchGraphics } from './pace.js';
 import { showAnswer } from './phase-panel.js';
 import { LOOKS, Picture } from './picture.js';
-import { KEYS, readSpeeds } from './robot-input.js';
+import { KEYS, PAD, readSpeeds, slowly } from './robot-input.js';
 import { sound } from './sound.js';
 import { fineRelief } from './tissue-look.js';
 import { voice } from './voice.js';
@@ -19,7 +20,7 @@ import { warm } from './warm.js';
 export const $ = (id) => document.getElementById(id);
 export const say = (kind, text) => showAnswer($('answer'), { kind, text });
 /** A message without a sound or a voice. */
-export function write(kind, text) { $('answer').className = `answer ${kind}`; $('answer').textContent = text; }
+export function write(kind, text) { $('answer').className = `answer ${kind}`; fill($('answer'), text); }
 export const seconds = (t) => `${t.toFixed(1)} s`;
 
 const fail = (text) => { $('status').textContent = text; $('progress').hidden = true; };
@@ -115,12 +116,14 @@ export async function startLab(task) {
   function steer(dt) {
     const pad = gamepad();
     const wish = readSpeeds(held, pad);
-    wish.grip = Math.max(-1, Math.min(1, held.has(GRIP[1]) - held.has(GRIP[0]) + (pad ? pad.buttons[15].value - pad.buttons[14].value : 0)));
+    const [limit, squeeze] = [(v) => Math.max(-1, Math.min(1, v)), pad ? pad.buttons[6].value - pad.buttons[7].value : 0];
+    wish.grip = limit(held.has(GRIP[1]) - held.has(GRIP[0]) + squeeze);
+    if (pad && hand() === 'grip') wish.jaw = limit(wish.jaw - squeeze + pad.buttons[15].value - pad.buttons[14].value); // R2 and L2 stay with the gripper
     camera.getWorldDirection(near).negate().setY(0).normalize();
     right.crossVectors(UP, near);
     let fastest = 0;
     for (const name of controls) {
-      const slow = !held.has('shift') ? 1 : name === hand() ? task.slowJaw : speeds.slow;
+      const slow = !slowly(held, pad) ? 1 : name === hand() ? task.slowJaw : speeds.slow;
       speed[name] += (wish[name] * slow - speed[name]) * Math.min(1, dt / EASE);
       if (Math.abs(speed[name]) < 0.0005) speed[name] = 0;
       if (uses(name)) fastest = Math.max(fastest, Math.abs(speed[name]));
@@ -160,6 +163,8 @@ export async function startLab(task) {
     task.choose(side);
     setSingle(single);
   }
+  const keysOf = (name) => (KEYS[name] ?? GRIP).map((key) => key.toUpperCase());
+  const padOf = (name) => (name === 'jaw' && hand() === 'grip' ? ['D-pad ←', '→'] : PAD[name] ?? PAD.jaw);
   function setSingle(on) {
     single = on;
     $('joint').setAttribute('aria-pressed', on);
@@ -168,7 +173,7 @@ export async function startLab(task) {
     const row = (label, name) => {
       const tr = document.createElement('tr');
       const keys = document.createElement('td');
-      for (const key of name ? KEYS[name] ?? GRIP : []) keys.append(Object.assign(document.createElement('kbd'), { textContent: key.toUpperCase() }), ' ');
+      if (name) keysOf(name).forEach((key, i) => keys.append(either('kbd', key, padOf(name)[i]), ' '));
       const value = document.createElement('td');
       tr.append(Object.assign(document.createElement('th'), { scope: 'row', textContent: label }), keys, value);
       return { tr, value };
@@ -176,6 +181,15 @@ export async function startLab(task) {
     $('steer').replaceChildren(...[...(on ? [] : Object.entries(task.steer)), ...(task.hand ? [[hand(), task.hand]] : [])].map(([name, label]) => row(label, name).tr));
     $('joints').replaceChildren(...arm.joints.map((name, i) => (rows[name] = row(`Joint ${i + 1}`, on && controls[i])).tr));
     $('angles').open = on;
+    const bind = (name, label) => [keysOf(name), padOf(name).filter(Boolean).join(' '), label];
+    showBinds([
+      ...(on ? arm.joints.map((_, i) => bind(controls[i], `Joint ${i + 1}`)) : Object.entries(task.steer).map(([name, label]) => bind(name, label))),
+      ...(task.hand ? [bind(hand(), task.hand)] : []),
+      [['Shift'], 'L1', 'Slowly'],
+      ...(task.arms ? [[['H'], '○', 'Other hand']] : []),
+      [['T'], '△', on ? 'Steer the tool' : 'Single joints'],
+      [[], 'D-pad ↕, ✕', 'Panel buttons'],
+    ]);
   }
 
   function showAngles() {
@@ -286,6 +300,12 @@ export async function startLab(task) {
     if (task.arms) $(Object.keys(arms).find((side) => arms[side] === a)).onclick = (e) => choose(e.currentTarget.id);
   }
 
+  let chosen = null; // the button of the panel that the controller is on
+  onPress((i) => {
+    if (intro.open) return;
+    if (i === 12 || i === 13) chosen = stepTo(document.querySelector('.side'), i === 13 ? 1 : -1);
+    if (i === 0 && chosen && chosen === document.activeElement) chosen.click();
+  });
   $('joint').onclick = () => setSingle(true);
   $('tip').onclick = () => setSingle(false);
   $('near').onclick = () => look('near');
@@ -300,6 +320,7 @@ export async function startLab(task) {
   addEventListener('resize', resize);
   setSingle(false);
   $('first-keys').replaceChildren(...[...$('steer').children].map((row) => row.cloneNode(true)));
+  nameAll();
   look('near');
   intro = new LabIntro({ task: task.id, robot, from: new THREE.Vector3(...task.from), environment: scene.environment });
   const { studio } = intro;

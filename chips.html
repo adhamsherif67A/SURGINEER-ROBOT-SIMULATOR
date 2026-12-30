@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="./brand/precineer/icon-180.png">
 <link rel="stylesheet" href="/src/style.css">
 </head>
-<body class="theatre lab">
+<body class="theatre lab" data-level="chips">
 <main id="view"></main>
 <div id="fade"></div>
 <div id="stage" hidden><svg id="leaders" aria-hidden="true"></svg></div>
@@ -22,6 +22,7 @@
       <button type="button" value="robot" aria-controls="tab-robot">The robot</button>
       <button type="button" value="measured" aria-controls="tab-measured">What is measured</button>
       <button type="button" value="controls" aria-controls="tab-controls">Controls</button>
+      <button type="button" value="guide" aria-controls="tab-guide">Guide</button>
     </nav>
   </header>
   <div id="words">
@@ -40,7 +41,7 @@
   </div>
   <div id="tab-robot" hidden>
     <h2 id="part-name">Universal Robots UR3e with a Robotiq 2F&#8209;85 gripper</h2>
-    <p id="part-text" aria-live="polite">One arm with 6 joints and a gripper with two fingers. The maker gives a repeatability of 0.03 mm for the arm (<a href="https://www.universal-robots.com/media/1802780/ur3e-32528_ur_technical_details_.pdf">data sheet</a>). Choose a part on the picture to see it move.</p>
+    <p id="part-text" aria-live="polite">One arm with 6 joints and a gripper with two fingers. The maker gives a repeatability of 0.03 mm for the arm (<a href="https://www.universal-robots.com/media/1802780/ur3e-32528_ur_technical_details_.pdf">data sheet</a>). <span class="pick">Choose a part on the picture to see it move.</span></p>
   </div>
   <div id="tab-measured" hidden>
     <h2>What is measured</h2>
@@ -53,15 +54,50 @@
     </dl>
     <p class="fine">The 25 % limit is from a <a href="https://s3vi.ndc.nasa.gov/ssri-kb/static/resources/NASA-STD-8739-2.pdf">NASA standard</a> of 1999 for pins of this shape. This is not an inspection. <a href="results.html">All my results</a></p>
   </div>
+  <div id="tab-guide" hidden>
+    <div class="demo">
+      <video controls playsinline preload="none" width="1920" height="1080" poster="./guide/chips.webp" src="./guide/chips.mp4" aria-label="Demo of chip placement"></video>
+      <p class="fine">Filmed in this simulator, without sound. A script plays it with the same keys that you use, better than most people will. Parts are sped up, and then it says so.</p>
+    </div>
+    <div>
+      <h2>How to do it</h2>
+      <ol>
+        <li>Move over a chip on the blue mat, and turn the gripper until the blue fingertips stand at the two ends without pins.</li>
+        <li>Go down beside the chip and close the gripper.</li>
+        <li>Lift the chip, carry it over its pads, and turn it until its dot is at the dot on the board.</li>
+        <li>Hold <kbd data-pad="L1">Shift</kbd>, go down until the height is almost 0, then open the gripper.</li>
+        <li>Not good yet? Pick the chip up again. Press Finish when all three are good.</li>
+      </ol>
+      <h3>Keys</h3>
+      <dl class="how">
+        <dt><kbd data-pad="L stick ↔">A</kbd> <kbd data-pad="">D</kbd></dt><dd>Left, right.</dd>
+        <dt><kbd data-pad="L stick ↕">S</kbd> <kbd data-pad="">W</kbd></dt><dd>Down, up.</dd>
+        <dt><kbd data-pad="R stick ↕">Q</kbd> <kbd data-pad="">E</kbd></dt><dd>Nearer, away.</dd>
+        <dt><kbd data-pad="R stick ↔">J</kbd> <kbd data-pad="">L</kbd></dt><dd>Turn the gripper.</dd>
+        <dt><kbd data-pad="R2">O</kbd> <kbd data-pad="L2">P</kbd></dt><dd>Close, open the gripper.</dd>
+        <dt><kbd data-pad="L1">Shift</kbd></dt><dd>Hold it to move slowly. Use it for every fine movement.</dd>
+        <dt>Single joints <kbd data-pad="△">T</kbd></dt><dd>Each pair of keys turns one joint of the robot. This is much harder, and shows what the computer does for you.</dd>
+      </dl>
+      <h3>In the panel</h3>
+      <dl class="how">
+        <dt>Finish</dt><dd>Ends the run and measures every chip.</dd>
+        <dt>Whole robot, close view</dt><dd>See all joints, or come back to the work. You can also drag the picture and scroll.</dd>
+        <dt>Joint angles</dt><dd>Open it to see every joint in degrees, and when one is at its limit.</dd>
+        <dt>Start again</dt><dd>Puts everything back. Finished runs stay under My results.</dd>
+        <dt>Fine graphics</dt><dd>Switch it off when the picture is not smooth.</dd>
+        <dt>Small picture</dt><dd>Looks straight down, without the robot. The blue outlines are the fingertips.</dd>
+      </dl>
+    </div>
+  </div>
   <div id="tab-controls" hidden>
     <h2>Controls</h2>
     <table><tbody id="first-keys"></tbody></table>
     <dl class="keys">
-      <dt>Move slowly</dt><dd><kbd>Shift</kbd></dd>
-      <dt>Steer single joints</dt><dd><kbd>T</kbd></dd>
+      <dt>Move slowly</dt><dd><kbd data-pad="L1">Shift</kbd></dd>
+      <dt>Steer single joints</dt><dd><kbd data-pad="△">T</kbd></dd>
       <dt>Sound, voice</dt><dd><kbd>M</kbd> <kbd>V</kbd></dd>
     </dl>
-    <p class="fine">PS4 controller: left stick moves left, right, up and down. L2 and R2 move nearer and away. Right stick turns. Cross and square close and open. Triangle changes to single joints.</p>
+    <p class="fine">PS4 controller: press any button and the page shows the buttons. Left stick: left, right, up, down. Right stick: nearer, away and turn. R2 closes and L2 opens the gripper. L1: slowly. Triangle: single joints. Up and down on the D-pad choose a button of the panel, Cross presses it.</p>
   </div>
   </div>
   <div id="start">
@@ -106,7 +142,7 @@
   </dl>
   <div class="tools">
     <button type="button" id="tip">Steer the gripper</button>
-    <button type="button" id="joint">Single joints (T)</button>
+    <button type="button" id="joint">Single joints (<span data-pad="△">T</span>)</button>
   </div>
   <p id="how" class="note"></p>
   <table><tbody id="steer"></tbody></table>
@@ -116,10 +152,10 @@
   </details>
   <div class="tools"><button type="button" id="near">Close view</button><button type="button" id="whole">Whole robot</button></div>
   <div class="tools"><button type="button" id="finish">Finish</button><button type="button" id="again">Start again</button><button type="button" id="fine">Fine graphics</button></div>
-  <p class="note">Hold <kbd>Shift</kbd> to move slowly. Drag the picture to look around, scroll to come closer. You can pick a chip up again to place it better.</p>
+  <p class="note">Hold <kbd data-pad="L1">Shift</kbd> to move slowly. Drag the picture to look around, scroll to come closer. You can pick a chip up again to place it better.</p>
   <details>
     <summary>PS4 controller: <span id="pad">not connected</span></summary>
-    <p class="note">Press any button on it to connect. Left stick: left, right, up, down. L2, R2: nearer, away. Right stick: turn. Cross, square: close, open. Triangle: single joints.</p>
+    <p class="note">Press any button on it to connect. Left stick: left, right, up, down. Right stick: nearer, away and turn. R2 closes and L2 opens the gripper. L1: slowly. Triangle: single joints. Up and down on the D-pad choose a button of this panel, Cross presses it.</p>
   </details>
   <details>
     <summary>What is real here</summary>
@@ -129,6 +165,6 @@
     <p class="note"><b>Result:</b> practice feedback on your steering in this simulator. It says nothing about a real robot. No robot maker has reviewed this.</p>
   </details>
 </section>
-<script type="module" src="/src/chip-page.js"></script>
+<script type="module" src="/src/start.js"></script>
 </body>
 </html>

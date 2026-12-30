@@ -10,6 +10,8 @@ A free, browser-based simulator for precise work with robot arms. It is an early
 - **Chip placement:** set three chips on a circuit board with a UR3e and a Robotiq 2F-85 gripper. It measures how far each chip and its pins are off.
 - **Watch gears:** set three wheels on their pins with the two-armed ABB YuMi. One hand holds the holder while the other works. It counts wheels that stood on a pin or on teeth, slips, drops, and hands that came too close.
 
+It works with a keyboard and mouse, or a PS4 controller, and shows the keys of the one in use. Every level has a guide with a demo video. Phones show the explanations and the demos only.
+
 **No surgeon has reviewed this project.** It is not clinical training, and a result is practice feedback, not proof of skill.
 
 ## Run it

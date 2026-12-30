@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Matrix4, Vector3 } from 'three';
 import { DRIVEN, RobotArm } from '../src/robot-arm.js';
-import { KEYS, gamepadSpeeds, readSpeeds } from '../src/robot-input.js';
+import { KEYS, PAD, gamepadSpeeds, readSpeeds } from '../src/robot-input.js';
 
 const specs = JSON.parse(readFileSync(new URL('../src/robot-joints.json', import.meta.url)));
 
@@ -88,8 +88,14 @@ test('tip control near the entry point and at the limits stays sane', () => {
 test('keys and gamepad give the same controls, and a resting stick gives none', () => {
   const pad = { axes: [0.05, -0.08, 0, 0], buttons: Array.from({ length: 17 }, () => ({ value: 0 })) };
   assert.deepEqual(Object.keys(gamepadSpeeds(pad)).sort(), Object.keys(KEYS).sort());
+  assert.deepEqual(Object.keys(PAD).sort(), Object.keys(KEYS).sort());
   assert.ok(Object.values(readSpeeds(new Set(), pad)).every((v) => v === 0));
-  pad.axes[1] = -1; // stick pushed forward
+  pad.axes[1] = pad.axes[3] = -1; // both sticks pushed forward
   assert.equal(readSpeeds(new Set(['w']), pad).pitch, 1);
   assert.equal(readSpeeds(new Set(['w', 's']), null).pitch, 0);
+  assert.deepEqual([gamepadSpeeds(pad).insertion, gamepadSpeeds(pad).wrist_pitch], [1, 0]);
+  pad.buttons[5] = { value: 1 }; // R1 gives the right stick its second job
+  assert.deepEqual([gamepadSpeeds(pad).insertion, gamepadSpeeds(pad).wrist_pitch], [0, 1]);
+  pad.buttons[7] = { value: 1 };
+  assert.equal(gamepadSpeeds(pad).jaw, -1, 'R2 closes, like the key O');
 });

@@ -16,7 +16,7 @@ const NEAR_BLOOD = 0.012; // current this close to a bleeding point is blind
 export const heat = (seconds, lifted) => (0.0008 + 0.001 * seconds) * (lifted ? 1 : 2);
 
 export const STEPS = [
-  { id: 'back', name: 'Back opened', hint: 'Pull the neck to the patient\'s left with the Maryland, so you see the back. Take the hook (2). Touch the fat close to the gallbladder, lift it, and give a short burst (F).' },
+  { id: 'back', name: 'Back opened', hint: 'Pull the neck to the patient\'s left with the Maryland, so you see the back. Take the hook ({2|D-pad right}). Touch the fat close to the gallbladder, lift it, and give a short burst ({F|R2}).' },
   { id: 'front', name: 'Front opened', hint: 'Pull the neck to the patient\'s right, so you see the front. Open the fat there, close to the gallbladder.' },
   { id: 'cleared', name: 'Triangle cleared', hint: 'Clear the fat from both sides in turn, in small bites. The numbers in the panel show how much is gone. Leave the fat over the main bile duct alone.' },
   { id: 'window', name: 'Window between duct and artery', hint: 'Clear the space between the cystic duct and the cystic artery on both sides, until you can see through it.' },

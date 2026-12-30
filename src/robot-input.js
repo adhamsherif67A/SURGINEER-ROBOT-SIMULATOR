@@ -19,20 +19,38 @@ export const KEYS = {
 
 const DEAD_ZONE = 0.12; // worn sticks do not rest at exactly zero
 const stick = (v = 0) => (Math.abs(v) < DEAD_ZONE ? 0 : (v - Math.sign(v) * DEAD_ZONE) / (1 - DEAD_ZONE));
+const soft = (v) => v * Math.abs(v); // a small push of the stick is a fine movement
 
-/** Button numbers follow the browser's "standard" gamepad layout, which the PS4 controller uses. */
+/** The same controls on a controller, for the screen. The second name stays empty where one stick does both. */
+export const PAD = {
+  yaw: ['L stick ↔', ''],
+  pitch: ['L stick ↕', ''],
+  insertion: ['R stick ↕', ''],
+  wrist_yaw: ['R stick ↔', ''],
+  roll: ['R1 + R stick ↔', ''],
+  wrist_pitch: ['R1 + R stick ↕', ''],
+  jaw: ['R2', 'L2'],
+};
+
+/**
+ * Button numbers follow the browser's "standard" gamepad layout, which the PS4 controller uses.
+ * The left stick moves as seen on the screen, the right stick goes nearer or away and turns. R1 gives it its second job. R2 closes, L2 opens.
+ */
 export function gamepadSpeeds(pad) {
   const button = (i) => pad.buttons[i]?.value ?? 0;
+  const [x, y, second] = [soft(stick(pad.axes[2])), -soft(stick(pad.axes[3])) || 0, button(5) > 0.5];
   return {
-    yaw: stick(pad.axes[0]),
-    pitch: -stick(pad.axes[1]),
-    insertion: button(7) - button(6), // R2, L2
-    roll: button(5) - button(4), // R1, L1
-    wrist_pitch: -stick(pad.axes[3]),
-    wrist_yaw: stick(pad.axes[2]),
-    jaw: button(2) - button(0), // Square, Cross
+    yaw: soft(stick(pad.axes[0])),
+    pitch: -soft(stick(pad.axes[1])) || 0,
+    insertion: second ? 0 : y,
+    roll: second ? x : 0,
+    wrist_pitch: second ? y : 0,
+    wrist_yaw: second ? 0 : x,
+    jaw: button(6) - button(7),
   };
 }
+/** Shift, or L1. */
+export const slowly = (held, pad) => held.has('shift') || Boolean(pad?.buttons[4]?.pressed);
 
 export function readSpeeds(held, pad) {
   const fromPad = pad ? gamepadSpeeds(pad) : {};

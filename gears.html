@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="./brand/precineer/icon-180.png">
 <link rel="stylesheet" href="/src/style.css">
 </head>
-<body class="theatre lab">
+<body class="theatre lab" data-level="gears">
 <main id="view"></main>
 <div id="fade"></div>
 <div id="stage" hidden><svg id="leaders" aria-hidden="true"></svg></div>
@@ -22,6 +22,7 @@
       <button type="button" value="robot" aria-controls="tab-robot">The robot</button>
       <button type="button" value="measured" aria-controls="tab-measured">What is measured</button>
       <button type="button" value="controls" aria-controls="tab-controls">Controls</button>
+      <button type="button" value="guide" aria-controls="tab-guide">Guide</button>
     </nav>
   </header>
   <div id="words">
@@ -40,7 +41,7 @@
   </div>
   <div id="tab-robot" hidden>
     <h2 id="part-name">ABB YuMi IRB 14000</h2>
-    <p id="part-text" aria-live="polite">Two arms with 7 joints each. The maker gives a reach of 559 mm for each arm and a repeatability of 0.02 mm (<a href="https://library.e.abb.com/public/ac2e1166cbf04ed192493bad15b6bca3/IRB%2014000_YuMi_DualArm-datasheet_digital_20210331.pdf">data sheet</a>). Choose a part on the picture to see it move.</p>
+    <p id="part-text" aria-live="polite">Two arms with 7 joints each. The maker gives a reach of 559 mm for each arm and a repeatability of 0.02 mm (<a href="https://library.e.abb.com/public/ac2e1166cbf04ed192493bad15b6bca3/IRB%2014000_YuMi_DualArm-datasheet_digital_20210331.pdf">data sheet</a>). <span class="pick">Choose a part on the picture to see it move.</span></p>
   </div>
   <div id="tab-measured" hidden>
     <h2>What is measured</h2>
@@ -53,16 +54,53 @@
     </dl>
     <p class="fine">There is no pass mark. You compare a run only with your own earlier ones. <a href="results.html">All my results</a></p>
   </div>
+  <div id="tab-guide" hidden>
+    <div class="demo">
+      <video controls playsinline preload="none" width="1920" height="1080" poster="./guide/gears.webp" src="./guide/gears.mp4" aria-label="Demo of watch gears"></video>
+      <p class="fine">Filmed in this simulator, without sound. A script plays it with the same keys that you use, better than most people will. Parts are sped up, and then it says so.</p>
+    </div>
+    <div>
+      <h2>How to do it</h2>
+      <ol>
+        <li>Press <kbd data-pad="○">H</kbd> for the right hand. Hold the steel tab on its side.</li>
+        <li>Press <kbd data-pad="○">H</kbd> again. Take the first wheel by its hub with the left hand, and set it on its pin.</li>
+        <li>Change the roles: the left hand holds, the right hand sets the second wheel.</li>
+        <li>When the teeth stand on each other, turn the wheel a little with <kbd data-pad="R stick ↔">J</kbd> <kbd data-pad="">L</kbd> until it goes down.</li>
+        <li>Change the roles once more for the third wheel. Move the hand away to see the wheels run.</li>
+      </ol>
+      <h3>Keys</h3>
+      <dl class="how">
+        <dt><kbd data-pad="○">H</kbd></dt><dd>Change the hand. The other hand stays where it is.</dd>
+        <dt><kbd data-pad="L stick ↔">A</kbd> <kbd data-pad="">D</kbd></dt><dd>Left, right.</dd>
+        <dt><kbd data-pad="L stick ↕">S</kbd> <kbd data-pad="">W</kbd></dt><dd>Down, up.</dd>
+        <dt><kbd data-pad="R stick ↕">Q</kbd> <kbd data-pad="">E</kbd></dt><dd>Nearer, away.</dd>
+        <dt><kbd data-pad="R stick ↔">J</kbd> <kbd data-pad="">L</kbd></dt><dd>Turn the hand, and the wheel in it.</dd>
+        <dt><kbd data-pad="R2">O</kbd> <kbd data-pad="L2">P</kbd></dt><dd>Close, open the hand.</dd>
+        <dt><kbd data-pad="L1">Shift</kbd></dt><dd>Hold it to move slowly. Use it for every fine movement.</dd>
+        <dt>Single joints <kbd data-pad="△">T</kbd></dt><dd>Each pair of keys turns one joint of the robot. This is much harder, and shows what the computer does for you.</dd>
+      </dl>
+      <h3>In the panel</h3>
+      <dl class="how">
+        <dt>Holder is held</dt><dd>Must say yes before a wheel touches a pin.</dd>
+        <dt>Wheel beside its pin</dt><dd>Must be 0.15 mm or less before you go down.</dd>
+        <dt>Whole robot, close view</dt><dd>See all joints, or come back to the work. You can also drag the picture and scroll.</dd>
+        <dt>Joint angles</dt><dd>Open it to see every joint in degrees, and when one is at its limit.</dd>
+        <dt>Start again</dt><dd>Puts everything back. Finished runs stay under My results.</dd>
+        <dt>Fine graphics</dt><dd>Switch it off when the picture is not smooth.</dd>
+        <dt>Small picture</dt><dd>Looks straight down, without the robot. Blue is what you hold, orange is where it goes.</dd>
+      </dl>
+    </div>
+  </div>
   <div id="tab-controls" hidden>
     <h2>Controls</h2>
     <table><tbody id="first-keys"></tbody></table>
     <dl class="keys">
-      <dt>Move slowly</dt><dd><kbd>Shift</kbd></dd>
-      <dt>Steer single joints</dt><dd><kbd>T</kbd></dd>
-      <dt>Change the hand</dt><dd><kbd>H</kbd></dd>
+      <dt>Move slowly</dt><dd><kbd data-pad="L1">Shift</kbd></dd>
+      <dt>Steer single joints</dt><dd><kbd data-pad="△">T</kbd></dd>
+      <dt>Change the hand</dt><dd><kbd data-pad="○">H</kbd></dd>
       <dt>Sound, voice</dt><dd><kbd>M</kbd> <kbd>V</kbd></dd>
     </dl>
-    <p class="fine">PS4 controller: left stick moves left, right, up and down. L2 and R2 move nearer and away. Right stick turns. Cross and square close and open. Circle changes the hand. Triangle changes to single joints.</p>
+    <p class="fine">PS4 controller: press any button and the page shows the buttons. Left stick: left, right, up, down. Right stick: nearer, away and turn. R2 closes and L2 opens the hand. Circle changes the hand. L1: slowly. Triangle: single joints. Up and down on the D-pad choose a button of the panel, Cross presses it.</p>
   </div>
   </div>
   <div id="start">
@@ -105,10 +143,10 @@
     <dt>Third wheel</dt><dd id="third">-</dd>
   </dl>
   <div class="tools"><button type="button" id="left">Left hand</button><button type="button" id="right">Right hand</button></div>
-  <p class="note"><kbd>H</kbd> changes the hand. The other hand stays where it is.</p>
+  <p class="note"><kbd data-pad="○">H</kbd> changes the hand. The other hand stays where it is.</p>
   <div class="tools">
     <button type="button" id="tip">Steer the hand</button>
-    <button type="button" id="joint">Single joints (T)</button>
+    <button type="button" id="joint">Single joints (<span data-pad="△">T</span>)</button>
   </div>
   <p id="how" class="note"></p>
   <table><tbody id="steer"></tbody></table>
@@ -118,10 +156,10 @@
   </details>
   <div class="tools"><button type="button" id="near">Close view</button><button type="button" id="whole">Whole robot</button></div>
   <div class="tools"><button type="button" id="again">Start again</button><button type="button" id="fine">Fine graphics</button></div>
-  <p class="note">Hold <kbd>Shift</kbd> to move slowly. Drag the picture to look around, scroll to come closer. In the small picture, blue is what you hold and orange is where it goes.</p>
+  <p class="note">Hold <kbd data-pad="L1">Shift</kbd> to move slowly. Drag the picture to look around, scroll to come closer. In the small picture, blue is what you hold and orange is where it goes.</p>
   <details>
     <summary>PS4 controller: <span id="pad">not connected</span></summary>
-    <p class="note">Press any button on it to connect. Left stick: left, right, up, down. L2, R2: nearer, away. Right stick: turn. Cross, square: close, open. Circle: the other hand. Triangle: single joints, where the arrows left and right close and open the hand.</p>
+    <p class="note">Press any button on it to connect. Left stick: left, right, up, down. Right stick: nearer, away and turn. R2 closes and L2 opens the hand. Circle changes the hand. L1: slowly. Triangle: single joints. Up and down on the D-pad choose a button of this panel, Cross presses it.</p>
   </details>
   <details>
     <summary>What is real here</summary>
@@ -131,6 +169,6 @@
     <p class="note"><b>Result:</b> practice feedback on your steering in this simulator. It says nothing about a real robot. No robot maker has reviewed this.</p>
   </details>
 </section>
-<script type="module" src="/src/gear-page.js"></script>
+<script type="module" src="/src/start.js"></script>
 </body>
 </html>

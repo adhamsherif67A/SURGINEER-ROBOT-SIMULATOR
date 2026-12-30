@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { ArmPanel, gamepad, held } from './arm-panel.js';
+import { ArmPanel, held } from './arm-panel.js';
+import { gamepad, showBinds, step, write } from './device.js';
 import { AnatomyView } from './anatomy-view.js';
 import { clock, lastLine } from './attempts.js';
 import { Briefing } from './briefing.js';
@@ -87,10 +88,10 @@ const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
 /** A line of help in the room itself, read aloud too. */
 function guide(text) {
-  $('guide').textContent = text;
+  write($('guide'), text);
   $('guide').hidden = false;
   guideLeft = 9;
-  voice.say('note', text);
+  voice.say('note', $('guide').textContent);
 }
 let guideLeft = 0;
 
@@ -119,7 +120,7 @@ async function useTable(open) {
   mode = open ? 'table' : 'walk';
   table.show(open);
   if (open) voice.say('note', $('answer').textContent);
-  else if (table.finished) guide('Go to the surgeon console at the other end of the room, and press E.');
+  else if (table.finished) guide('Go to the surgeon console at the other end of the room, and press {E|Cross}.');
   $('table').hidden = !open;
   $('corner').hidden = open;
   $('inside').hidden = !open || !table.seesInside;
@@ -164,7 +165,7 @@ async function enterRoom() {
   $('corner').hidden = false;
   $('fade').style.opacity = 0;
   mode = 'walk';
-  guide('Walk to the patient, and press E to start.');
+  guide('Walk to the patient, and press {E|Cross} to start.');
   dimGoal = 0;
 }
 
@@ -226,13 +227,39 @@ function move(dt, pad) {
   let ahead = on('w', 'arrowup') - on('s', 'arrowdown') - stick(pad?.axes[1]);
   const size = Math.hypot(right, ahead);
   if (size === 0) return 0;
-  const pace = (WALK * dt * (held.has('shift') ? 1.7 : 1)) / Math.max(1, size);
+  const pace = (WALK * dt * (held.has('shift') || pad?.buttons[7].pressed ? 1.7 : 1)) / Math.max(1, size);
   right *= pace;
   ahead *= pace;
   const [sin, cos] = [Math.sin(me.yaw), Math.cos(me.yaw)];
   const [x, z] = [me.x, me.z];
   [me.x, me.z] = walk(me.x, me.z, right * cos - ahead * sin, -right * sin - ahead * cos, BODY, room.solids);
   return Math.hypot(me.x - x, me.z - z);
+}
+
+/** The left stick while it points at something. L1 makes it finer. */
+const aim = (pad) => [0, 1].map((i) => stick(pad?.axes[i]) * (pad?.buttons[4].pressed ? 0.35 : 1));
+
+const MOVE = [[['A', 'D'], 'L stick ↔', 'Left, right'], [['S', 'W'], 'L stick ↕', 'Down, up'], [['Q', 'E'], 'R stick ↕', 'Nearer, deeper']];
+let shown;
+/** Writes the keys that work now at the bottom of the picture. */
+function binds() {
+  const phase = $('robot').dataset.phase;
+  const [maryland, hook] = [panel.arm === cart.arms.PSM2, panel.arm === cart.arms.PSM1];
+  const now = [mode, phase, maryland, hook, panel.tipMode, exposure.pointing].join();
+  if (now === shown) return;
+  shown = now;
+  const joints = [['A', 'D'], ['S', 'W'], ['Q', 'E'], ['J', 'L'], ['I', 'K'], ['Z', 'X']];
+  showBinds({
+    walk: [[['W', 'A', 'S', 'D'], 'L stick', 'Walk'], [['Mouse'], 'R stick', 'Look'], [['E'], '✕', 'Use, when close'], [['Shift'], 'R2', 'Faster']],
+    table: [[['Mouse'], 'L stick', 'Aim'], [['Click'], '✕', 'Use the tool'], [[], 'D-pad, ✕', 'Choose a tool'], [[], 'L1', 'Aim finely'], [[], 'Options', 'Hint'], [['Esc'], '○', 'Leave']],
+    robot: exposure.pointing ? [[['Mouse'], 'L stick', 'Point'], [['Click'], '✕', 'Choose']] : [
+      ...(panel.tipMode ? MOVE : joints.map((keys, i) => [keys, ['L stick ↔', 'L stick ↕', 'R stick ↕', 'R stick ↔', 'R1 + R stick ↕', 'R1 + R stick ↔'][i], ['Yaw', 'Pitch', 'Insertion', 'Wrist yaw', 'Wrist pitch', 'Roll'][i]]).filter((_, i) => i < 3 || i === 5 || maryland || hook)),
+      ...(maryland ? [[['O', 'P'], 'R2 L2', 'Close, open']] : []),
+      ...(hook && phase === '3' ? [[['F'], 'R2', 'Current']] : []),
+      [['Shift'], 'L1', 'Slowly'], [['1', '2', '3'], 'D-pad ← → ↑', 'Maryland, hook, camera'], [['T'], '△', panel.tipMode ? 'Single joints' : 'Tip control'],
+      [[], 'D-pad ↓, ✕', 'Panel buttons'], [[], 'Options', 'Hint'], [['Esc'], '○', 'Leave'],
+    ],
+  }[mode] ?? []);
 }
 
 let spent = null; // seconds since the first movement, or null before it
@@ -256,6 +283,7 @@ function time(seconds, moved) {
 }
 
 let last;
+let chosen = null; // the button of the robot's panel that the controller is on
 let padHeld = false; // the gamepad's Cross was down in the last frame
 let count = 0;
 let prepared = false; // every shader is built. Before that, a slow frame says nothing about the computer
@@ -284,34 +312,33 @@ function frame(now) {
     if (cross) use();
   } else if (mode === 'table') {
     // On the gamepad, the cross pad walks through the buttons. Cross presses one, or works with the tool once a tool is chosen.
-    const buttons = [...$('table').querySelectorAll('button:not(.back)')].filter((b) => b.offsetParent);
-    const now = buttons.indexOf(document.activeElement);
-    if (padUp || padLeft) buttons.at(now < 0 ? 0 : now - 1).focus();
-    if (padDown || padRight) buttons[(now + 1) % buttons.length].focus();
-    if (cross) { if (now < 0) table.press(); else buttons[now].click(); }
+    if (padUp || padLeft) step($('table'), -1);
+    if (padDown || padRight) step($('table'), 1);
+    if (cross) { const on = document.activeElement; if (on?.matches('#table button')) on.click(); else table.press(); }
+    if (options) $('ask').click();
     if (table.start && pad && !pad.buttons[0].pressed && !held.has(' ') && !held.has('enter') && padHeld) table.release();
     if (circle) useTable(false);
   } else if (mode === 'robot') {
-    if (exposure.pointing) { if (cross) exposure.press(); } else heard.moving = exposure.guard(panel.arm, () => panel.update(dt));
-    exposure.update(dt, exposure.pointing ? [stick(pad?.axes[0]), stick(pad?.axes[1])] : [0, 0]);
+    const pointing = exposure.pointing;
+    if (pointing) { if (cross) exposure.press(); } else heard.moving = exposure.guard(panel.arm, () => panel.update(dt));
+    exposure.update(dt, exposure.pointing ? aim(pad) : [0, 0]);
     dissection.update(dt, panel.arm === cart.arms.PSM1);
     Object.assign(heard, dissection.burning);
     if (padLeft) pickArm('PSM2');
     if (padRight) pickArm('PSM1');
     if (padUp) pickArm('ECM');
-    if (padDown) {
-      const buttons = [...$('robot').querySelectorAll('button:not(.back)')].filter((b) => b.offsetParent);
-      buttons[(buttons.indexOf(document.activeElement) + 1) % buttons.length].focus();
-    }
-    if (options && document.activeElement?.closest('#robot')) document.activeElement.click();
+    if (padDown) chosen = step($('robot'), 1);
+    if (cross && !pointing && chosen && chosen === document.activeElement) chosen.click();
+    if (options) $($('robot').dataset.phase === '3' ? 'hint-3' : 'hint-2').click();
     if (circle) leaveRobot();
   }
   time(elapsed / 1000, heard.walked > 0);
   if (mode !== 'walk') $('guide').hidden = true;
+  binds();
   sound.update(dt, now / 1000, heard);
   ring.update(dt, mode === 'robot' ? field.camera : mode === 'table' ? table.camera : null, canvas);
   padHeld = Boolean(pad?.buttons[0].pressed);
-  table.update(dt, mode === 'table' ? [stick(pad?.axes[0]), stick(pad?.axes[1])] : [0, 0]);
+  table.update(dt, mode === 'table' ? aim(pad) : [0, 0]);
   if (dimNow !== dimGoal) {
     dimNow = THREE.MathUtils.clamp(dimNow + Math.sign(dimGoal - dimNow) * dt / 1.3, 0, 1);
     room.setDim(dimNow * dimNow * (3 - 2 * dimNow));
@@ -393,6 +420,7 @@ cart.root.updateMatrixWorld(true);
 moveCables();
 room.refreshShadows();
 panel = new ArmPanel(Object.fromEntries(['joints', 'hint', 'depth', 'error', 'joint', 'tip'].map((id) => [id, $(id)])), field.camera);
+panel.tipMode = true; // the easier way first, as in the lab tasks
 pickArm('PSM1');
 $('left').onclick = () => pickArm('PSM2');
 $('right').onclick = () => pickArm('PSM1');

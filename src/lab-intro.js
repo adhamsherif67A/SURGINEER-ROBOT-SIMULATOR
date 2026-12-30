@@ -3,7 +3,8 @@ import { MathUtils } from 'three';
 import { lastLine } from './attempts.js';
 import { LAB_PARTS } from './lab-parts.js';
 import { Labels } from './labels.js';
-import { Studio, still, tabs } from './studio.js';
+import { Studio, still } from './studio.js';
+import { tabs } from './tabs.js';
 
 const $ = (id) => document.getElementById(id);
 const degrees = (v) => `${Math.round(MathUtils.radToDeg(v))}°`;

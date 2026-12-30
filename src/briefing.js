@@ -5,7 +5,8 @@ import {
 import { INSTRUMENTS, INTRO, PARTS, REST } from './briefing-text.js';
 import { LAMP, Labels } from './labels.js';
 import { RobotArm } from './robot-arm.js';
-import { Studio, still, tabs } from './studio.js';
+import { Studio, still } from './studio.js';
+import { tabs } from './tabs.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, className) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, className && { className });

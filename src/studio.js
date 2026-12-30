@@ -1,25 +1,9 @@
-// The dark studio behind every briefing: a robot, its light, a camera that fits it beside the text, and the tabs of the page.
+// The dark studio behind every briefing: a robot, its light, and a camera that fits it beside the text.
 import { Box3, CanvasTexture, CircleGeometry, DirectionalLight, HemisphereLight, MathUtils, Matrix4, Mesh, PerspectiveCamera, SRGBColorSpace, Scene, ShadowMaterial, Vector3 } from 'three';
 
 const $ = (id) => document.getElementById(id);
 export const still = matchMedia('(prefers-reduced-motion: reduce)');
 const UP = new Vector3(0, 1, 0);
-
-/** The tabs of #intro. change(name) runs at every choice. Escape goes back to the overview. Returns a function that opens a tab. */
-export function tabs(change) {
-  const buttons = document.querySelectorAll('#intro [aria-controls]');
-  const open = (name) => {
-    for (const b of buttons) {
-      b.setAttribute('aria-expanded', b.value === name);
-      $(b.getAttribute('aria-controls')).hidden = b.value !== name;
-    }
-    $('text').scrollTop = 0;
-    change(name);
-  };
-  for (const b of buttons) b.onclick = () => open(b.value);
-  $('intro').onkeydown = (e) => { if (e.key === 'Escape') open('overview'); };
-  return open;
-}
 
 /** A dark wall with soft coloured light behind the robot. */
 function backdrop() {

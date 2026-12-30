@@ -38,19 +38,19 @@ const upNext = () => { // what to do now
 const EVENTS = {
   start: () => write('note', 'Time runs. Let one hand hold a steel tab of the holder. Take the first wheel with the other.'),
   grip: () => { const w = task.hand.held; say('note', `The ${w.name.toLowerCase()} is held. ${task.steady ? 'Bring it over its pin and lower it.' : `First hold the holder with the ${free()} hand.`}`); },
-  hold: () => write('note', `This hand holds the holder. Press H to steer the ${free()} hand.`),
+  hold: () => write('note', `This hand holds the holder. Press {H|Circle} to steer the ${free()} hand.`),
   free: () => write('note', 'The holder is free. Lift this hand out of the way.'),
   crooked: () => write('mistake', 'The fingers are not in line with the tab. Open them and turn the hand.'),
   slip: () => say('mistake', `The holder slipped away. Hold one of its tabs with the ${free()} hand first.`),
   miss: () => write('mistake', 'The wheel stands on top of the pin. Lift it a little and move it over the pin.'),
   on: () => write('good', 'The pin is in the hole. Lower the wheel.'),
-  teeth: () => write('mistake', 'The teeth stand on each other. Turn the wheel a little with J or L until it goes down.'),
+  teeth: () => write('mistake', 'The teeth stand on each other. Turn the wheel a little with {J or L|the right stick} until it goes down.'),
   order: () => write('mistake', 'Another wheel is in the way. The order is first, second, third.'),
   seated: () => say('good', `The wheel is in place. ${upNext()}`),
   drop: () => say('mistake', 'The wheel fell. Bring it down before you let go.'),
   down: () => write('note', 'The wheel lies here. You can pick it up again.'),
   hands: () => write('mistake', 'The hands would touch. Move the other hand away first.'),
-  holding: () => write('note', `This hand holds the holder and stays still. Open it, or press H to steer the ${free()} hand.`),
+  holding: () => write('note', `This hand holds the holder and stays still. Open it, or press {H|Circle} to steer the ${free()} hand.`),
   done() {
     const r = task.result();
     $('r-last').textContent = remember(r);

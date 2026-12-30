@@ -288,3 +288,17 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - `tools/logo-studio.html` holds the 3D model and renders it with simulated light (`three-gpu-pathtracer`, only for this page, needs WebGPU). With `?size=2048&samples=700&light=0.88` it takes about 80 seconds. A soft shine round the light was added afterwards. The result is `tools/precineer-logo.webp`.
 - `tools/logo.py` makes the files in `public/brand/precineer` from that picture. The name is in Instrument Sans, drawn as outlines. `icon.svg`, `symbol-*` and the black and white lockups use a simple drawing of the same arm.
 - The promo video still shows the old logo.
+
+## Guides, credits and phones (2026-12-31)
+- Asked for by the owner before publishing: every level has a Guide tab with a demo video, the steps, and what each key and tool does. `public/guide` holds the videos (1920 x 1080, no sound) and their first pictures.
+- `tools/film-guides.mjs` makes the videos. A script plays the real page. In the lab levels it holds the real keys; in the surgery it uses the real buttons and mouse for the table, and moves the instrument tips itself at the console. The page's clock stands still between two pictures, so the film is smooth on any computer. It ignores controllers and page reloads. When a level changes how it looks or works, film it again.
+- Found by that script and fixed: in the watch gears, a second hand that gripped the holder off its middle, while the first hand held it, was stuck until Start again. Now that hand gives way.
+- `credits.html` lists every source that the site uses, from `SOURCES.md`. Keep both the same.
+- Phones, and tablets without a mouse, get the explanations and the demo only, as planned. `src/start.js` decides with `src/phone.js`, and `src/phone-page.js` replaces the simulator there, so no 3D is loaded. Tested only as a simulated phone.
+
+## Keyboard or controller (2026-12-31)
+- Asked for by the owner: the keys that work now stand at the bottom of the picture, and the page notices by itself whether the keyboard or a controller is in use. `src/device.js` does both. A pressed button or a stick pushed more than 0.4 means controller; a key or a mouse button means keyboard. Moving the mouse alone changes nothing.
+- In the pages, `data-pad` on an element holds the text for the controller. In the texts of the rules and tasks, `{E|Cross}` holds both.
+- New layout, the same in all four levels: left stick moves left, right, up, down. Right stick goes nearer or away and turns; with R1 held it tilts and leans. R2 closes, L2 opens, and R2 is the current of the hook. L1 is slow. Triangle changes between steering the tool and single joints. Circle leaves, or changes the hand in the watch gears. The D-pad chooses the instrument in the surgery (left, right, up) and walks through the buttons of the panel, Cross presses one. Options gives a hint. Small pushes of a stick move finely.
+- The surgery now starts with tip control, like the lab levels. Before, it started with single joints.
+- Played with a simulated controller only: all four levels, and phase 1 from start to end without mouse and keys. Not yet with a real PS4 controller.

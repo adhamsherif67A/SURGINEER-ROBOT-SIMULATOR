@@ -1,6 +1,7 @@
 import { MathUtils, Vector3 } from 'three';
 import { DRIVEN } from './robot-arm.js';
-import { KEYS, keyOf, readSpeeds } from './robot-input.js';
+import { either, gamepad } from './device.js';
+import { KEYS, PAD, keyOf, readSpeeds, slowly } from './robot-input.js';
 
 // Full speed of each control: radians or metres per second. Chosen for comfort, not taken from the real machine.
 const SPEED = { yaw: 0.35, pitch: 0.35, insertion: 0.06, roll: 1.2, wrist_pitch: 1, wrist_yaw: 1, jaw: 1.2 };
@@ -13,8 +14,6 @@ export const held = new Set(); // keys that are down now
 addEventListener('keydown', (e) => { if (!e.ctrlKey && !e.metaKey && !e.altKey) held.add(keyOf(e)); });
 addEventListener('keyup', (e) => held.delete(keyOf(e)));
 addEventListener('blur', () => held.clear()); // otherwise a key released outside the page keeps moving the arm
-
-export const gamepad = () => navigator.getGamepads().find((p) => p?.mapping === 'standard') ?? null;
 
 /** Drives one arm from the keyboard or gamepad and shows its joint values. */
 export class ArmPanel {
@@ -50,11 +49,7 @@ export class ArmPanel {
       label.scope = 'row';
       label.textContent = (this.tipMode && TIP_NAMES[name]) || NAMES[name];
       const keys = document.createElement('td');
-      for (const key of KEYS[name]) {
-        const cap = document.createElement('kbd');
-        cap.textContent = key.toUpperCase();
-        keys.append(cap, ' ');
-      }
+      KEYS[name].forEach((key, i) => keys.append(either('kbd', key.toUpperCase(), PAD[name][i]), ' '));
       const value = document.createElement('td');
       row.append(label, keys, value);
       this.rows[name] = { row, value };
@@ -73,7 +68,7 @@ export class ArmPanel {
 
     const { arm } = this;
     const speeds = readSpeeds(held, pad);
-    const amount = dt * (held.has('shift') ? SLOW : 1);
+    const amount = dt * (slowly(held, pad) ? SLOW : 1);
     for (const name of DRIVEN) {
       if (!arm.has(name) || !speeds[name] || (this.tipMode && name in TIP_NAMES)) continue;
       arm.set(name, arm.get(name) + speeds[name] * SPEED[name] * amount);
@@ -83,7 +78,7 @@ export class ArmPanel {
       arm.moveTip(this.step.clampLength(0, 1).applyQuaternion(this.camera.quaternion).multiplyScalar(TIP_SPEED * amount));
     }
     this.#showValues(speeds);
-    return Object.values(speeds).some(Boolean);
+    return DRIVEN.some((name) => arm.has(name) && speeds[name]);
   }
 
   #showValues(speeds) {

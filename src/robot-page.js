@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DRIVEN, RobotArm } from './robot-arm.js';
-import { ArmPanel, gamepad } from './arm-panel.js';
+import { ArmPanel } from './arm-panel.js';
+import { gamepad } from './device.js';
 import { loadRobot } from './load-robot.js';
 import specs from './robot-joints.json';
 

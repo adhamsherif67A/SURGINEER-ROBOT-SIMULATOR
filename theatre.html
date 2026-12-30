@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="./brand/surgineer/icon-180.png">
 <link rel="stylesheet" href="/src/style.css">
 </head>
-<body class="theatre">
+<body class="theatre" data-level="surgery">
 <main id="view"></main>
 <div id="fade"></div>
 <div id="stage" hidden><svg id="leaders" aria-hidden="true"></svg></div>
@@ -23,6 +23,7 @@
       <button type="button" value="instruments" aria-controls="tab-instruments">Instruments</button>
       <button type="button" value="pass" aria-controls="tab-pass">How to pass</button>
       <button type="button" value="controls" aria-controls="tab-controls">Controls</button>
+      <button type="button" value="guide" aria-controls="tab-guide">Guide</button>
     </nav>
     <div id="reading" role="group" aria-label="Way of reading">
       <button type="button" value="medical">Medical</button><button type="button" value="engineering">Engineering</button>
@@ -60,19 +61,75 @@
     </dl>
     <p class="fine">The three criteria come from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8195809" target="_blank" rel="noopener">published surgical guidance</a>. The pass rule and time limit are our design, not a validated standard. <a href="results.html">All my results</a></p>
   </div>
+  <div id="tab-guide" hidden>
+    <div class="demo">
+      <video controls playsinline preload="none" width="1920" height="1080" poster="./guide/surgery.webp" src="./guide/surgery.mp4" aria-label="Demo of the whole case"></video>
+      <p class="fine">Filmed in this simulator, without sound. A script plays the whole case. Long parts are sped up, and then it says so. No surgeon has reviewed how it works.</p>
+    </div>
+    <div>
+      <h2>How to do it</h2>
+      <ol>
+        <li>Walk to the patient and press <kbd data-pad="✕">E</kbd>. Work through the tools in the order below.</li>
+        <li>Leave the table, walk to the console at the other end of the room, and press <kbd data-pad="✕">E</kbd>.</li>
+        <li>Phase 2: let the assistant lift. Hold the neck with the Maryland and pull it to one side, then to the other. Then point at the five landmarks.</li>
+        <li>Phase 3: clear the fat from the back and the front in small bites. Then free the lower third of the gallbladder from the liver.</li>
+        <li>Show both sides once more and confirm the critical view.</li>
+      </ol>
+      <h3>In the room</h3>
+      <dl class="how">
+        <dt><kbd data-pad="L stick">W</kbd> <kbd data-pad="">A</kbd> <kbd data-pad="">S</kbd> <kbd data-pad="">D</kbd></dt><dd>Walk. <kbd data-pad="R2">Shift</kbd> is faster.</dd>
+        <dt><span data-pad="R stick">Mouse</span></dt><dd>Look around.</dd>
+        <dt><kbd data-pad="✕">E</kbd></dt><dd>Work at the table or use the robot, when you are close.</dd>
+        <dt><kbd data-pad="○">Esc</kbd></dt><dd>Free the mouse, or leave the table.</dd>
+      </dl>
+      <h3>Phase 1: tools at the table</h3>
+      <dl class="how">
+        <dt>Check patient</dt><dd>Always first. It acts at once.</dd>
+        <dt>Knife</dt><dd>Hold the mouse button and draw a cut of about 2 cm at the navel.</dd>
+        <dt>Retractors</dt><dd>Click on the cut. Each click opens one layer, three in all.</dd>
+        <dt>Port</dt><dd>Click where the port goes in. First at the navel, later on the three pen marks.</dd>
+        <dt>Gas</dt><dd>Press + until it says 12, then press Start gas. The camera port must be in.</dd>
+        <dt>Camera, by hand</dt><dd>Click the port at the navel to look inside. Later, click a pen mark to point the camera at it.</dd>
+        <dt>Pause and look</dt><dd>Look for injuries. Pausing is never a mistake.</dd>
+        <dt>Tilt table</dt><dd>Press Head up and Right side up. This works only before the robot is docked.</dd>
+        <dt>Dock robot</dt><dd>The arms take the ports. All four ports must be in.</dd>
+        <dt>Endoscope, Hook, Maryland</dt><dd>Click the port each one belongs to. The endoscope goes first, so you see the others come in.</dd>
+      </dl>
+      <h3>Phases 2 and 3: at the console</h3>
+      <dl class="how">
+        <dt>Maryland <kbd data-pad="←">1</kbd></dt><dd>The left hand. It holds the neck of the gallbladder: <kbd data-pad="R2">O</kbd> closes, <kbd data-pad="L2">P</kbd> opens.</dd>
+        <dt>Hook <kbd data-pad="→">2</kbd></dt><dd>The right hand. It touches, lifts and cuts thin tissue.</dd>
+        <dt>Camera <kbd data-pad="↑">3</kbd></dt><dd>Moves the endoscope.</dd>
+        <dt>Tip control <kbd data-pad="△">T</kbd></dt><dd>Steer the tip as you see it: <kbd data-pad="L stick ↔">A</kbd> <kbd data-pad="">D</kbd> left, right, <kbd data-pad="L stick ↕">S</kbd> <kbd data-pad="">W</kbd> down, up, <kbd data-pad="R stick ↕">Q</kbd> <kbd data-pad="">E</kbd> nearer, deeper. Easier to start with than single joints.</dd>
+        <dt>Assistant: lift</dt><dd>Phase 2. Raises the gallbladder and the liver.</dd>
+        <dt>Landmarks</dt><dd>Phase 2. Press it, then click on the part that the panel asks for.</dd>
+        <dt>Pause and check</dt><dd>Phase 2. Look once more before you go on.</dd>
+        <dt>Current <kbd data-pad="R2">F</kbd></dt><dd>Phase 3. Hold it for a short moment, only while the hook has lifted tissue and you see its tip.</dd>
+        <dt>Confirm critical view</dt><dd>Phase 3. Ends the case, after you have seen both sides.</dd>
+        <dt>Stop, ask for help</dt><dd>Phase 3. A safe ending when you are not sure.</dd>
+      </dl>
+      <h3>Always there</h3>
+      <dl class="how">
+        <dt>Hint</dt><dd>Says what comes next and lights it up. The result counts hints.</dd>
+        <dt>Skip this phase</dt><dd>Goes on without it. The result says so.</dd>
+        <dt>Fine graphics</dt><dd>Switch it off when the picture is not smooth.</dd>
+        <dt>Sound <kbd>M</kbd>, voice <kbd>V</kbd></dt><dd>On or off.</dd>
+      </dl>
+    </div>
+  </div>
   <div id="tab-controls" hidden>
     <h2>Controls</h2>
     <dl class="keys">
-      <dt>Walk</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd>
-      <dt>Look</dt><dd>Mouse</dd>
-      <dt>Walk faster</dt><dd><kbd>Shift</kbd></dd>
-      <dt>Free the mouse, to press Back or the logo</dt><dd><kbd>Esc</kbd></dd>
-      <dt>Work at the table, or use the robot</dt><dd><kbd>E</kbd> when you are close</dd>
+      <dt>Walk</dt><dd><kbd data-pad="L stick">W</kbd> <kbd data-pad="">A</kbd> <kbd data-pad="">S</kbd> <kbd data-pad="">D</kbd></dd>
+      <dt>Look</dt><dd><span data-pad="R stick">Mouse</span></dd>
+      <dt>Walk faster</dt><dd><kbd data-pad="R2">Shift</kbd></dd>
+      <dt>Free the mouse, to press Back or the logo</dt><dd><kbd data-pad="○">Esc</kbd></dd>
+      <dt>Work at the table, or use the robot</dt><dd><kbd data-pad="✕">E</kbd> when you are close</dd>
       <dt>Sound on or off</dt><dd><kbd>M</kbd></dd>
       <dt>Voice on or off</dt><dd><kbd>V</kbd></dd>
     </dl>
     <p><button type="button" id="fine-2" aria-pressed="true">Fine graphics</button></p>
-    <p class="fine">PS4 controller: left stick walks, right stick looks, Cross starts work at the table or the console, Circle leaves it.</p>
+    <p class="fine">PS4 controller: press any button and the page shows the buttons. Left stick walks or moves the tip, right stick looks or goes nearer and deeper, Cross uses, Circle leaves. R2 and L2 close and open the jaws, R2 is the current of the hook, L1 is slow. Options gives a hint.</p>
     <p class="fine"><a href="./">All fields of PreciNeer</a>. Test pages: <a href="robot.html">robot</a>, <a href="tissue.html">tissue</a>.</p>
   </div>
   <div id="tab-version" hidden>
@@ -80,7 +137,7 @@
     <p>SurgiNeer is the surgery part of <a href="./">PreciNeer</a>.</p>
     <p><b>Early version.</b> You can do all three phases. The result at the end uses the rule under "How to pass".</p>
     <p>Your results are saved in this browser. They are sent to an account only if you sign in under <a href="results.html">My results</a>.</p>
-    <p>The room follows a US Veterans Affairs template and is not a scan. The patient is computer-made, not a real person.</p>
+    <p>The room follows a US Veterans Affairs template and is not a scan. The patient is computer-made, not a real person. <a href="credits.html">Credits</a></p>
   </div>
   </div>
   <div id="start">
@@ -94,7 +151,7 @@
   </footer>
 </section>
 <div id="corner" class="bar" hidden><button type="button" class="back" id="to-briefing">Back</button><a href="./"><img src="./brand/surgineer/lockup-dark.svg" alt="SurgiNeer, to the main page" width="137" height="32"></a></div>
-<p id="prompt" role="status" hidden><kbd>E</kbd> Use robot</p>
+<p id="prompt" role="status" hidden><kbd data-pad="✕">E</kbd> Use robot</p>
 <p id="not-ready" class="prompt" role="status" hidden>The robot is not docked yet. Go to the patient first.</p>
 <p id="guide" class="prompt" role="status" hidden></p>
 <p id="clock" role="timer" hidden></p>
@@ -137,9 +194,9 @@
   <h2><span id="count"></span></h2>
   <ul id="done" class="done"></ul>
   <p id="wrong"></p>
-  <div class="tools"><button id="step-back">Leave the table (Esc)</button></div>
+  <div class="tools"><button id="step-back">Leave the table (<span data-pad="○">Esc</span>)</button></div>
   <p class="note">The steps come from published papers. The size of the openings, their distances and what counts as critical are our design. No surgeon has reviewed them.</p>
-  <p class="note">Without a mouse: arrow keys move the hand, <kbd>Space</kbd> uses the tool. PS4 controller: left stick and Cross; the direction buttons choose a tool.</p>
+  <p class="note">Without a mouse: arrow keys move the hand, <kbd>Space</kbd> uses the tool.</p>
 </section>
 <section class="side" id="robot" data-phase="2" hidden>
   <div class="bar"><button type="button" class="back" id="robot-back">Back</button><a href="./"><img class="logo" src="./brand/surgineer/lockup-dark.svg" alt="SurgiNeer, to the main page" width="137" height="32"></a></div>
@@ -150,19 +207,19 @@
   <div class="p3"><div id="finish-3" class="finish" hidden><p></p><ul></ul><div class="tools"><button type="button" id="see-report">See the result</button></div></div></div>
   <div class="tools p2"><button id="go-3" hidden>Go on to phase 3</button></div>
   <div id="kept" class="p3" hidden><img id="picture" alt="Your picture of the critical view"><p><a id="keep" download="surgineer-critical-view.jpg">Save this picture</a></p></div>
-  <div class="tools p3"><button id="burn" aria-pressed="false">Current (hold F)</button><button id="hint-3">Hint</button></div>
+  <div class="tools p3"><button id="burn" aria-pressed="false">Current (hold <span data-pad="R2">F</span>)</button><button id="hint-3">Hint</button></div>
   <div class="tools p3"><button id="confirm">Confirm critical view</button><button id="help">Stop, ask for help</button></div>
   <div class="tools p2"><button id="lift">Assistant: lift</button><button id="point" aria-pressed="false">Landmarks</button></div>
   <div class="tools p2"><button id="check">Pause and check</button><button id="hint-2">Hint</button></div>
   <h2>Robot</h2>
   <div class="tools">
-    <button id="left">Maryland (1)</button>
-    <button id="right">Hook (2)</button>
-    <button id="scope">Camera (3)</button>
+    <button id="left">Maryland (<span data-pad="←">1</span>)</button>
+    <button id="right">Hook (<span data-pad="→">2</span>)</button>
+    <button id="scope">Camera (<span data-pad="↑">3</span>)</button>
   </div>
   <div class="tools">
     <button id="joint">Single joints</button>
-    <button id="tip">Tip control (T)</button>
+    <button id="tip">Tip control (<span data-pad="△">T</span>)</button>
   </div>
   <p id="hint" class="note"></p>
   <table><tbody id="joints"></tbody></table>
@@ -184,13 +241,12 @@
   <p id="wrong-2" class="p2"></p>
   <p id="wrong-3" class="p3"></p>
   <div class="tools"><button id="fine" aria-pressed="true">Fine graphics</button></div>
-  <div class="tools"><button id="skip-2" class="p2">Skip this phase</button><button id="leave">Leave (Esc)</button></div>
+  <div class="tools"><button id="skip-2" class="p2">Skip this phase</button><button id="leave">Leave (<span data-pad="○">Esc</span>)</button></div>
   <p class="note">The steps come from published papers. The organs come from anatomy atlases of other men; how soft they are, when the duct tears, how far heat spreads and what counts as open or cleared are our design, not measured. No surgeon has reviewed them.</p>
   <p class="note">Anatomy: BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International. Cystic artery: HuBMAP, CC BY 4.0. We changed both.</p>
-  <p class="note">Pointing without a mouse: arrow keys and <kbd>Enter</kbd>. PS4 controller: direction buttons left, right and up choose the hand or the camera; down moves through the buttons and Options presses one. While pointing: left stick and Cross.</p>
-  <p class="note p3">On the PS4 controller, Square is the current while you drive the hook.</p>
-  <p class="note">Hold <kbd>Shift</kbd> to move slowly.</p>
+  <p class="note">Pointing without a mouse: arrow keys and <kbd>Enter</kbd>.</p>
+  <p class="note">Hold <kbd data-pad="L1">Shift</kbd> to move slowly.</p>
 </section>
-<script type="module" src="/src/theatre-page.js"></script>
+<script type="module" src="/src/start.js"></script>
 </body>
 </html>

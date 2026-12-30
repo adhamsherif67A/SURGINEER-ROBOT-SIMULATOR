@@ -1,5 +1,6 @@
 // What the side panels of the phases share: the answer to a move, hints, the steps done and the mistakes.
 import { Vector3 } from 'three';
+import { write } from './device.js';
 import { sound } from './sound.js';
 import { voice } from './voice.js';
 
@@ -8,7 +9,7 @@ const NAMES = { critical: 'Critical injury. ', mistake: 'Mistake. ' };
 /** result: { kind, text } from the rules. */
 export function showAnswer(element, { kind, text }) {
   element.className = `answer ${kind}`;
-  element.textContent = `${NAMES[kind] ?? ''}${text}`;
+  write(element, `${NAMES[kind] ?? ''}${text}`);
   sound.answer(kind);
   voice.say(kind, element.textContent);
 }

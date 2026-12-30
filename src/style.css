@@ -132,6 +132,50 @@ tr.limit td:last-child { font-weight: 600; }
 }
 @media (prefers-reduced-motion: reduce) { .theatre #view { transition: none; } }
 
+/* The keys that work now, or the buttons of the controller. */
+[data-pad]:empty, [data-input="keys"] .pad-only { display: none; }
+#binds { position: fixed; z-index: 1; left: 346px; right: 240px; bottom: 16px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; color: #dfe3ee; font-size: 14px; text-shadow: 0 1px 3px #000; }
+#binds > span { white-space: nowrap; padding: 3px 9px 3px 4px; border-radius: 8px; background: #11131ca6; }
+#binds:empty, #intro:not([hidden]) ~ #binds { display: none; }
+#binds kbd { margin-right: 4px; background: #11131ce6; border-color: #ffffff59; color: #eef0f6; font-size: 13px; padding: 2px 7px; border-radius: 6px; text-shadow: none; }
+#binds kbd:last-of-type { margin-right: 7px; }
+#corner:not([hidden]) ~ #binds { left: 16px; }
+[data-input="pad"] :is(.side, #intro) :is(button, summary):focus { outline: 3px solid #a5e3ea; outline-offset: 2px; }
+
+/* The guide of a level takes the whole page: the demo, and beside it the steps and the tools. */
+#intro:has(#tab-guide:not([hidden])) #words { width: auto; padding: 26px 0 14px; justify-content: flex-start; }
+#intro:has(#tab-guide:not([hidden])) #start { margin-top: 18px; }
+.theatre:not(.phone):has(#intro:not([hidden]) #tab-guide:not([hidden])) #view { opacity: 0; transition: none; }
+#tab-guide { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: 0 clamp(24px, 3vw, 56px); align-items: start; }
+.demo { position: sticky; top: 0; max-width: calc((100vh - 330px) * 16 / 9); }
+.demo video { display: block; width: 100%; height: auto; border-radius: 18px; background: #07090d; }
+#tab-guide ol { margin: 0; padding-left: 20px; }
+#tab-guide li { padding: 0 0 8px 6px; }
+#tab-guide li::marker { color: var(--lamp); font-weight: 600; }
+#tab-guide h3 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: var(--pale); margin: 24px 0 10px; }
+#intro .how { display: grid; grid-template-columns: 142px 1fr; gap: 9px 16px; }
+#intro .how dt { margin: 0; }
+@media (max-width: 860px) {
+  #tab-guide { display: block; }
+  .demo { position: static; max-width: none; margin-bottom: 22px; }
+}
+
+/* A phone reads and watches; the robot is a picture there. */
+.phone { --robot: url('/menu/wire-robot.webp'); }
+.phone[data-level="chips"] { --robot: url('/menu/chips-robot.webp'); }
+.phone[data-level="gears"] { --robot: url('/menu/gears-robot.webp'); }
+.phone[data-level="surgery"] { --robot: url('/menu/surgery-wide.webp'); }
+.phone #view { background: var(--robot) 88% 60% / auto 78% no-repeat; }
+.phone[data-level="surgery"] #view { background: var(--robot) 100% 20% / cover no-repeat; }
+.phone[data-level="surgery"] #intro { background: linear-gradient(90deg, #11131c 30%, #11131cb0 60%, #11131c40); }
+.phone :is(.pick, #audio) { display: none; }
+.phone #enter { margin-bottom: 14px; }
+.phone #part-text { min-height: 0; margin-bottom: 18px; }
+@media (max-width: 860px) {
+  .phone #view { height: 34vh; background-position: 50% 100%; background-size: auto 92%; }
+  .phone[data-level="surgery"] #view { background-position: 50% 30%; }
+}
+
 /* The panel beside the picture, in the same dark. */
 .side, .panel { --soft: #bcc3d4; background: radial-gradient(130% 42% at 0 100%, #1f7f8c4d, #1f7f8c00), radial-gradient(130% 40% at 100% 0, #4c55b84d, #4c55b800), #151823; color: #dfe3ee; border-color: #ffffff1c; color-scheme: dark; }
 :is(.side, .panel) :is(h1, h2) { color: #eef0f6; }
@@ -284,6 +328,11 @@ a.field:hover .go { background: var(--lamp); }
 #account-says:empty { display: none; }
 .results button:disabled { opacity: 0.5; cursor: default; }
 #sign-in { background: var(--pale); border-color: var(--pale); color: #11131c; font-weight: 600; margin-right: 6px; }
+.credits main { max-width: 860px; margin-inline: 0; }
+.credits h2 { margin: 38px 0 10px; }
+.credits ul { margin: 0; padding: 0; list-style: none; }
+.credits li { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.credits b { color: var(--pale); font-weight: 600; }
 .home footer { margin-top: 24px; font-size: 14px; }
 .home footer a { color: var(--lamp); }
 .home footer p { margin: 0 0 6px; max-width: 95ch; }

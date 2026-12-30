@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { AnatomyView } from './anatomy-view.js';
-import { gamepad, held } from './arm-panel.js';
+import { held } from './arm-panel.js';
+import { gamepad } from './device.js';
 import { Dissection, LIFTED, STEPS } from './dissection.js';
 import { askHint, markButtons, ring, showAnswer, showFinish, showSteps } from './phase-panel.js';
 import { sound } from './sound.js';
@@ -99,7 +100,7 @@ export class DissectionView {
     $('kept').hidden = false;
   }
 
-  /** hook: the learner drives the hook now, so Square on the gamepad is its current. */
+  /** hook: the learner drives the hook now, so R2 on the controller is its current. */
   update(dt, hook) {
     this.burning = { current: false, burning: false };
     if (!this.active) return;
@@ -108,7 +109,7 @@ export class DissectionView {
     const arm = cart.arms.PSM1;
     const tip = arm.tipPosition();
     const at = tip.clone().sub(ORGANS);
-    const on = !dissection.finished && (this.pushed || held.has('f') || Boolean(hook && gamepad()?.buttons[2].pressed));
+    const on = !dissection.finished && (this.pushed || held.has('f') || Boolean(hook && gamepad()?.buttons[7].pressed));
 
     // The fat on the hook. It is caught by touch, rises with the hook, and slips off when it is pulled too far.
     if (sheet.caught >= 0) {
