@@ -4,7 +4,7 @@ import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
 import { addGrain } from './load-robot.js';
 
 const $ = (id) => document.getElementById(id);
-export const LAMP = '#f2c572';
+export const LAMP = '#a5e3ea';
 
 export class Labels {
   chosen = null; // the part

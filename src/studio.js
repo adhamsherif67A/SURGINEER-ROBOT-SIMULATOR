@@ -21,14 +21,19 @@ export function tabs(change) {
   return open;
 }
 
-/** A wall with a soft pool of light behind the robot. */
+/** A dark wall with soft coloured light behind the robot. */
 function backdrop() {
   const canvas = Object.assign(document.createElement('canvas'), { width: 1024, height: 640 });
   const pen = canvas.getContext('2d');
-  const light = pen.createRadialGradient(680, 270, 0, 680, 270, 760);
-  for (const [at, colour] of [[0, '#494f58'], [0.35, '#343940'], [0.7, '#22252a'], [1, '#191b1f']]) light.addColorStop(at, colour);
-  pen.fillStyle = light;
+  pen.fillStyle = '#1c1f2b';
   pen.fillRect(0, 0, 1024, 640);
+  for (const [x, y, size, colour] of [[220, 470, 430, '#3a7f88'], [700, 230, 520, '#6b70a8'], [600, 640, 330, '#80587f']]) { // the light of the menu page, greyer because the picture strengthens colours
+    const light = pen.createRadialGradient(x, y, 0, x, y, size);
+    light.addColorStop(0, `${colour}90`);
+    light.addColorStop(1, `${colour}00`);
+    pen.fillStyle = light;
+    pen.fillRect(0, 0, 1024, 640);
+  }
   const picture = pen.getImageData(0, 0, 1024, 640);
   for (let i = 0; i < picture.data.length; i += 4) { // a little noise, or the dark steps show as rings
     const noise = Math.random() * 3 - 1.5;

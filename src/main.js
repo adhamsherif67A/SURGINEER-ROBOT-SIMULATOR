@@ -24,7 +24,7 @@ const gpuInfo = gl.getExtension('WEBGL_debug_renderer_info');
 $('gpu').textContent = gl.getParameter(gpuInfo ? gpuInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#e9eff1');
+scene.background = new THREE.Color('#1b2033');
 const camera = new THREE.PerspectiveCamera(40, 1, 0.005, 2);
 camera.position.set(0.03, 0.07, 0.17);
 const orbit = new OrbitControls(camera, renderer.domElement);

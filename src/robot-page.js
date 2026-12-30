@@ -23,7 +23,7 @@ renderer.shadowMap.enabled = true;
 $('view').append(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#e9eff1');
+scene.background = new THREE.Color('#1b2033');
 const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 20);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.maxPolarAngle = Math.PI * 0.52;
@@ -38,7 +38,7 @@ lamp.shadow.mapSize.set(2048, 2048);
 Object.assign(lamp.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.5, far: 8 });
 lamp.shadow.normalBias = 0.01;
 scene.add(lamp);
-const floor = new THREE.Mesh(new THREE.CircleGeometry(3, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#c7d3d7', roughness: 0.8 }));
+const floor = new THREE.Mesh(new THREE.CircleGeometry(3, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2c3350', roughness: 0.8 }));
 floor.receiveShadow = true;
 scene.add(floor);
 

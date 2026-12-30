@@ -77,7 +77,7 @@ export class Briefing {
     this.labels = new Labels({
       parts: PARTS, root: setup.root, studio: this.studio, points: { entry: this.entry },
       change: (part) => {
-        this.point.material.color.set(!part || part.id === 'entry' ? LAMP : '#6b5730');
+        this.point.material.color.set(!part || part.id === 'entry' ? LAMP : '#46646a');
         this.#describe();
       },
     });

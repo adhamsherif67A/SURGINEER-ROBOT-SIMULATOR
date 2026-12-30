@@ -157,7 +157,7 @@ The Mixkit licences are as listed by Video Shotcraft. Read them on mixkit.co bef
 ## Fonts
 | What | Licence |
 |---|---|
-| [Instrument Serif](https://github.com/Instrument/instrument-serif), large headings, npm `@fontsource/instrument-serif` 6.0.0 | SIL Open Font License 1.1 |
+| [Instrument Serif](https://github.com/Instrument/instrument-serif), headings of the promo video only, npm `@fontsource/instrument-serif` 6.0.0 | SIL Open Font License 1.1 |
 | [Instrument Sans](https://github.com/Instrument/instrument-sans), all other text, npm `@fontsource-variable/instrument-sans` 6.0.0 | SIL Open Font License 1.1 |
 
 The licence texts are in `public/font-licences.txt`. The fonts go out with the site, so nothing is loaded from Google.
