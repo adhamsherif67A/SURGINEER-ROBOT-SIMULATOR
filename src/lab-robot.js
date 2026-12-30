@@ -67,7 +67,7 @@ export class LabRobot {
       const sign = NOW.w < 0 ? -1 : 1;
       WAY.subVectors(place, HOLD);
       TURN.set(NOW.x, NOW.y, NOW.z).multiplyScalar(2 * sign);
-      if (WAY.length() < 1e-5 && TURN.length() < 1e-4) return true;
+      if (WAY.length() < 1e-6 && TURN.length() < 1e-5) return true; // finer than the smallest step of a slow hand
       const columns = names.map((name) => { // what each joint does to the tool
         const { link, axis } = this.joints[name];
         const spin = axis.clone().transformDirection(link.matrixWorld);

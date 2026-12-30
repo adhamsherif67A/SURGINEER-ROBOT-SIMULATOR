@@ -1,0 +1,267 @@
+// What the pages of the lab tasks share: the robot in its lab, steering by tool or by single joints, the two pictures, and the panel.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gamepad, held } from './arm-panel.js';
+import './audio-buttons.js';
+import { buildLab, reflectLab } from './lab-scene.js';
+import { addGrain } from './load-robot.js';
+import { showAnswer } from './phase-panel.js';
+import { LOOKS, Picture } from './picture.js';
+import { KEYS, readSpeeds } from './robot-input.js';
+import { sound } from './sound.js';
+import { fineRelief } from './tissue-look.js';
+import { voice } from './voice.js';
+
+export const $ = (id) => document.getElementById(id);
+export const say = (kind, text) => showAnswer($('answer'), { kind, text });
+/** A message without a sound or a voice. */
+export function write(kind, text) { $('answer').className = `answer ${kind}`; $('answer').textContent = text; }
+export const seconds = (t) => `${t.toFixed(1)} s`;
+
+const EASE = 0.09; // seconds to reach full speed
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Starts a task. What it gives:
+ * robot: a LabRobot. shapes: its .glb. tool: what is steered, an Object3D on the robot. joints: names of the joints that carry it. rest: the pose a 7-joint arm leans to.
+ * root: the task's own things. start: { place, turn } of the tool. views: { near, whole }, each camera place and target.
+ * speeds: { move, turn, joint, slow } in metres and radians per second, slow as a share, chosen for comfort. slowJaw: the same share for the gripper.
+ * steer: labels of the controls when the tool is steered, and only these work. hand: label of the gripper's control, if there is one. how: a text for each way to steer.
+ * eye: { camera, wide, aim(place, turn, away), show(on) } the small picture. show is called before and after it is drawn.
+ * settle(place, turn): moves place out of things, returns a measurement, or null when the tool cannot be there.
+ * grip(speed, dt, place, turn): moves the gripper. locked(): the arm stays still. restart(). tick(dt, { place, turn, m, moving, refused }): one frame, returns what sound.update needs.
+ */
+export async function startLab(task) {
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  } catch (error) {
+    $('answer').textContent = 'This page needs WebGL, the 3D graphics feature of your browser, and it is not available. Try another browser, or turn on hardware acceleration in the browser settings.';
+    throw error;
+  }
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false; // drawn once for both pictures
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  $('view').append(renderer.domElement);
+  const canvas = renderer.domElement;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#0a0f12');
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 12);
+  const orbit = new OrbitControls(camera, canvas);
+  Object.assign(orbit, { minDistance: 0.2, maxDistance: 2.4, maxPolarAngle: Math.PI * 0.55, enablePan: false, keys: {} });
+  const picture = new Picture();
+
+  const { robot, tool, joints, rest = null, speeds, eye } = task;
+  const controls = Object.keys(KEYS);
+  const speed = Object.fromEntries(controls.map((name) => [name, 0]));
+  let start; // joint values
+  let single = false;
+  let fine = true;
+  let ratio = Math.min(devicePixelRatio, 2);
+  let last = 0;
+  let slowFrames = 0;
+  let refused = 0;
+
+  // -------------------------------------------------------------- steering
+
+  const [place, turn, step, spin] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Quaternion()];
+  const [right, near] = [new THREE.Vector3(), new THREE.Vector3()];
+  const uses = (name) => (name === 'jaw' && task.hand) || (single ? controls.indexOf(name) < joints.length : name in task.steer);
+
+  function readTool() {
+    tool.updateWorldMatrix(true, false);
+    place.setFromMatrixPosition(tool.matrixWorld);
+    tool.getWorldQuaternion(turn);
+  }
+
+  /** Moves the arm by one small step. What stands in the way holds the tool back, and the arm gives way. Returns the measurement, or null when the arm stays where it was. */
+  function moveArm(dt) {
+    const before = joints.map((name) => robot.get(name));
+    readTool();
+    if (task.hand) task.grip(speed.jaw, dt, place, turn);
+    if (single) {
+      joints.forEach((name, i) => robot.set(name, before[i] + speed[controls[i]] * speeds.joint * dt));
+      readTool();
+    } else {
+      const v = (name) => (uses(name) ? speed[name] : 0);
+      place.addScaledVector(step.set(0, 0, 0).addScaledVector(right, v('yaw')).addScaledVector(UP, v('pitch')).addScaledVector(near, -v('insertion')).clampLength(0, 1), speeds.move * dt);
+      for (const [axis, value] of [[UP, -v('wrist_yaw')], [near, v('wrist_pitch')], [right, v('roll')]]) if (value) turn.premultiply(spin.setFromAxisAngle(axis, value * speeds.turn * dt));
+    }
+    const wished = step.copy(place);
+    const m = task.settle(place, turn);
+    const free = single && place.distanceToSquared(wished) < 1e-14;
+    const there = m !== null && (free || robot.reach(tool, place, turn, joints, single ? null : rest));
+    const inTime = there && joints.every((name, i) => Math.abs(robot.get(name) - before[i]) <= robot.joints[name].velocity * Math.max(dt, 1 / 60));
+    if (inTime) return m;
+    joints.forEach((name, i) => robot.set(name, before[i]));
+    return null;
+  }
+
+  function steer(dt) {
+    const wish = readSpeeds(held, gamepad());
+    camera.getWorldDirection(near).negate().setY(0).normalize();
+    right.crossVectors(UP, near);
+    let fastest = 0;
+    for (const name of controls) {
+      const slow = !held.has('shift') ? 1 : name === 'jaw' && task.hand ? task.slowJaw : speeds.slow;
+      speed[name] += (wish[name] * slow - speed[name]) * Math.min(1, dt / EASE);
+      if (Math.abs(speed[name]) < 0.0005) speed[name] = 0;
+      if (uses(name)) fastest = Math.max(fastest, Math.abs(speed[name]));
+    }
+    let m = null;
+    const moving = fastest > 0 && !task.locked();
+    if (moving) {
+      const parts = Math.max(1, Math.ceil(dt * fastest * speeds.move / 0.0005)); // half a millimetre at most, so the tool cannot jump over something thin
+      for (let i = 0; i < parts; i++) {
+        const now = moveArm(dt / parts);
+        if (now === null) { refused += dt / parts; break; }
+        refused = 0;
+        m = now;
+      }
+    } else refused = 0;
+    readTool();
+    const heard = task.tick(dt, { place, turn, m, moving, refused: moving && refused > 0.25 });
+    $('stuck').hidden = !(moving && refused > 0.25);
+    return { moving, ...heard };
+  }
+
+  function restart() {
+    joints.forEach((name, i) => robot.set(name, start[i]));
+    for (const name of controls) speed[name] = 0;
+    task.restart();
+  }
+
+  // -------------------------------------------------------------- the panel
+
+  const rows = {};
+  function setSingle(on) {
+    single = on;
+    $('joint').setAttribute('aria-pressed', on);
+    $('tip').setAttribute('aria-pressed', !on);
+    $('how').textContent = on ? task.how.single : task.how.tool;
+    const row = (label, name) => {
+      const tr = document.createElement('tr');
+      const keys = document.createElement('td');
+      for (const key of name ? KEYS[name] : []) keys.append(Object.assign(document.createElement('kbd'), { textContent: key.toUpperCase() }), ' ');
+      const value = document.createElement('td');
+      tr.append(Object.assign(document.createElement('th'), { scope: 'row', textContent: label }), keys, value);
+      return { tr, value };
+    };
+    $('steer').replaceChildren(...[...(on ? [] : Object.entries(task.steer)), ...(task.hand ? [['jaw', task.hand]] : [])].map(([name, label]) => row(label, name).tr));
+    $('joints').replaceChildren(...joints.map((name, i) => (rows[name] = row(`Joint ${i + 1}`, on && controls[i])).tr));
+    $('angles').open = on;
+  }
+
+  function showAngles() {
+    if ($('angles').open) joints.forEach((name, i) => {
+      const { value, lower, upper } = robot.joints[name];
+      const atLimit = Math.min(value - (lower ?? -Infinity), (upper ?? Infinity) - value) < 1e-4;
+      rows[name].value.textContent = `${THREE.MathUtils.radToDeg(value).toFixed(1)}°${atLimit ? ', limit' : ''}`;
+      rows[name].tr.className = `${single && speed[controls[i]] ? 'active' : ''} ${atLimit ? 'limit' : ''}`;
+    });
+  }
+
+  function look(name) {
+    camera.position.set(...task.views[name][0]);
+    orbit.target.set(...task.views[name][1]);
+    for (const id of Object.keys(task.views)) $(id).setAttribute('aria-pressed', id === name);
+  }
+  orbit.addEventListener('start', () => { for (const id of Object.keys(task.views)) $(id).setAttribute('aria-pressed', false); });
+
+  function setFine(on) {
+    fine = fineRelief.value = on;
+    $('fine').setAttribute('aria-pressed', on);
+  }
+
+  // -------------------------------------------------------------- every frame
+
+  const box = { w: 0, h: 0 };
+  function draw() {
+    renderer.shadowMap.needsUpdate = true;
+    LOOKS.bench.focus = camera.position.distanceTo(orbit.target);
+    const render = () => renderer.render(scene, camera);
+    if (fine) picture.draw(renderer, camera, render, 'bench'); else render();
+    readTool();
+    eye.aim(place, turn, near.clone().negate());
+    const [x, y] = [canvas.clientWidth - box.w - 18, canvas.clientHeight - box.h - 18];
+    renderer.setScissorTest(true);
+    renderer.setScissor(x, y, box.w, box.h);
+    renderer.setViewport(x, y, box.w, box.h);
+    eye.show?.(true);
+    renderer.render(scene, eye.camera);
+    eye.show?.(false);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, canvas.clientWidth, canvas.clientHeight);
+  }
+
+  let toggled = false;
+  function frame(now) {
+    const elapsed = last ? now - last : 0;
+    last = now;
+    const dt = Math.min(elapsed, 100) / 1000;
+    const toggle = held.has('t') || Boolean(gamepad()?.buttons[3].pressed);
+    if (toggle && !toggled) setSingle(!single);
+    toggled = toggle;
+    $('pad').textContent = gamepad() ? 'connected' : 'not connected';
+    sound.update(dt, now / 1000, { patient: false, ...steer(dt) });
+    showAngles();
+    orbit.update();
+    draw();
+    // shortcut: a slow computer first loses the fine graphics, then resolution, and never gets the resolution back. Add a full quality setting in step 10.
+    if (!elapsed) return;
+    slowFrames = elapsed > 28 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+    if (slowFrames > 40 && fine) { setFine(false); slowFrames = 0; }
+    else if (slowFrames > 40 && ratio > 0.7) { ratio *= 0.8; slowFrames = 0; resize(); }
+  }
+
+  function resize() {
+    const { clientWidth, clientHeight } = $('view');
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(clientWidth, clientHeight);
+    camera.aspect = clientWidth / clientHeight;
+    camera.updateProjectionMatrix();
+    box.w = Math.round(Math.min(eye.wide, clientWidth * 0.36));
+    box.h = Math.round(box.w / 1.25);
+    Object.assign($('eye').style, { width: `${box.w + 4}px`, height: `${box.h + 4}px` });
+  }
+
+  // -------------------------------------------------------------- start
+
+  scene.add(buildLab());
+  reflectLab(renderer, scene);
+  try {
+    const { scene: shapes } = await new GLTFLoader().loadAsync(task.shapes);
+    const seen = new Set();
+    shapes.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; seen.add(o.material); } });
+    seen.forEach(addGrain);
+    robot.attach(shapes);
+  } catch (error) {
+    $('answer').textContent = 'The robot could not be loaded. Check your connection and reload the page.';
+    throw error;
+  }
+  scene.add(robot.root, task.root);
+  for (let i = 0; i < (rest ? 80 : 1); i++) { // again and again, until a 7-joint arm leans to its rest pose as far as it can
+    if (!robot.reach(tool, task.start.place, task.start.turn, joints, rest)) throw new Error('The start is out of reach');
+  }
+  start = joints.map((name) => robot.get(name));
+
+  $('joint').onclick = () => setSingle(true);
+  $('tip').onclick = () => setSingle(false);
+  $('near').onclick = () => look('near');
+  $('whole').onclick = () => look('whole');
+  $('again').onclick = restart;
+  $('fine').onclick = () => {
+    setFine(!fine);
+    try { localStorage.setItem('fine-graphics', fine); } catch { /* storage is off: the choice lasts until the page is closed */ }
+  };
+  try { setFine(localStorage.getItem('fine-graphics') !== 'false'); } catch { /* storage is off */ }
+  for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, () => { sound.start(); voice.ready = true; }, { once: true }); // browsers want a click or a key first
+  addEventListener('resize', resize);
+  setSingle(false);
+  look('near');
+  resize();
+  restart();
+  renderer.setAnimationLoop(frame);
+  if (import.meta.env.DEV) window.lab = { ...task, camera, orbit, scene, renderer, held, speed, frame, steer, draw };
+}

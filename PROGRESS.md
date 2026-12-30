@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 and 2 are built. Next: lab part 3, chip placement. It needs the owner's go. See "More fields".
+**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 to 3 are built. Next: lab part 4, watch gears. It needs the owner's go. See "More fields".
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -174,7 +174,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Agreed order, each shown to the owner before the next, and before steps 9 and 10:
   1. **Done.** Name, logo, start screen, and the three robots' models.
   2. **Done.** Wire tracing, Franka Emika Panda: move a ring along a bent wire without touching. Distance from the path in mm, touches, time.
-  3. Chip placement, UR3e with Robotiq 2F-85: error in mm and degrees.
+  3. **Done.** Chip placement, UR3e with Robotiq 2F-85: error in mm and degrees.
   4. Watch gears, ABB YuMi with two arms: fit, dropped parts, both hands.
 - Promised: the robots, joints and limits are real. The bench, wire, board and gears are our own design, and the site says so. The tasks are exercises, not real industrial uses. Results are about the simulator, not a real robot. Check each published number in its source before it goes on the screen.
 - `index.html` is the start screen, `theatre.html` surgery, `tissue.html` the old tissue test.
@@ -182,6 +182,18 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Fonts, chosen by the owner from three: Instrument Serif for large headings, Instrument Sans for everything else, also on the room's screens. Set in `src/style.css`. The promo video keeps its old font.
 - Logos: `python tools/logo.py`, 3D pictures with `tools/logo-3d.html?name=precineer`.
 - Not started, waiting for the owner's answer: live robot panel, motion data as CSV, motion scaling and tremor filter.
+
+## Lab part 3: chip placement (2026-12-30)
+- Open `chips.html`. Rules and measuring, without drawing: `src/chip-task.js`, with a `VERSION`. Drawing: `src/chip-view.js`. Page: `src/chip-page.js`. Tests: `test/chip-task.test.js`.
+- `src/lab-page.js` is new: robot, steering, both pictures and the panel for every lab task. `src/wire-page.js` now uses it too, and was played again. Part 4 needs two arms, so `joints` and `tool` must become changeable there.
+- Three real package sizes with the pads of their maker's drawings. The task itself is ours. Factories use machines with suction for this.
+- A chip is good when it is the right way round and no pin is off its pad by more than 25 % of the pin's width. NASA-STD-8739.2 has that limit for the sides and the toe. We use it for the heel too.
+- The fingers take a chip only at its two ends without pins. Up to 12 degrees crooked they turn it straight. They push a chip that is not in the middle. A chip let go from more than 2 mm up counts as a drop.
+- The fingertips move down a little as they close, as on the real gripper. When the learner steers the gripper, the arm makes up for it. With single joints it does not.
+- The small picture leaves the robot out and shows the fingertips as lines. No real camera could see this.
+- Played by a script with the page's own keys: three good chips in 82 s, 0.02 to 0.08 mm off. Also tried: a chip beside its pads, the wrong way round, a drop, picking up again, closing crooked and on the pins, the floor, the side of the board, single joints. Nobody has played it by hand, and no real PS4 controller was used.
+- One picture, 1665 x 1350, Intel UHD: 82 ms fine, 33 ms plain. NVIDIA is not measured.
+- Not modelled: the arm's 0.03 mm and the fingers' 0.4 mm error, grip force, solder paste, bent pins, links of the arm that hit something, and a chip that tips over an edge. Results are not saved yet: that is step 9.
 
 ## Lab part 2: wire tracing (2026-12-30)
 - Open `wire.html`. Rules and measuring, without drawing: `src/wire-task.js`, with a `VERSION` for later scores. Drawing: `src/wire-view.js`. Page: `src/wire-page.js`. The lab room, for all lab tasks: `src/lab-scene.js`. Arm steering for any tool and robot: `reach` in `src/lab-robot.js`. Sound and voice buttons, shared with surgery: `src/audio-buttons.js`. Tests: `test/wire-task.test.js`.

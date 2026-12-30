@@ -7,7 +7,8 @@ A free, browser-based simulator for precise work with robot arms. It is an early
 
 - **SurgiNeer, surgery:** robot-assisted gallbladder removal up to the critical view of safety. Three phases can be played. The score is still being built.
 - **Wire tracing:** guide a ring along a bent wire with a Franka Emika Panda. It counts touches, time and distance from the middle.
-- **Chip placement** (UR3e) and **watch gears** (ABB YuMi) are being built. Only the robots are ready.
+- **Chip placement:** set three chips on a circuit board with a UR3e and a Robotiq 2F-85 gripper. It measures how far each chip and its pins are off.
+- **Watch gears** (ABB YuMi) is being built. Only the robot is ready.
 
 **No surgeon has reviewed this project.** It is not clinical training, and a score will be practice feedback, not proof of skill.
 
