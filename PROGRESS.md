@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 6 and the promo video are built. Next: step 7, critical view of safety. It needs the owner's go.
+**Status, 2026-12-30:** steps 1 to 7 and the promo video are built. Next: step 8, hints, sound and voice. It needs the owner's go.
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -37,8 +37,8 @@ Each ends with a commit and something the owner can open.
 3. **Done.** Theatre: VA room, walking, collisions, "E - Use robot".
 4. **Done.** Close the gaps in the surgical sources and find licensed anatomy models. Owner approves the step list.
 5. **Done.** Access phase: hand steps, ports, docking.
-6. Exposure phase, with automated assistants.
-7. Critical view phase: dissection, bleeding and injury consequences, the three criteria.
+6. **Done.** Exposure phase, with automated assistants.
+7. **Done.** Critical view phase: dissection, bleeding and injury consequences, the three criteria.
 8. Hints, sound and voice. **Done early, on the owner's request:** briefing screen, arm anatomy panel, medical/engineering switch.
 9. Results, versioned scoring, accounts.
 10. Credits, phone version (explanations only), test on a mid-range laptop, publish.
@@ -134,8 +134,19 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - The atlas parts fit together within 0.2 mm. The atlas liver has no Rouviere's sulcus, so we carved one. The atlas duct is only 11 mm long, so the moving one is 24 mm.
 - The endoscope now looks 30 degrees down, and the learner can drive it (key 3). Instruments stop at the liver, the bowel and the main duct. They pass through the gallbladder.
 - One picture of the moving organs takes about 1.7 ms to work out on this laptop.
-- Limits: no bowel loops, no diaphragm detail. The picture stays level when the endoscope rolls. The assistant does one fixed movement. The hook cannot cut yet. In the back view the fatty sheet lies partly over the main duct.
+- Limits: no bowel loops, no diaphragm detail. The picture stays level when the endoscope rolls. The assistant does one fixed movement. In the back view the fatty sheet lies partly over the main duct.
 - Not tested: a real PS4 controller, and how hard the pulling is for a person. It was played by a script.
+
+## Step 7 result (2026-12-30)
+- After exposure, "Go on to phase 3" opens the critical view phase in the same panel. The hook catches fat by touch, lifts it like a tent, and cuts with a short burst: hold F, the Current button, or Square on the PS4 controller. "Stop, ask for help" is a safe ending without the critical view.
+- Rules, without 3D: `src/dissection.js`, tested in `test/dissection.test.js`. Panel and hook: `src/dissection-view.js`. The fat, the smoke, blood and bile: `src/anatomy-view.js`. Strands to the liver: `Organs.strandsAt` and `freed`. Phase 2 goes on underneath: grip, pull and tear.
+- Injuries come from distance: heat reaches further with time and without lifting. The main duct and the right hepatic artery are the atlas's own, hidden under the peritoneum.
+- "Confirm" keeps a picture of the view in the page, with a link to save it. Nothing is sent anywhere.
+- Changed from step 6: the stomach and duodenum lie 6 mm lower, the hook waits in view instead of inside the stomach, and the bowel gives way to the shaft, so there only the last 15 mm of an instrument is stopped. A search tree (three-mesh-bvh) made that check fall from 4.3 ms to 0.01 ms.
+- Played from start to end by a script at the real speed of the arms: about 50 bites, critical view reached. Between runs the script made no mistake, or one or two small ones. Injuries, pressing, burning in blood and asking for help were tried too.
+- Speed, 1590 x 1080, Intel UHD: 98 ms fine and 46 ms plain, against 95 and 48 ms before this step. The NVIDIA card is not measured.
+- Limits: fat is a thin sheet that disappears in bites, not a solid. Strands to the liver are not drawn. The shaft can sink into the stomach. In the back view the Maryland hides part of the artery. No suction by the learner: the assistant rinses by itself. No sound yet (step 8). The 20 minutes and the score come in step 9.
+- Not tested: a person playing it, a real PS4 controller.
 
 ## Promo video (2026-12-30)
 - Second version, 84 seconds, 1920 x 1080, in `promo/`. The owner found the first one (49 seconds, "Cat Walk") not professional enough and chose the music for this one: "Convergence" by Scott Buckley. All pictures of the room, the robot and the organs are filmed in the simulator. The result is in the documentation folder, `Videos/surgineer-promo.mp4`. The first version is kept there as `surgineer-promo-version-1.mp4`.

@@ -99,7 +99,7 @@ The VA plan shows the robot at the patient's feet. We follow the papers instead,
 |---|---|
 | [Three.js](https://www.npmjs.com/package/three) 0.188.0 | MIT |
 | [Vite](https://www.npmjs.com/package/vite), build tool only | MIT |
-| [three-mesh-bvh](https://www.npmjs.com/package/three-mesh-bvh), used only to pre-calculate the light | MIT |
+| [three-mesh-bvh](https://www.npmjs.com/package/three-mesh-bvh), used to pre-calculate the light, and in the site to find what an instrument touches | MIT |
 | Tissue method: [XPBD, Macklin et al. 2016](https://doi.org/10.1145/2994258.2994272) | Published method; the code is our own |
 | [Firebase Spark plan](https://firebase.google.com/pricing) | No billing account. 50K sign-in users a month; Firestore 1 GiB, 50K reads and 20K writes a day |
 | [Supabase Free](https://supabase.com/pricing) | 50K users a month, 500 MB. Pauses after 1 week without activity |

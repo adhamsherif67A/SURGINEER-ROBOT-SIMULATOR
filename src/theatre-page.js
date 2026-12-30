@@ -3,6 +3,7 @@ import { ArmPanel, gamepad, held } from './arm-panel.js';
 import { AnatomyView } from './anatomy-view.js';
 import { Briefing } from './briefing.js';
 import { dressCart } from './cart-details.js';
+import { DissectionView } from './dissection-view.js';
 import { Docking } from './docking.js';
 import { ExposureView } from './exposure-view.js';
 import { FieldView } from './field-view.js';
@@ -48,6 +49,7 @@ let parts;
 let anatomy;
 let table;
 let exposure;
+let dissection;
 let mode = 'intro'; // intro, walk, moving (between two others), robot, table
 let dimGoal = 1;
 let dimNow = 1;
@@ -214,6 +216,7 @@ function frame(now) {
   } else if (mode === 'robot') {
     if (exposure.pointing) { if (cross) exposure.press(); } else exposure.guard(panel.arm, () => panel.update(dt));
     exposure.update(dt, exposure.pointing ? [stick(pad?.axes[0]), stick(pad?.axes[1])] : [0, 0]);
+    dissection.update(dt, panel.arm === cart.arms.PSM1);
     if (padLeft) pickArm('PSM2');
     if (padRight) pickArm('PSM1');
     if (padUp) pickArm('ECM');
@@ -307,6 +310,7 @@ canvas.tabIndex = -1;
 table = new TableView({ room, field, docking: new Docking(cart, cables), moveCables, canvas, onLeave: () => useTable(false) });
 scene.add(table.root);
 exposure = new ExposureView({ field, cart, canvas });
+dissection = new DissectionView({ field, cart, canvas, exposure, draw: () => field.draw(renderer, scene) });
 cart.root.updateMatrixWorld(true);
 moveCables();
 room.refreshShadows();
@@ -335,4 +339,4 @@ $('status').textContent = '';
 $('enter').hidden = false;
 $('enter').focus();
 renderer.setAnimationLoop(frame);
-if (import.meta.env.DEV) window.theatre = { me, table, exposure, pickArm, panel, stats, renderer, camera, room, cart, field, briefing, setDim: (v) => { dimGoal = v; }, mode: () => mode };
+if (import.meta.env.DEV) window.theatre = { me, table, exposure, dissection, pickArm, panel, stats, renderer, camera, room, cart, field, briefing, setDim: (v) => { dimGoal = v; }, mode: () => mode };

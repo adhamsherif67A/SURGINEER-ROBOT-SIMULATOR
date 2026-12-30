@@ -23,8 +23,9 @@ export const fineRelief = { value: true };
  * grain: height of the fine relief, metres. lumps: [height in metres, number per metre] of fat lobules.
  * waves: height of the wide, shallow unevenness, metres. vessels: how many more of them, in the same space.
  * swell: how far the lobules push the surface itself out, metres. wetness: strength of the film of fluid.
+ * ragged: the surface is gone where the attribute open is low, with an uneven, singed edge.
  */
-export function wet(color, second, { tint = 1, spots = 260, grain = 0.00004, waves = 0.00025, vessels = 1, lumps = [0, 1], swell = 0, roughness = 0.5, veins = 0, wetness = 0.5, ...rest } = {}) {
+export function wet(color, second, { tint = 1, spots = 260, grain = 0.00004, waves = 0.00025, vessels = 1, lumps = [0, 1], swell = 0, roughness = 0.5, veins = 0, wetness = 0.5, ragged = false, ...rest } = {}) {
   const material = new MeshPhysicalMaterial({ color, roughness, clearcoat: wetness, clearcoatRoughness: 0.24, envMapIntensity: 0.12, ...rest });
   const other = new Color(second);
   const [high, many] = lumps;
@@ -46,6 +47,7 @@ float height(vec3 p, float near) {
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   float tone = layers(vRest * ${n(spots)});
+  ${ragged ? 'float edge = vOpen - 0.2 - 0.4 * layers(vRest * 900.0);\n  if (edge < 0.0) discard;' : ''}
   diffuseColor.rgb = mix(diffuseColor.rgb, other, ${n(tint)} * smoothstep(0.3, 0.75, tone));
   ${high ? `diffuseColor.rgb *= mix(vec3(0.86, 0.68, 0.55), vec3(1.0), smoothstep(0.0, 0.7, lobule(vRest * ${n(many)})));` : ''}
   ${veins ? `
@@ -55,6 +57,7 @@ float height(vec3 p, float near) {
   float small = 1.0 - smoothstep(0.0, 0.05 * some, abs(cloud(way * ${n(330 * vessels)} + 3.0) - 0.5));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.015, 0.02), ${n(veins)} * some * max(big, 0.55 * small));` : ''}
   diffuseColor.rgb *= mix(0.3, 1.0, smoothstep(0.05, 0.75, vOpen));
+  ${ragged ? 'diffuseColor.rgb *= mix(vec3(0.42, 0.27, 0.2), vec3(1.0), smoothstep(0.0, 0.14, edge));' : ''}
 }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor *= mix(0.65, 1.3, cloud(vRest * 210.0 + 17.0)); // wetter and drier places`)
@@ -81,6 +84,6 @@ roughnessFactor *= mix(0.65, 1.3, cloud(vRest * 210.0 + 17.0)); // wetter and dr
 }
 #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => `wet ${[tint, spots, grain, waves, vessels, lumps, swell, veins]}`;
+  material.customProgramCacheKey = () => `wet ${[tint, spots, grain, waves, vessels, lumps, swell, veins, ragged]}`;
   return material;
 }

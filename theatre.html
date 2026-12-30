@@ -66,7 +66,7 @@
     <p class="fine">Test pages: <a href="robot.html">robot</a>, <a href="index.html">tissue</a>.</p>
   </div>
   <footer>
-    <p><b>Early version.</b> You can do phase 1, access, and phase 2, exposure. Phase 3, the timer and the score are still being built.</p>
+    <p><b>Early version.</b> You can do all three phases. The timer and the score are still being built.</p>
     <p>A score here will be practice feedback, not a judgement of competence. No surgeon has reviewed this simulator. The room follows a US Veterans Affairs template and is not a scan. The patient is computer-made, not a real person.</p>
   </footer>
 </section>
@@ -98,13 +98,19 @@
   <p class="note">The steps come from published papers. The size of the openings, their distances and what counts as critical are our design. No surgeon has reviewed them.</p>
   <p class="note">Without a mouse: arrow keys move the hand, <kbd>Space</kbd> uses the tool. PS4 controller: left stick and Cross; the direction buttons choose a tool.</p>
 </section>
-<section class="side" id="robot" hidden>
+<section class="side" id="robot" data-phase="2" hidden>
   <img class="logo" src="./brand/lockup-light.svg" alt="SurgiNeer" width="137" height="32">
-  <h1>Phase 2: exposure</h1>
+  <h1 class="p2">Phase 2: exposure</h1>
+  <h1 class="p3">Phase 3: critical view of safety</h1>
   <p id="told" class="answer" role="status"></p>
-  <div id="finish-2" class="finish" hidden><p></p><ul></ul></div>
-  <div class="tools"><button id="lift">Assistant: lift</button><button id="point" aria-pressed="false">Landmarks</button></div>
-  <div class="tools"><button id="check">Pause and check</button><button id="hint-2">Hint</button></div>
+  <div class="p2"><div id="finish-2" class="finish" hidden><p></p><ul></ul></div></div>
+  <div class="p3"><div id="finish-3" class="finish" hidden><p></p><ul></ul></div></div>
+  <div class="tools p2"><button id="go-3" hidden>Go on to phase 3</button></div>
+  <div id="kept" class="p3" hidden><img id="picture" alt="Your picture of the critical view"><p><a id="keep" download="surgineer-critical-view.jpg">Save this picture</a></p></div>
+  <div class="tools p3"><button id="burn" aria-pressed="false">Current (hold F)</button><button id="hint-3">Hint</button></div>
+  <div class="tools p3"><button id="confirm">Confirm critical view</button><button id="help">Stop, ask for help</button></div>
+  <div class="tools p2"><button id="lift">Assistant: lift</button><button id="point" aria-pressed="false">Landmarks</button></div>
+  <div class="tools p2"><button id="check">Pause and check</button><button id="hint-2">Hint</button></div>
   <h2>Robot</h2>
   <div class="tools">
     <button id="left">Maryland (1)</button>
@@ -117,20 +123,29 @@
   </div>
   <p id="hint" class="note"></p>
   <table><tbody id="joints"></tbody></table>
+  <dl class="p3">
+    <dt>On the hook</dt><dd id="on-hook">-</dd>
+    <dt>Fat gone, front</dt><dd id="gone-front">-</dd>
+    <dt>Fat gone, back</dt><dd id="gone-back">-</dd>
+    <dt>Lower third freed</dt><dd id="gone-bed">-</dd>
+  </dl>
   <dl>
     <dt>Angle between the ducts</dt><dd id="angle">-</dd>
     <dt>Cystic duct length</dt><dd id="strain">-</dd>
     <dt>Tip past entry point</dt><dd id="depth">-</dd>
     <dt>Shaft off entry point</dt><dd id="error">-</dd>
   </dl>
-  <h2><span id="count-2"></span></h2>
-  <ul id="done-2" class="done"></ul>
-  <p id="wrong-2"></p>
+  <h2><span id="count-2" class="p2"></span><span id="count-3" class="p3"></span></h2>
+  <ul id="done-2" class="done p2"></ul>
+  <ul id="done-3" class="done p3"></ul>
+  <p id="wrong-2" class="p2"></p>
+  <p id="wrong-3" class="p3"></p>
   <div class="tools"><button id="fine" aria-pressed="true">Fine graphics</button></div>
-  <div class="tools"><button id="skip-2">Skip this phase</button><button id="leave">Leave (Esc)</button></div>
-  <p class="note">The steps come from published papers. The organs come from anatomy atlases of other men; how soft they are, when the duct tears and what counts as open are our design, not measured. No surgeon has reviewed them.</p>
+  <div class="tools"><button id="skip-2" class="p2">Skip this phase</button><button id="leave">Leave (Esc)</button></div>
+  <p class="note">The steps come from published papers. The organs come from anatomy atlases of other men; how soft they are, when the duct tears, how far heat spreads and what counts as open or cleared are our design, not measured. No surgeon has reviewed them.</p>
   <p class="note">Anatomy: BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International. Cystic artery: HuBMAP, CC BY 4.0. We changed both.</p>
   <p class="note">Pointing without a mouse: arrow keys and <kbd>Enter</kbd>. PS4 controller: direction buttons left, right and up choose the hand or the camera; down moves through the buttons and Options presses one. While pointing: left stick and Cross.</p>
+  <p class="note p3">On the PS4 controller, Square is the current while you drive the hook.</p>
   <p class="note">Hold <kbd>Shift</kbd> to move slowly.</p>
 </section>
 <script type="module" src="/src/theatre-page.js"></script>

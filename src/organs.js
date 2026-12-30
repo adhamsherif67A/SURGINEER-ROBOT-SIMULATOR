@@ -1,6 +1,6 @@
 // The moving organs of phase 2: a soft gallbladder on the liver, its duct and its artery. No drawing here.
 // Metres. x is the patient's right, y his front, z his head. The origin is where the cystic duct meets the main duct.
-import { Quaternion, Vector3 } from 'three';
+import { Line3, Quaternion, Vector3 } from 'three';
 import places from './anatomy-places.json' with { type: 'json' };
 import { Tissue } from './tissue.js';
 
@@ -56,9 +56,11 @@ export class Organs {
     const vertex = all.map((p, i) => i).filter((i) => bed[i] && all[i].distanceTo(neck) > 0.012); // the neck hangs free
     this.anchors = Float32Array.from(vertex.flatMap((i) => all[i].toArray()));
     this.tissue = new Tissue(Float32Array.from([...positions, ...extra.flatMap((p) => p.toArray())]), indices, {
-      bed: null, gravity: DOWN.toArray(), links: { vertex, anchor: this.anchors }, edges, fixed, tearStretch: Infinity, // shortcut: the bed never tears here, step 7 opens it
+      bed: null, gravity: DOWN.toArray(), links: { vertex, anchor: this.anchors }, edges, fixed, tearStretch: Infinity, // the bed never tears by pulling, only the hook opens it
     });
     this.rest = this.tissue.pos.slice();
+    const axis = vec(places.fundus).sub(neck);
+    this.lower = vertex.map((i, n) => n).filter((n) => all[vertex[n]].clone().sub(neck).dot(axis) < axis.lengthSq() / 3); // the strands under the lower third
     this.turn = new Quaternion();
   }
 
@@ -133,6 +135,37 @@ export class Organs {
     if (!this.tissue.grabAt(...p, 'learner')) return null;
     this.tissue.grabs.learner.offset = p.clone().sub(at);
     return this.point(best[1]).distanceTo(this.neck) < 0.017 ? 'neck' : 'body';
+  }
+
+  /** The strands to the liver that a bite of the hook reaches. */
+  strandsAt(at, reach) {
+    const { linkVertex, linkAnchor, linkAlive } = this.tissue;
+    const [strand, p] = [new Line3(), new Vector3()];
+    return [...linkVertex.keys()].filter((n) => {
+      if (!linkAlive[n]) return false;
+      strand.set(this.point(linkVertex[n], strand.start), strand.end.fromArray(linkAnchor, 3 * n));
+      return strand.closestPointToPoint(at, true, p).distanceTo(at) < reach;
+    });
+  }
+
+  /** Share of the strands under the lower third that are cut. */
+  get freed() { return this.lower.filter((n) => !this.tissue.linkAlive[n]).length / this.lower.length; }
+
+  /** How deep a place is inside the gallbladder, in metres, measured to its nearest point. 0 outside. */
+  depthIn(at) {
+    const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
+    let near = Infinity;
+    for (let i = 0; i < this.count; i++) near = Math.min(near, this.point(i, a).distanceTo(at));
+    // Seen from inside, the closed surface fills the whole sphere around the place. This also holds near folds, where the direction of the surface misleads.
+    let sphere = 0;
+    const { tris } = this.tissue;
+    for (let t = 0; t < tris.length; t += 3) {
+      this.point(tris[t], a).sub(at); this.point(tris[t + 1], b).sub(at); this.point(tris[t + 2], c).sub(at);
+      const [x, y, z] = [a.length(), b.length(), c.length()];
+      const below = x * y * z + a.dot(b) * z + a.dot(c) * y + b.dot(c) * x;
+      sphere += 2 * Math.atan2(a.dot(b.cross(c)), below);
+    }
+    return sphere > 2 * Math.PI ? near : 0;
   }
 
   /** at: where the jaws are now. */

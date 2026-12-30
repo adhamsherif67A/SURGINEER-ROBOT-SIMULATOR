@@ -105,6 +105,9 @@ tr.limit td:last-child { font-weight: 600; }
 .answer.good { border-color: #1e7a4a; background: #e8f4ed; }
 .answer.mistake { border-color: #b86a00; background: #fbf0df; }
 .answer.critical { border-color: #b3261e; background: #fbe6e4; font-weight: 600; }
+[data-phase="2"] .p3, [data-phase="3"] .p2 { display: none; }
+#kept img { display: block; width: 100%; border-radius: 4px; margin: 0 0 4px; }
+#burn { touch-action: none; user-select: none; }
 .finish p { font-weight: 600; margin: 0; }
 .finish ul { margin: 6px 0 12px; padding-left: 18px; font-size: 14px; }
 #tilt .note { margin: -4px 0 12px; }

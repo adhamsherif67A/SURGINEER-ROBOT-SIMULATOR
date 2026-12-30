@@ -1,9 +1,10 @@
 import {
-  BufferAttribute, BufferGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, Group, LineCurve3, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  Quaternion, Raycaster, SphereGeometry, TubeGeometry, Vector3,
+  BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, CylinderGeometry, DoubleSide, Group, Line3, LineCurve3, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  Quaternion, Raycaster, SphereGeometry, Sprite, SpriteMaterial, TubeGeometry, Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { deinterleaveGeometry } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
 import places from './anatomy-places.json' with { type: 'json' };
 import { INSIDE, makePool } from './field-view.js';
 import { Organs } from './organs.js';
@@ -13,7 +14,7 @@ import { wet } from './tissue-look.js';
 const vec = (a) => new Vector3(...a);
 const UP = new Vector3(0, 1, 0);
 const FRONT = new Vector3(0.05, 0.75, -0.66).normalize(); // out of the triangle, towards the endoscope
-const SUNK = new Vector3(-0.012, -0.007, -0.014); // with his head and right side up, the stomach and duodenum sink away from the liver. How far is ours
+const SUNK = new Vector3(-0.012, -0.013, -0.014); // with his head and right side up, the stomach and duodenum sink away from the liver. How far is ours
 
 const TISSUE = {
   liver: wet('#5e2018', '#4a140f', { spots: 420, grain: 0.00005, roughness: 0.5, wetness: 0.55 }),
@@ -22,7 +23,7 @@ const TISSUE = {
   duodenum: wet('#b0604f', '#9a4a40', { spots: 190, grain: 0.00006, waves: 0.0007, veins: 0.5 }),
   stomach: wet('#b56a58', '#9f5347', { spots: 150, grain: 0.00006, waves: 0.0009, veins: 0.5 }),
 };
-const FAT = wet('#e2bd6a', '#d3a052', { spots: 300, grain: 0.00005, lumps: [0.0006, 330], swell: 0.0011, veins: 0.5, side: DoubleSide });
+const FAT = wet('#e2bd6a', '#d3a052', { spots: 300, grain: 0.00005, lumps: [0.0006, 330], swell: 0.0011, veins: 0.5, side: DoubleSide, ragged: true });
 const DUCT = wet('#8f9a5a', '#a5a468', { spots: 200, grain: 0.00003, veins: 0.4 });
 const ARTERY = wet('#a8322a', '#bc4a3c', { spots: 200, grain: 0.00003 });
 const NODE = wet('#a0584c', '#b8705c', { spots: 300, grain: 0.00004 });
@@ -52,6 +53,8 @@ class Sheet {
   constructor() {
     this.rows = 44;
     this.around = 56;
+    this.pulled = new Vector3(); // how far the hook has lifted the place it caught
+    this.caught = -1;
     const index = [];
     const rest = [];
     for (let r = 0; r <= this.rows; r++) for (let a = 0; a <= this.around; a++) {
@@ -64,8 +67,53 @@ class Sheet {
     g.setAttribute('rest', new BufferAttribute(Float32Array.from(rest), 3));
     g.setAttribute('open', new BufferAttribute(new Float32Array(rest.length / 3).fill(1), 1));
     g.setIndex(index);
+    this.triangles = index;
+    this.base = new Float32Array(rest.length); // the places without the hook
     this.mesh = new Mesh(g, FAT);
   }
+
+  get left() { return this.mesh.geometry.attributes.open; }
+
+  /** The nearest place with fat on it, and how far it is. */
+  nearest(at) {
+    let best = { distance: Infinity, i: -1 };
+    const p = new Vector3();
+    for (let i = 0; i < this.left.count; i++) {
+      if (this.left.getX(i) < 0.4) continue;
+      const distance = p.fromArray(this.base, 3 * i).distanceTo(at);
+      if (distance < best.distance) best = { distance, i };
+    }
+    return best;
+  }
+
+  /** Takes a bite of fat around a place, on that side of the sheet only. */
+  cut(i, reach) {
+    const [middle, p] = [new Vector3().fromArray(this.base, 3 * i), new Vector3()];
+    const side = Math.sin(angle(i));
+    const { left } = this;
+    this.#remove([...Array(left.count).keys()].filter((k) => row(i) >= THIN || Math.sin(angle(k)) * side >= -0.05), (k) => Math.min(left.getX(k), MathUtils.smoothstep(p.fromArray(this.base, 3 * k).distanceTo(middle), 0.75 * reach, 1.2 * reach)));
+  }
+
+  #remove(places, rest) {
+    const { left } = this;
+    for (const k of places) {
+      left.setX(k, rest(k));
+      if (k % 57 === 0) left.setX(k + 56, left.getX(k)); // the sheet closes on itself here
+    }
+    left.needsUpdate = true;
+    const index = [];
+    for (let t = 0; t < this.triangles.length; t += 3) {
+      const corners = this.triangles.slice(t, t + 3);
+      if (corners.some((k) => left.getX(k) > 0.2)) index.push(...corners); // no shadow and no touch where nothing is left
+    }
+    this.mesh.geometry.setIndex(index);
+  }
+
+  /** The last shreds of what had to be cleared come away. */
+  tidy() { this.#remove(ALL, () => 0); }
+
+  /** Share of a part that is gone. */
+  gone(part) { return PARTS[part].filter((i) => this.left.getX(i) < 0.4).length / PARTS[part].length; }
 
   /** medial, lateral: the two edges, from the junction of the ducts up to the liver. */
   follow(medial, lateral, over) {
@@ -90,6 +138,14 @@ class Sheet {
         p.setXYZ(i++, at.x, at.y, at.z);
       }
     }
+    this.base.set(p.array);
+    if (this.caught >= 0) { // the fat rises like a tent where the hook lifts it
+      const top = b.fromArray(this.base, 3 * this.caught);
+      for (i = 0; i < p.count; i++) {
+        const share = Math.exp(-((at.fromArray(this.base, 3 * i).distanceTo(top) / 0.0032) ** 2));
+        if (share > 0.01) p.setXYZ(i, ...at.addScaledVector(this.pulled, share));
+      }
+    }
     p.needsUpdate = true;
     this.mesh.geometry.computeVertexNormals();
     const { normal } = this.mesh.geometry.attributes;
@@ -100,6 +156,20 @@ class Sheet {
     }
   }
 }
+
+/** Which parts of the fatty sheet a phase asks for. Places around the sheet run from the edge at the gallbladder over the front to the main duct, and back behind it. */
+const row = (i) => Math.floor(i / 57);
+const angle = (i) => (2 * Math.PI * (i % 57)) / 56;
+const [LATERAL, BOTTOM, TOP] = [-0.05, 10, 42]; // ours: the fat nearer the main duct, or up at the vessels of the liver, stays
+const THIN = 34; // from here up only a thin strip wraps the artery, and a bite goes through both sides
+const cells = (test) => Array.from({ length: 45 * 57 }, (_, i) => i).filter((i) => i % 57 < 56 && test(row(i), Math.cos(angle(i)), Math.sin(angle(i))));
+const PARTS = {
+  front: cells((r, c, s) => r > BOTTOM && r < TOP && c > LATERAL && s > 0.1),
+  back: cells((r, c, s) => r > BOTTOM && r < THIN && c > LATERAL && s < -0.1),
+  window: cells((r, c, s) => c > 0.05 && r > 13 && r < TOP && (r > 25 || c < 0.8) && Math.abs(s) > 0.1), // the space between duct and artery, and the strip on the artery
+};
+
+const ALL = cells((r, c) => r > BOTTOM && c > LATERAL);
 
 /** The assistant's grasper: a shaft from the helper's port and two jaws. The origin is between the jaws, and the shaft points up. */
 function makeGrasper() {
@@ -113,6 +183,20 @@ function makeGrasper() {
     return jaw;
   });
   return new Group().add(shaft, ...jaws);
+}
+
+/** Soft grey puffs that wait unseen until the hook burns. */
+function makeSmoke() {
+  if (typeof document === 'undefined') return []; // the tests have no page
+  const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+  const pen = canvas.getContext('2d');
+  const shade = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
+  shade.addColorStop(0, '#ffffff');
+  shade.addColorStop(1, '#ffffff00');
+  pen.fillStyle = shade;
+  pen.fillRect(0, 0, 64, 64);
+  const map = new CanvasTexture(canvas);
+  return Array.from({ length: 10 }, () => Object.assign(new Sprite(new SpriteMaterial({ map, color: '#c9c4bd', opacity: 0, depthWrite: false })), { visible: false }));
 }
 
 /** Everything the endoscope sees of the patient, and the assistant's grasper. */
@@ -135,6 +219,10 @@ export class AnatomyView {
       if (name !== 'gallbladder') g.setAttribute('rest', g.attributes.position);
       g.computeVertexNormals();
       this.meshes[name] = new Mesh(g, material);
+      if (name !== 'gallbladder') { // these keep their shape, so a search tree finds what an instrument touches quickly
+        g.boundsTree = new MeshBVH(g);
+        this.meshes[name].raycast = acceleratedRaycast;
+      }
       this[name === 'liver' ? 'liver' : 'root'].add(this.meshes[name]);
       if (name === 'stomach' || name === 'duodenum') this.meshes[name].position.copy(SUNK);
     }
@@ -158,6 +246,15 @@ export class AnatomyView {
     this.root.add(this.grasper);
     this.port = HELPER.clone().sub(ORGANS);
 
+    // The main duct and the right hepatic artery lie hidden under the peritoneum. Only heat needs their places, and only where the sheet covers them.
+    for (const name of ['mainDuct', 'artery']) {
+      const p = shapes[name].attributes.position;
+      this[`${name}Points`] = Array.from({ length: p.count }, (_, i) => new Vector3().fromBufferAttribute(p, i)).filter((q) => q.x > -0.014 && q.z > -0.02 && q.z < 0.03);
+    }
+    this.pools = [];
+    this.smoke = makeSmoke();
+    if (this.smoke.length) this.root.add(...this.smoke);
+
     this.marks = new Group(); // what the learner has found
     this.root.add(this.marks);
     this.root.traverse((o) => { o.layers.set(INSIDE); o.castShadow = o.receiveShadow = true; });
@@ -168,7 +265,17 @@ export class AnatomyView {
 
   /** at: where the learner's jaws are, in the room, or null. */
   update(dt, at = null) {
-    if (this.pool) for (const axis of ['x', 'z']) this.pool.scale[axis] += (1 - this.pool.scale[axis]) * Math.min(1, 2.5 * dt); // the bile spreads
+    for (const pool of [...this.pools]) { // it spreads, or the assistant rinses it away
+      const { goal, speed } = pool.userData;
+      for (const axis of ['x', 'z']) pool.scale[axis] += (goal - pool.scale[axis]) * Math.min(1, speed * dt);
+      if (goal === 0 && pool.scale.x < 0.03) { this.root.remove(pool); this.pools.splice(this.pools.indexOf(pool), 1); }
+    }
+    for (const puff of this.smoke) {
+      puff.material.opacity = Math.max(0, puff.material.opacity - 0.22 * dt);
+      puff.visible = puff.material.opacity > 0;
+      puff.position.y += 0.012 * dt;
+      puff.scale.addScalar(0.009 * dt);
+    }
     const { organs } = this;
     if (at) organs.pullTo(at.clone().sub(ORGANS), dt);
     else organs.update(dt);
@@ -186,13 +293,12 @@ export class AnatomyView {
 
     const duct = organs.duct.map((i) => organs.point(i));
     const artery = organs.artery.map((i) => organs.point(i));
-    this.duct.follow(duct);
+    this.duct.follow([...duct, organs.neck]); // it runs into the neck, without an open end
     this.artery.follow(artery);
     const over = MathUtils.clamp(-organs.neck.x / 0.01, 0, 1) * 0.005; // pulled to his left, the sheet lies over the main duct
     // Edges of the sheet: the main duct, and the cystic duct with the side of the gallbladder.
     this.sheet.follow(places.mainDuct.map(vec), [...(organs.torn ? [organs.hole, organs.hole.clone().lerp(duct.at(-1), 0.5), duct.at(-1)] : duct.filter((_, i) => i % 3 === 0 || i === duct.length - 1)), ...organs.border.slice(1).map((i) => organs.point(i))], over);
-    const middle = artery[4].clone().lerp(organs.neck, 0.25);
-    this.meshes.node.position.copy(middle).addScaledVector(FRONT, 0.0042 + over);
+    this.meshes.node.position.copy(artery[3]).addScaledVector(FRONT, 0.0042 * (1 - 0.6 * this.sheet.gone('front')) + over); // it sinks to the artery when the fat is gone
 
     if (this.grasper.visible) {
       const tip = organs.point(organs.fundus);
@@ -257,24 +363,62 @@ export class AnatomyView {
   }
 
   /** Bile runs out where the duct tore. */
-  leak() {
-    const pool = this.pool = makePool(0.0085, '#4d4a06', 0.6);
+  leak() { this.pool(new Vector3(0.001, 0.002, -0.003).addScaledVector(FRONT, 0.0062), '#4d4a06', 0.0085); }
+
+  /** A pool of fluid at a place. It spreads to its size until rinse(). */
+  pool(at, color, radius, speed = 2.5) {
+    const pool = makePool(radius, color, 0.6);
     Object.assign(pool.material, { transparent: true, opacity: 0.82, roughness: 0.15 });
     pool.scale.set(0.15, 1, 0.15);
     pool.quaternion.setFromUnitVectors(UP, FRONT);
-    pool.position.set(0.001, 0.002, -0.003).addScaledVector(FRONT, 0.0062);
+    pool.position.copy(at);
+    pool.userData = { goal: 1, speed };
     pool.layers.set(INSIDE);
     this.root.add(pool);
+    this.pools.push(pool);
+    return pool;
   }
 
-  /** How far the straight shaft of an instrument goes into something it must not enter, in metres. */
+  static rinse(pool) { Object.assign(pool.userData, { goal: 0, speed: 1.2 }); }
+
+  /** One small puff of smoke at the hook. */
+  puff(at) {
+    const old = this.smoke.reduce((a, b) => (a.material.opacity < b.material.opacity ? a : b));
+    old.position.copy(at).add(new Vector3(0.002 * (Math.random() - 0.5), 0.001, 0.002 * (Math.random() - 0.5)));
+    old.scale.setScalar(0.004);
+    old.material.opacity = 0.2;
+    old.visible = true;
+  }
+
+  /** Metres from a place to the surface of what the hook's heat must not reach. */
+  gaps(at) {
+    const { organs } = this;
+    const p = new Vector3();
+    const line = (ids, radius) => { // to the course of a tube
+      let best = Infinity;
+      for (let i = 1; i < ids.length; i++) best = Math.min(best, new Line3(organs.point(ids[i - 1]), organs.point(ids[i])).closestPointToPoint(at, true, p).distanceTo(at));
+      return best - radius;
+    };
+    const cloud = (points) => points.reduce((best, q) => Math.min(best, q.distanceTo(at)), Infinity);
+    return { mainDuct: cloud(this.mainDuctPoints), hepaticArtery: cloud(this.arteryPoints), cysticDuct: line(organs.duct, 0.0019), cysticArtery: line(organs.artery, 0.0008) };
+  }
+
+  /**
+   * What an instrument is in that it must not enter, and how far, in metres: { in, by }. back: a place on its shaft behind the tip.
+   * The liver stops the whole shaft. The bowel and the peritoneum are soft and give way to the shaft, so there only the end counts.
+   */
   depth(tip, back) {
     const way = tip.clone().sub(back);
     const length = way.length();
-    this.ray.set(back, way.divideScalar(length));
-    this.ray.far = length;
-    const [first] = this.ray.intersectObjects(['liver', 'duodenum', 'stomach', 'ligament'].map((n) => this.meshes[n]), false);
+    way.divideScalar(length);
+    let deepest = { by: 0 };
+    for (const [names, from] of [[['liver'], length], [['duodenum', 'stomach', 'ligament'], 0.015]]) {
+      this.ray.set(tip.clone().addScaledVector(way, -from), way);
+      this.ray.far = from;
+      const [first] = this.ray.intersectObjects(names.map((n) => this.meshes[n]), false);
+      if (first && from - first.distance > deepest.by) deepest = { in: names.find((n) => this.meshes[n] === first.object), by: from - first.distance };
+    }
     this.ray.far = Infinity;
-    return first ? length - first.distance : 0;
+    return deepest;
   }
 }

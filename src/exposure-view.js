@@ -7,7 +7,7 @@ import { ORGANS } from './theatre-layout.js';
 
 const $ = (id) => document.getElementById(id);
 const [OPEN, SHUT] = [0.3, 0.12]; // jaw angles, radians, at which the Maryland lets go and grips. Ours
-const POKE = 0.002; // metres an instrument may press into an organ before it stops
+const POKE = { liver: 0.002, duodenum: 0.002, stomach: 0.004, ligament: 0.006 }; // metres an instrument may press into an organ before it stops. The peritoneum gives way most
 
 /** Phase 2 at the console: draws it, and turns the learner's moves into calls on the rules in exposure.js. */
 export class ExposureView {
@@ -52,7 +52,8 @@ export class ExposureView {
     if (exposure.next || this.finished) return;
     this.finished = true;
     $('hint-2').hidden = $('skip-2').hidden = true;
-    showFinish($('finish-2'), this.skipped ? 'You skipped this phase. It counts as not done.' : 'Exposure is finished. Phase 3, the critical view, is not built yet.', exposure.mistakes);
+    $('go-3').hidden = false;
+    showFinish($('finish-2'), this.skipped ? 'You skipped this phase. It counts as not done.' : 'Exposure is finished.', exposure.mistakes);
   }
 
   #aimAt(e) {
@@ -105,11 +106,11 @@ export class ExposureView {
   guard(arm, move) {
     const joints = ['yaw', 'pitch', 'insertion'].filter((j) => arm.has(j));
     const before = joints.map((j) => arm.get(j));
-    const deep = this.#depth(arm);
+    const deep = this.depth(arm);
     const moved = move();
     if (!moved) return false;
-    const now = this.#depth(arm);
-    if (now > POKE && now > deep) {
+    const now = this.depth(arm);
+    if (now.by > POKE[now.in] && now.by > deep.by) {
       joints.forEach((j, i) => arm.set(j, before[i]));
       this.#block += 1;
       if (this.#block === 12) this.#say('note', 'The instrument touches an organ. Go around it.'); // a short brush says nothing
@@ -118,7 +119,8 @@ export class ExposureView {
     return true;
   }
 
-  #depth(arm) {
+  /** The organ an instrument is in, and how far: { in, by }. */
+  depth(arm) {
     const tip = arm.tipPosition();
     const along = new Vector3().setFromMatrixColumn(arm.links[`${arm.prefix}_adaptor_link`].matrixWorld, 2).normalize();
     this.anatomy.root.updateMatrixWorld(true);

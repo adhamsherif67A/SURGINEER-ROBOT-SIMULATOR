@@ -1,6 +1,6 @@
 # Step list for version 1
 
-**Approved by the owner on 2026-12-30.** Phases 1 and 2 are built. No surgeon has reviewed it. Checking papers is not clinical validation.
+**Approved by the owner on 2026-12-30.** All three phases are built. No surgeon has reviewed it. Checking papers is not clinical validation.
 
 Version 1 covers three phases: access, exposure and the critical view of safety. It ends before anything is clipped or cut.
 
@@ -97,6 +97,18 @@ All **ours**, in `src/access.js`: a port may be 2.5 cm off its place; a place co
 All **ours**, in `src/exposure.js` and `src/organs.js`: the front counts as open when the neck is 6 mm to his right and the ducts are 50 degrees apart; the back when the neck is 6 mm to his left and 2 mm towards his head; each view is held for 0.7 seconds. The duct gives a warning at 120 % of its length and tears at 145 %, at the main duct, which counts as critical. The order of front and back is free.
 
 The sulcus and the lymph node are not in the atlas: we made them. The duct is 24 mm instead of the atlas's 11 mm, so that there is a triangle to open.
+
+## Limits used in phase 3
+
+All **ours**, in `src/dissection.js`, `src/dissection-view.js` and `src/anatomy-view.js`, tuned by playing:
+
+- A bite needs 0.35 seconds of current and is about 4 mm in radius. Letting go is needed before the next one. A burst over 1 second gets a warning.
+- Heat reaches 0.8 mm plus 1 mm for each second of current. It reaches twice as far when the fat was not lifted 2 mm first. If it reaches a duct, an artery or the bowel, that is injured.
+- The triangle counts as cleared when 85 % of its fat is gone on each side. The fat near the main duct is not counted, so it can stay. The space between duct and artery, and the strip on the artery, need 90 %. When both are reached, the last shreds come away by themselves, so that the duct and the artery are seen bare. The strands under the lower third of the gallbladder need 90 % too.
+- The back is opened first in [A]. Here the front may go first; the learner is only told.
+- Damage to the cystic duct by heat counts as a mistake, not as a critical injury, because it is not on the list above.
+- Pressing for 5 seconds without letting go stops any bleeding. Real bleeding from the right hepatic artery would not stop so easily.
+- Current within 12 mm of a bleeding point counts as burning blindly. A burst that itself starts the bleeding does not.
 
 ## Numbers
 

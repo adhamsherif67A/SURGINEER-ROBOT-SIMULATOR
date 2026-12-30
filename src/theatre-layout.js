@@ -42,7 +42,7 @@ export function dockCart(cart) {
   cart.root.position.set(CART.x, 0, CART.z);
   cart.root.rotation.y = Math.atan2(NAVEL.z - CART.z, CART.x - NAVEL.x) + Math.PI; // its front (local x) faces the patient
   // The instruments wait short of the organs, in view.
-  const aim = { ECM: lensPlace(0.135), PSM1: FIELD.clone().add(new Vector3(-0.03, 0.012, -0.035)), PSM2: FIELD.clone().add(new Vector3(0.03, 0.022, -0.045)) };
+  const aim = { ECM: lensPlace(0.135), PSM1: FIELD.clone().add(new Vector3(-0.018, 0.032, -0.034)), PSM2: FIELD.clone().add(new Vector3(0.03, 0.022, -0.045)) };
   // The setup arms fan out from the cart so they do not cross. Each arm's own yaw joint then does the aiming.
   const front = NAVEL.clone().sub(cart.root.position).setY(0).normalize();
   const fan = { ECM: 0, PSM1: -0.55, PSM2: 0.55 };
