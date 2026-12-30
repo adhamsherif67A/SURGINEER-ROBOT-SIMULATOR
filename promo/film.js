@@ -117,7 +117,7 @@ const robotShot = {
 const inside = () => t.exposure.anatomy;
 function organs(dt = 1 / FPS) {
   t.exposure.update(dt, [0, 0]);
-  t.field.render(t.renderer, t.room.scene);
+  t.field.draw(t.renderer, t.room.scene);
 }
 /** Moves the Maryland a part of the way there, smoothly between two pictures of the shot. */
 function pull(state, i, from, to, way) {

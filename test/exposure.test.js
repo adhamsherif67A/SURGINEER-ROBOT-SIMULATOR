@@ -73,4 +73,6 @@ test('a hard pull tears the duct', () => {
   const o = lifted();
   pull(o, [0.035, -0.01, -0.03]);
   assert.ok(o.torn, `strain ${o.strain} of ${TEAR}`);
+  for (let i = 0; i < 90; i++) o.update(1 / 60);
+  assert.ok(o.strain < 0.7, `the loose end shrinks back, now ${o.strain}`);
 });

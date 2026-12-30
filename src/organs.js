@@ -145,5 +145,9 @@ export class Organs {
     this.torn = true;
     this.tissue.invMass[this.duct[0]] = 1;
     this.hole = new Vector3();
+    // The loose end shrinks back towards the gallbladder. How far is ours
+    const { edges, edgeRest } = this.tissue;
+    const duct = new Set(this.duct);
+    for (let n = 0; n < edgeRest.length; n++) if (duct.has(edges[2 * n]) && duct.has(edges[2 * n + 1])) edgeRest[n] *= 0.35;
   }
 }

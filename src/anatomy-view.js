@@ -1,5 +1,5 @@
 import {
-  BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, Group, LineCurve3, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
+  BufferAttribute, BufferGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, Group, LineCurve3, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   Quaternion, Raycaster, SphereGeometry, TubeGeometry, Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -8,63 +8,24 @@ import places from './anatomy-places.json' with { type: 'json' };
 import { INSIDE, makePool } from './field-view.js';
 import { Organs } from './organs.js';
 import { HELPER, ORGANS } from './theatre-layout.js';
+import { wet } from './tissue-look.js';
 
 const vec = (a) => new Vector3(...a);
 const UP = new Vector3(0, 1, 0);
 const FRONT = new Vector3(0.05, 0.75, -0.66).normalize(); // out of the triangle, towards the endoscope
 const SUNK = new Vector3(-0.012, -0.007, -0.014); // with his head and right side up, the stomach and duodenum sink away from the liver. How far is ours
 
-/** Living tissue: wet, uneven in colour, darker in deep gaps. Colours are ours, matched by eye. spots: size of the pattern, per metre. */
-function wet(color, second, { spots = 260, bump = 0.12, roughness = 0.42, veins = 0 } = {}) {
-  const material = new MeshPhysicalMaterial({ color, roughness, clearcoat: 0.2, clearcoatRoughness: 0.3, envMapIntensity: 0.12 });
-  const other = new Color(second);
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { other: { value: other } });
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 rest;\nattribute float open;\nvarying vec3 vRest;\nvarying float vOpen;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = rest;\nvOpen = open;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-varying vec3 vRest;
-varying float vOpen;
-uniform vec3 other;
-float speck(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-float cloud(vec3 p) {
-  vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(speck(i), speck(i + vec3(1, 0, 0)), f.x), mix(speck(i + vec3(0, 1, 0)), speck(i + vec3(1, 1, 0)), f.x), f.y),
-    mix(mix(speck(i + vec3(0, 0, 1)), speck(i + vec3(1, 0, 1)), f.x), mix(speck(i + vec3(0, 1, 1)), speck(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-float layers(vec3 p) { return 0.55 * cloud(p) + 0.3 * cloud(2.1 * p + 7.0) + 0.15 * cloud(4.3 * p + 3.0); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-{
-  float tone = layers(vRest * ${spots.toFixed(1)});
-  diffuseColor.rgb = mix(diffuseColor.rgb, other, smoothstep(0.3, 0.75, tone));
-  float fine = 1.0 - smoothstep(0.0, 0.022, abs(layers(vRest * 170.0 + 11.0) - 0.5)); // thin branching vessels
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.015, 0.02), ${veins.toFixed(2)} * fine);
-  diffuseColor.rgb *= mix(0.3, 1.0, smoothstep(0.05, 0.75, vOpen));
-}`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{
-  vec3 q = vRest * ${(spots * 3).toFixed(1)};
-  float here = layers(q);
-  normal = normalize(normal + ${bump.toFixed(3)} * 4.0 * (vec3(layers(q + vec3(0.3, 0, 0)), layers(q + vec3(0, 0.3, 0)), layers(q + vec3(0, 0, 0.3))) - here));
-}`);
-  };
-  material.customProgramCacheKey = () => `wet ${spots} ${bump} ${veins}`;
-  return material;
-}
-
 const TISSUE = {
-  liver: wet('#5e2018', '#521a13', { spots: 700, bump: 0.035, roughness: 0.52 }),
-  gallbladder: wet('#6d7a62', '#8a8762', { spots: 130, bump: 0.03, roughness: 0.32, veins: 0.3 }),
-  ligament: wet('#d9a24f', '#c67a4c', { spots: 230, bump: 0.16, veins: 0.2 }),
-  duodenum: wet('#c77762', '#b55f50', { spots: 190, bump: 0.08, veins: 0.18 }),
-  stomach: wet('#cf8873', '#bf7261', { spots: 150, bump: 0.07, veins: 0.18 }),
+  liver: wet('#5e2018', '#4a140f', { spots: 420, grain: 0.00005, roughness: 0.5, wetness: 0.55 }),
+  gallbladder: wet('#6d7a62', '#8a8762', { spots: 130, grain: 0.00006, waves: 0.0005, roughness: 0.42, veins: 0.32, vessels: 2.2, wetness: 0.5 }),
+  ligament: wet('#dcb263', '#cc9055', { spots: 230, grain: 0.00006, lumps: [0.0007, 210], swell: 0.0012, veins: 0.4 }),
+  duodenum: wet('#b0604f', '#9a4a40', { spots: 190, grain: 0.00006, waves: 0.0007, veins: 0.5 }),
+  stomach: wet('#b56a58', '#9f5347', { spots: 150, grain: 0.00006, waves: 0.0009, veins: 0.5 }),
 };
-const FAT = wet('#e0b04e', '#d08c42', { spots: 300, bump: 0.2, veins: 0.35 });
-const DUCT = wet('#8f9a5a', '#a5a468', { spots: 200, bump: 0.05, veins: 0.3 });
-const ARTERY = wet('#a8322a', '#bc4a3c', { spots: 200, bump: 0.04 });
-const NODE = wet('#a0584c', '#b8705c', { spots: 300, bump: 0.06 });
+const FAT = wet('#e2bd6a', '#d3a052', { spots: 300, grain: 0.00005, lumps: [0.0006, 330], swell: 0.0011, veins: 0.5, side: DoubleSide });
+const DUCT = wet('#8f9a5a', '#a5a468', { spots: 200, grain: 0.00003, veins: 0.4 });
+const ARTERY = wet('#a8322a', '#bc4a3c', { spots: 200, grain: 0.00003 });
+const NODE = wet('#a0584c', '#b8705c', { spots: 300, grain: 0.00004 });
 
 /** A string of soft points drawn as a tube. */
 class Tube {
@@ -89,12 +50,12 @@ class Tube {
 /** The fatty sheet of peritoneum that fills the triangle and hides the duct and the artery. Its shape is ours; it follows the ducts, the neck and the liver. */
 class Sheet {
   constructor() {
-    this.rows = 22;
-    this.around = 28;
+    this.rows = 44;
+    this.around = 56;
     const index = [];
     const rest = [];
     for (let r = 0; r <= this.rows; r++) for (let a = 0; a <= this.around; a++) {
-      rest.push(0.0011 * r, 0.004 * Math.cos((2 * Math.PI * a) / this.around), 0.007 * Math.sin((2 * Math.PI * a) / this.around));
+      rest.push(0.00055 * r, 0.004 * Math.cos((2 * Math.PI * a) / this.around), 0.007 * Math.sin((2 * Math.PI * a) / this.around));
       const i = r * (this.around + 1) + a;
       if (r < this.rows && a < this.around) index.push(i, i + 1, i + this.around + 1, i + 1, i + this.around + 2, i + this.around + 1);
     }
@@ -104,7 +65,6 @@ class Sheet {
     g.setAttribute('open', new BufferAttribute(new Float32Array(rest.length / 3).fill(1), 1));
     g.setIndex(index);
     this.mesh = new Mesh(g, FAT);
-    this.mesh.material.side = DoubleSide;
   }
 
   /** medial, lateral: the two edges, from the junction of the ducts up to the liver. */
@@ -132,6 +92,12 @@ class Sheet {
     }
     p.needsUpdate = true;
     this.mesh.geometry.computeVertexNormals();
+    const { normal } = this.mesh.geometry.attributes;
+    for (let r = 0; r <= this.rows; r++) { // the sheet closes on itself: no crease where it meets
+      const [first, final] = [r * (this.around + 1), r * (this.around + 1) + this.around];
+      at.fromBufferAttribute(normal, first).add(a.fromBufferAttribute(normal, final)).normalize();
+      for (const k of [first, final]) normal.setXYZ(k, at.x, at.y, at.z);
+    }
   }
 }
 
@@ -194,7 +160,7 @@ export class AnatomyView {
 
     this.marks = new Group(); // what the learner has found
     this.root.add(this.marks);
-    this.root.traverse((o) => o.layers.set(INSIDE));
+    this.root.traverse((o) => { o.layers.set(INSIDE); o.castShadow = o.receiveShadow = true; });
     this.ray = new Raycaster();
     this.ray.layers.set(INSIDE);
     this.draw();

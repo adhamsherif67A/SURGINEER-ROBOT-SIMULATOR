@@ -246,7 +246,7 @@ function frame(now) {
     drawScreen(live[(count / 5) % live.length], now / 1000);
   }
   if (mode === 'robot') {
-    field.render(renderer, scene);
+    field.draw(renderer, scene);
   } else if (mode === 'table') {
     renderer.toneMappingExposure = 0.8; // the lamps are bright this close
     table.render(renderer, scene, innerWidth - 330, innerHeight);
@@ -258,12 +258,13 @@ function frame(now) {
     renderer.render(scene, camera);
   }
 
-  // shortcut: a slow computer gets a lower resolution, never a higher one again. Add a quality setting in step 10.
+  // shortcut: a slow computer first loses the fine graphics at the console, then resolution, and never gets the resolution back. Add a full quality setting in step 10.
   if (elapsed) {
     stats.frames += 1;
     stats.time += elapsed;
     slowFrames = elapsed > 28 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-    if (slowFrames > 40 && ratio > 0.7) { ratio *= 0.8; slowFrames = 0; resize(); }
+    if (slowFrames > 40 && mode === 'robot' && field.fine) { setFine(false); slowFrames = 0; }
+    else if (slowFrames > 40 && ratio > 0.7) { ratio *= 0.8; slowFrames = 0; resize(); }
   }
   if (stats.time > 1000) Object.assign(stats, { fps: Math.round((1000 * stats.frames) / stats.time), frames: 0, time: 0 });
 }
@@ -314,6 +315,15 @@ $('left').onclick = () => pickArm('PSM2');
 $('right').onclick = () => pickArm('PSM1');
 $('scope').onclick = () => pickArm('ECM');
 $('leave').onclick = leaveRobot;
+function setFine(fine) {
+  field.setFine(fine);
+  $('fine').setAttribute('aria-pressed', fine);
+}
+$('fine').onclick = () => {
+  setFine(!field.fine);
+  try { localStorage.setItem('fine-graphics', field.fine); } catch { /* storage is off: the choice lasts until the page is closed */ }
+};
+try { setFine(localStorage.getItem('fine-graphics') !== 'false'); } catch { /* storage is off */ }
 $('enter').onclick = enterRoom;
 briefing.setModel(specs, parts, room.reflections[1]);
 room.setDim(dimNow);

@@ -1,7 +1,9 @@
 import {
   BackSide, Color, Group, MathUtils, Mesh, MeshPhysicalMaterial, PerspectiveCamera, SphereGeometry, SpotLight, Vector3, WebGLRenderTarget, BufferAttribute, SRGBColorSpace,
 } from 'three';
+import { EndoscopePicture } from './endoscope-picture.js';
 import { PORTS, SCOPE_ANGLE } from './theatre-layout.js';
+import { fineRelief, wet } from './tissue-look.js';
 
 export const INSIDE = 1; // drawing layer for what the endoscope sees. The room is on layer 0.
 const SPACE = [0.2, 0.125, 0.21]; // half the size of the space inside, metres. Ours
@@ -32,7 +34,14 @@ export class FieldView {
     this.camera.layers.set(INSIDE);
 
     const lamp = new SpotLight('#fff6ea', 0.075, 0.6, 1.1, 0.6); // the endoscope carries its own light
-    lamp.position.set(0, 0, 0);
+    lamp.position.set(0.004, 0.003, 0); // beside the lens, so instruments throw a narrow shadow. The distance is ours
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(2048, 2048);
+    lamp.shadow.camera.near = 0.02;
+    lamp.shadow.camera.far = 0.5;
+    lamp.shadow.normalBias = 0.0012;
+    lamp.shadow.radius = 5;
+    this.lamp = lamp;
     lamp.layers.set(INSIDE);
     this.camera.add(lamp, lamp.target);
     lamp.target.position.set(0, 0, -1);
@@ -52,8 +61,11 @@ export class FieldView {
     }
     shape.setAttribute('color', new BufferAttribute(colors, 3));
     shape.computeVertexNormals();
-    const cavity = new Mesh(shape, new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.35, side: BackSide, envMapIntensity: 0.1 }));
+    shape.setAttribute('rest', new BufferAttribute(p.array.map((v, i) => v * SPACE[i % 3]), 3));
+    shape.setAttribute('open', new BufferAttribute(new Float32Array(p.count).fill(1), 1));
+    const cavity = new Mesh(shape, wet('#ffffff', '#5a1a12', { tint: 0.25, spots: 120, grain: 0.0001, veins: 0.45, vertexColors: true, side: BackSide }));
     cavity.layers.set(INSIDE);
+    cavity.receiveShadow = true;
     cavity.scale.set(...SPACE);
     cavity.position.copy(MIDDLE);
     this.root.add(cavity, this.camera, anatomy.root);
@@ -115,6 +127,21 @@ export class FieldView {
     scene.environmentIntensity = 0.08; // hardly any room light gets inside
     renderer.render(scene, camera);
     scene.environmentIntensity = outside;
+  }
+
+  /** Shadows and the endoscope's finish, or the plain picture for a slow computer. */
+  setFine(fine) {
+    this.fine = fine;
+    this.lamp.castShadow = fine;
+    fineRelief.value = fine;
+  }
+  fine = true;
+
+  /** The full-size picture at the console. */
+  draw(renderer, scene) {
+    if (!this.fine) { this.render(renderer, scene); return; }
+    this.picture ??= new EndoscopePicture();
+    this.picture.draw(renderer, this.camera, () => this.render(renderer, scene));
   }
 
   renderToScreens(renderer, scene) {

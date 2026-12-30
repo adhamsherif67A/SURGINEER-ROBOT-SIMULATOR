@@ -148,6 +148,13 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - A version with sounds but no music is `Videos/surgineer-promo-no-music.mp4`. Render it with `--props` and `{"music": false}`.
 - Filming showed that the bile after a tear looked like a green leaf. It now spreads out as a smooth, see-through pool, in the simulator too.
 
+## Better graphics (2026-12-30)
+- The owner asked for better graphics before a new promo video. Order agreed: 1 inside the patient (built), 2 robot and room, 3 a new video with calm, modern, precise music. Send 2 or 3 free tracks to choose from first. Step 7 waits. Ask before each part.
+- `src/tissue-look.js` draws living tissue, `src/endoscope-picture.js` adds gap shadows, a soft background and darker edges, and the endoscope's lamp throws shadows. Colours, sizes and strengths are ours, matched by eye.
+- "Fine graphics" at the robot turns this off. A slow computer turns it off by itself and does not save that as the choice.
+- One picture at 1920 x 1080 on Intel UHD: 48 ms fine, 24 ms plain, 26 to 29 ms before. Not measured on the NVIDIA card: the app's browser uses the Intel one.
+- After a tear the loose end of the duct shrinks to about a third. Our design, not measured.
+
 ## Documentation folder (asked for by the owner on 2026-12-29)
 - The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation": `Documentation.html`, `Photos`, `Videos`, `Designs`. After every step, add that step's text, photos, a video and designs.
 - Room theme, chosen by the owner on 2026-12-29: dark robotic room. Lighting switches by phase: bright while walking and preparing, dimmed once the robot is in use. A first white and teal proposal was rejected.
