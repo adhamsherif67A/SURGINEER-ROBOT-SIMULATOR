@@ -212,30 +212,57 @@ p.answer { min-height: 66px; margin: 0 0 10px; padding: 9px 11px; background: #e
 #result dd { font-weight: 600; }
 #r-chips { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
 
-/* The start screen: the same lamp light as the briefing. */
-.home { --lamp: #f2c572; --pale: #f3f1ec; --soft: #b3b9c2; --rule: #2c343f; height: auto; min-height: 100vh; overflow: auto; background: #07090d; color: var(--soft); font-size: 16px; line-height: 1.5; padding: 28px clamp(20px, 4vw, 64px); }
-.home > * { max-width: 1360px; margin-inline: auto; }
-.home header { display: flex; align-items: center; gap: 6px; margin-left: max(-10px, calc((100% - 1360px) / 2 - 10px)); }
-.home h1 { font-size: clamp(38px, 4.6vw, 64px); line-height: 1.02; letter-spacing: -0.01em; color: var(--pale); margin: 22px 0 8px; text-wrap: balance; }
-.home h2 { font: 400 27px/1.15 var(--serif); color: var(--pale); margin: 0 0 2px; }
-.home .lead { font-size: 18px; margin-bottom: 26px; }
-.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.field { display: flex; flex-direction: column; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: #0c1016; color: inherit; text-decoration: none; }
-.field > img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
-.field div { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 20px 24px 24px; }
-.field p { margin: 0 0 6px; }
-.field .robot { font-size: 14px; margin-bottom: 16px; }
-.field div > img { margin-bottom: 12px; }
-a.field:hover { border-color: var(--lamp); }
+/* The start screen and the results: dark glass over slow coloured light. */
+.home { --lamp: #a5e3ea; --pale: #eef0f6; --soft: #c9cedd; --rule: #ffffff26; position: relative; isolation: isolate; height: auto; min-height: 100vh; overflow: hidden auto; background: #11131c; color: var(--soft); font-size: 16px; line-height: 1.5; padding: 24px clamp(20px, 3.4vw, 56px) 28px; }
+.home::before { content: ""; position: fixed; inset: -25%; z-index: -1; pointer-events: none; animation: light 38s ease-in-out infinite alternate;
+  background: radial-gradient(36% 40% at 26% 62%, #1f7f8cb0, #1f7f8c00), radial-gradient(34% 40% at 72% 32%, #4c55b8b0, #4c55b800), radial-gradient(28% 30% at 56% 82%, #8a4f8fa0, #8a4f8f00); }
+@keyframes light { to { transform: translate(6%, -5%) scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .home::before { animation: none; } }
+.home > * { max-width: 1480px; margin-inline: auto; }
+.home header { display: flex; align-items: center; }
+.home h1 { font: 600 clamp(34px, 4.4vw, 64px)/1.02 'Instrument Sans Variable', system-ui, sans-serif; letter-spacing: -0.035em; color: var(--pale); margin: 20px 0 6px; text-wrap: balance; }
+.home h2 { font: 600 28px/1.1 'Instrument Sans Variable', system-ui, sans-serif; letter-spacing: -0.03em; color: var(--pale); margin: 0 0 4px; }
+.home .lead { font-size: 18px; margin-bottom: 22px; }
+.fields { display: grid; grid-template: repeat(2, clamp(290px, calc(50vh - 120px), 420px)) / 1.15fr 1fr 1fr; gap: 16px; }
+.field { --tint: #0f2a33; position: relative; display: flex; align-items: flex-end; border-radius: 30px; overflow: hidden; background: var(--tint); color: #dfe3ee; text-decoration: none; }
+.field.surgery { grid-row: span 2; }
+.field.wire { --tint: #1c2146; grid-column: span 2; }
+.field.chips { --tint: #14243f; }
+.field.gears { --tint: #2f1d3a; }
+.field .inside, .field .arm { position: absolute; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.field .inside { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.field::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(to top, var(--tint) 8%, color-mix(in srgb, var(--tint) 86%, transparent) 40%, color-mix(in srgb, var(--tint) 20%, transparent) 62%, transparent 85%); } /* the words stay readable on any picture */
+.field::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff24; }
+.field .arm { z-index: 2; object-fit: contain; filter: drop-shadow(0 18px 16px #000a); }
+.surgery .inside { object-position: 30% 0; }
+.surgery .arm { right: -3%; top: 21%; width: 82%; height: 48%; }
+.wire .inside { object-position: 0 0; height: 125%; }
+.wire::before { background: linear-gradient(to top, var(--tint) 14%, color-mix(in srgb, var(--tint) 84%, transparent) 46%, transparent 68%); }
+.wire .arm { right: 5%; bottom: -5%; width: 38%; height: 101%; }
+.chips .arm { right: 1%; bottom: -3%; width: 40%; height: 80%; }
+.chips .inside { object-position: 0 0; height: 80%; }
+.gears::before { background: linear-gradient(to top, var(--tint) 20%, color-mix(in srgb, var(--tint) 88%, transparent) 58%, transparent 80%); }
+.gears .arm { right: 0; bottom: 5%; width: 46%; height: 62%; }
+.field.gears div { width: 53%; }
+.gears .inside { object-position: 0 18%; height: 72%; }
+.field div { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; width: 58%; padding: 0 0 24px 26px; }
+.field.surgery div { width: 100%; padding-right: 26px; }
+.surgery h2 { font-size: clamp(34px, 3.6vw, 52px); }
+.field p { margin: 0 0 4px; line-height: 1.4; }
+.field .robot { font-size: 14px; margin-bottom: 14px; }
+.field div > img { margin-bottom: 10px; }
+a.field:hover .inside { transform: scale(1.04); }
+a.field:hover .arm { transform: translateY(-8px); }
 a.field:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
-.go { margin-top: auto; padding: 11px 30px; border-radius: 4px; background: var(--lamp); color: #2b1f07; font-weight: 600; }
-a.field:hover .go { background: #ffd98f; }
+.go { padding: 10px 28px; border-radius: 99px; background: var(--pale); color: #11131c; font-weight: 600; }
+a.field:hover .go { background: var(--lamp); }
+@media (prefers-reduced-motion: reduce) { .field img { transition: none; } }
 .soon { font-size: 14px; color: var(--pale); border: 1px solid #55606e; border-radius: 4px; padding: 2px 10px; }
 .home header a { color: var(--lamp); margin-left: auto; }
 .results header a { margin-left: 0; }
 .results table { max-width: 860px; margin: 0 0 30px; table-layout: fixed; }
 .results th:first-child { width: 30%; } .results th:last-child { width: 14%; text-align: right; } .results td { white-space: normal; }
-.results caption { font: 400 27px/1.15 var(--serif); color: var(--pale); text-align: left; padding: 0 4px 8px; }
+.results caption { font: 600 24px/1.15 'Instrument Sans Variable', system-ui, sans-serif; letter-spacing: -0.02em; color: var(--pale); text-align: left; padding: 0 4px 8px; }
 .results tr { border-bottom: 1px solid var(--rule); }
 .results th, .results td { padding: 9px 4px; }
 .results button { background: none; border-color: #55606e; padding: 9px 18px; }
@@ -245,8 +272,26 @@ a.field:hover .go { background: #ffd98f; }
 #account p { max-width: 80ch; }
 #account-says:empty { display: none; }
 .results button:disabled { opacity: 0.5; cursor: default; }
-#sign-in { background: var(--lamp); border-color: var(--lamp); color: #2b1f07; font-weight: 600; margin-right: 6px; }
+#sign-in { background: var(--pale); border-color: var(--pale); color: #11131c; font-weight: 600; margin-right: 6px; }
 .home footer { margin-top: 24px; font-size: 14px; }
 .home footer a { color: var(--lamp); }
 .home footer p { margin: 0 0 6px; max-width: 95ch; }
-@media (max-width: 700px) { .fields { grid-template-columns: 1fr; } }
+@media (max-width: 960px) {
+  .fields { grid-template: 340px 350px 320px / 1fr 1fr; }
+  .field.surgery { grid-row: auto; grid-column: span 2; }
+  .field.surgery div { width: 56%; padding-right: 0; }
+  .surgery .arm { right: 1%; top: 5%; width: 50%; height: 88%; }
+  .field.wire { grid-column: auto; }
+  .field.gears { grid-column: span 2; }
+  .wire .arm { right: 0; width: 44%; height: 72%; }
+  .wire .inside { height: 100%; }
+  .chips .arm { height: 66%; }
+  .gears .arm { width: 48%; height: 84%; }
+}
+@media (max-width: 620px) {
+  .fields { grid-template: none / 1fr; grid-auto-rows: 370px; }
+  .fields .field { grid-column: auto; }
+  .field.surgery div { width: 68%; }
+  .surgery .arm { height: 60%; }
+  .surgery::before { background: linear-gradient(to top, var(--tint) 20%, color-mix(in srgb, var(--tint) 88%, transparent) 66%, transparent 88%); }
+}

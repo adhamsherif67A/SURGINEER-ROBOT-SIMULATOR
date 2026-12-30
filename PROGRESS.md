@@ -184,6 +184,11 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Phase 2: the hint ring for the duodenum pointed at the stomach. It now points at the middle of the visible part.
 - Played by script: phase 1 with real mouse clicks and with a simulated controller; phases 2 and 3 with real clicks on the buttons and landmarks, the arms moved by script. All 9, 6 and 7 steps finish. Not yet played with a real controller.
 
+## New menu design (2026-12-31)
+- Colour blocks layout with dark glass colours, chosen by the owner. Each card shows a picture from inside its level, and the robot in front of it.
+- Pictures in `public/menu/`: `<field>.webp` is the level itself, taken in the simulator with the robot hidden (surgery: the endoscope's view). `<field>-robot.webp` is the robot of the briefing, cut out. For the picture of the gears the three wheels were put on their pins by script.
+- My results has the same colours. The briefing screens, side panels and result window still have the older amber look.
+
 ## The operating table tilts (2026-12-30)
 - Head up 10 degrees and right side up 4 degrees, or the other way. The angles are ours. `tableTilt()` in `src/theatre-layout.js`.
 - The room's pieces are joined by material, so `src/room.js` moves the points of the table, patient, drapes, arm board, tubes and leads in the shader, like the gas. `tiltShareGLSL` says which points. If something near the table is moved, look at that region again.
