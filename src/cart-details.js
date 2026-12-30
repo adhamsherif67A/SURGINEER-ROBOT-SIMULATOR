@@ -60,7 +60,7 @@ function badge(number) {
   g.lineWidth = 10;
   g.arc(64, 64, 55, 0, 7);
   g.stroke();
-  g.font = '700 82px system-ui, sans-serif';
+  g.font = '700 82px "Instrument Sans Variable", system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(number, 64, 69);

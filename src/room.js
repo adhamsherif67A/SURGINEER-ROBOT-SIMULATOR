@@ -75,7 +75,8 @@ function withBakedLight(material, name) {
 export class Room {
   /** onProgress gets a share from 0 to 1 while the file loads. */
   static async load(onProgress) {
-    const ready = logo.decode().catch(() => {}); // without the logo, the screens still work
+    // The screens are drawn once, so the logo and the font must be there. Without them, the screens still work.
+    const ready = Promise.allSettled([logo.decode(), document.fonts.load('16px "Instrument Sans Variable"')]);
     const file = await new GLTFLoader().loadAsync('./room.glb', (e) => e.total && onProgress(e.loaded / e.total));
     await ready;
     return new Room(file.scene);

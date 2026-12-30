@@ -9,6 +9,8 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource/instrument-serif": "^6.0.0",
     "three": "^0.188.0",
     "three-mesh-bvh": "^0.10.1"
   },
