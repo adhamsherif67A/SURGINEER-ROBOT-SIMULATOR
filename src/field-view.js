@@ -1,9 +1,10 @@
 import {
-  BackSide, Color, Group, MathUtils, Mesh, MeshPhysicalMaterial, PerspectiveCamera, SphereGeometry, SpotLight, Vector3, WebGLRenderTarget, BufferAttribute, SRGBColorSpace,
+  BackSide, Color, Group, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PerspectiveCamera, SphereGeometry, SpotLight, Vector3, WebGLRenderTarget, BufferAttribute, SRGBColorSpace,
 } from 'three';
 import { Picture } from './picture.js';
 import { PORTS, SCOPE_ANGLE } from './theatre-layout.js';
 import { fineRelief, wet } from './tissue-look.js';
+import { warm } from './warm.js';
 
 export const INSIDE = 1; // drawing layer for what the endoscope sees. The room is on layer 0.
 const SPACE = [0.2, 0.125, 0.21]; // half the size of the space inside, metres. Ours
@@ -66,6 +67,7 @@ export class FieldView {
     const cavity = new Mesh(shape, wet('#ffffff', '#5a1a12', { tint: 0.25, spots: 120, grain: 0.0001, veins: 0.45, vertexColors: true, side: BackSide }));
     cavity.layers.set(INSIDE);
     cavity.receiveShadow = true;
+    cavity.renderOrder = 1; // drawn last, so what the organs hide costs nothing
     cavity.scale.set(...SPACE);
     cavity.position.copy(MIDDLE);
     this.root.add(cavity, this.camera, anatomy.root);
@@ -83,6 +85,38 @@ export class FieldView {
       mesh.material.needsUpdate = true;
     }
     this.follow();
+  }
+
+  /** Gets the room ready for its first picture. */
+  prepareFirst(renderer, scene, camera) {
+    this.picture ??= new Picture();
+    return warm(renderer, scene, camera, this.fine ? this.picture.whole : null);
+  }
+
+  /** Gets every way of drawing ready while the learner reads, so nothing freezes later. scenes: others that paint() will draw. */
+  async prepare(renderer, scene, camera, others) {
+    const { whole } = this.picture;
+    // Fluids and beads come later, so they are not in the scene yet.
+    const later = new Group();
+    const pools = [makePool(0.001, '#4a0303'), makePool(0.001, '#4d4a06')];
+    Object.assign(pools[1].material, { transparent: true, opacity: 0.82 });
+    later.add(...pools, new Mesh(pools[0].geometry, new MeshBasicMaterial()));
+    later.traverse((o) => { o.layers.set(INSIDE); o.visible = false; o.receiveShadow = false; });
+    this.root.add(later);
+    const inside = (fine, target) => {
+      const now = this.lamp.castShadow;
+      this.lamp.castShadow = fine;
+      const ready = warm(renderer, scene, this.camera, target);
+      this.lamp.castShadow = now;
+      return ready;
+    };
+    for (const [other, eye] of others) await warm(renderer, other, eye, whole);
+    for (const fine of [this.fine, !this.fine]) {
+      for (const target of fine ? [whole, this.target, null] : [this.target, null]) await inside(fine, target);
+      await warm(renderer, scene, camera, fine ? whole : null);
+      for (const [other, eye] of fine ? [] : others) await warm(renderer, other, eye);
+    }
+    this.root.remove(later);
   }
 
   /** Puts the camera at the lens, looking 30 degrees down from the endoscope. Rolling the endoscope turns that direction. */

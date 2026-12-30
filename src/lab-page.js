@@ -1,17 +1,18 @@
 // What the pages of the lab tasks share: the robot in its lab, steering by tool or by single joints, the two pictures, and the panel.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { gamepad, held } from './arm-panel.js';
 import './audio-buttons.js';
 import { buildLab, reflectLab } from './lab-scene.js';
 import { addGrain } from './load-robot.js';
+import { loadShapes } from './load-shapes.js';
 import { showAnswer } from './phase-panel.js';
 import { LOOKS, Picture } from './picture.js';
 import { KEYS, readSpeeds } from './robot-input.js';
 import { sound } from './sound.js';
 import { fineRelief } from './tissue-look.js';
 import { voice } from './voice.js';
+import { warm } from './warm.js';
 
 export const $ = (id) => document.getElementById(id);
 export const say = (kind, text) => showAnswer($('answer'), { kind, text });
@@ -250,7 +251,7 @@ export async function startLab(task) {
   scene.add(buildLab());
   reflectLab(renderer, scene);
   try {
-    const { scene: shapes } = await new GLTFLoader().loadAsync(task.shapes);
+    const { scene: shapes } = await loadShapes(task.shapes);
     const seen = new Set();
     shapes.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; seen.add(o.material); } });
     seen.forEach(addGrain);
@@ -280,6 +281,8 @@ export async function startLab(task) {
   try { setFine(localStorage.getItem('fine-graphics') !== 'false'); } catch { /* storage is off */ }
   for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, () => { sound.start(); voice.ready = true; }, { once: true }); // browsers want a click or a key first
   addEventListener('resize', resize);
+  await warm(renderer, scene, camera, picture.whole);
+  await warm(renderer, scene, camera);
   setSingle(false);
   look('near');
   resize();

@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 to 4 are built. Next: step 9, results, scoring and accounts for all fields. It needs the owner's go.
+**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 to 4 are built, and the speed work is done. A new briefing screen was asked for: designs come first, and the owner picks one. After that: step 9, results, scoring and accounts for all fields. It needs the owner's go.
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -29,6 +29,14 @@ Read this first in a new session. Sources and licences are in `SOURCES.md`.
 - Three.js for 3D, Vite to build, plain JavaScript. No game engine.
 - Our own small tissue solver, because dissection needs tissue that stretches and separates.
 - GitHub Pages for the site, Firebase for sign-in and saved attempts.
+
+## Speed work, 2026-12-30
+- Before and after, measured on Intel UHD graphics at 1440 x 900: first look inside the patient 8,040 to 132 ms; fine graphics off 7,885 to 22 ms; one room picture 39.4 to 32.5 ms with fine graphics, 15.4 to 13.0 without; 3D files of the surgery page 16.4 to 9.3 MB.
+- `src/warm.js` builds shaders before they are needed. A new material, light or drawing target must be reached by `FieldView.prepare` or `prepareFirst`, or the first picture with it freezes the page. Check: `renderer.info.programs.length` must not grow during play.
+- Organs share shaders: `wet()` passes its numbers as uniforms. Do not write numbers into the shader text.
+- `src/load-shapes.js` loads all `.glb` files. The build packs them with gzip (`vite.config.js`); the dev server serves them raw.
+- Floor, walls, ceiling and backdrops are drawn last, so what is hidden costs nothing.
+- Not measured: the NVIDIA card, and the frame rate during real play.
 
 ## Steps
 Each ends with a commit and something the owner can open.

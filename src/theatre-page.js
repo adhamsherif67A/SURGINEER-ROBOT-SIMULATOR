@@ -210,6 +210,7 @@ let padHeld = false; // the gamepad's Cross was down in the last frame
 let slowFrames = 0;
 let ratio = Math.min(devicePixelRatio, 1.5);
 let count = 0;
+let stale = 60; // how many more times the room's screens draw the endoscope's picture. Nothing moves in it while the learner walks
 export const stats = { fps: 0, frames: 0, time: 0 };
 function frame(now) {
   let elapsed = last === undefined ? 0 : now - last;
@@ -277,6 +278,7 @@ function frame(now) {
     const live = room.screens.filter((s) => LIVE.includes(s.name));
     drawScreen(live[(count / 5) % live.length], now / 1000);
   }
+  if (mode === 'robot' || mode === 'table') stale = 60;
   if (mode === 'robot') {
     field.draw(renderer, scene);
   } else if (mode === 'table') {
@@ -286,7 +288,7 @@ function frame(now) {
   } else if (briefingOpen() && briefing.showsArm) {
     briefing.render((view, eye) => field.paint(renderer, view, eye, 'robot'), now, dt);
   } else {
-    if (count % 8 === 0) field.renderToScreens(renderer, scene);
+    if (stale && count % 8 === 0) { stale -= 1; field.renderToScreens(renderer, scene); }
     field.paint(renderer, scene, camera);
   }
 
@@ -334,7 +336,7 @@ moveCables = () => { for (const cable of cables) cable.update(); };
 field = new FieldView(cart, room.screens.filter((s) => s.name === 'camera'), anatomy);
 field.room = room;
 scene.add(field.root);
-room.captureReflections(renderer, scene);
+await room.captureReflections(renderer, scene);
 canvas.tabIndex = -1;
 table = new TableView({ room, field, docking: new Docking(cart, cables), moveCables, canvas, onLeave: () => useTable(false) });
 scene.add(table.root);
@@ -350,6 +352,7 @@ $('right').onclick = () => pickArm('PSM1');
 $('scope').onclick = () => pickArm('ECM');
 $('leave').onclick = leaveRobot;
 function setFine(fine) {
+  stale = 60;
   field.setFine(fine);
   for (const id of ['fine', 'fine-2']) $(id).setAttribute('aria-pressed', fine);
 }
@@ -363,9 +366,11 @@ briefing.setModel(specs, parts, room.reflections[1]);
 room.setDim(dimNow);
 addEventListener('resize', resize);
 resize();
+await field.prepareFirst(renderer, scene, camera);
 $('progress').hidden = true;
 $('status').textContent = '';
 $('enter').hidden = false;
 $('enter').focus();
 renderer.setAnimationLoop(frame);
+field.prepare(renderer, scene, camera, [[briefing.scene, briefing.camera]]);
 if (import.meta.env.DEV) window.theatre = { sound, voice, ring, me, table, exposure, dissection, pickArm, panel, stats, renderer, camera, room, cart, field, briefing, setDim: (v) => { dimGoal = v; }, mode: () => mode };

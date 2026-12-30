@@ -103,6 +103,7 @@ export function buildLab() {
     panel.position.set(x, 1.95, z);
     root.add(panel);
   }
+  root.traverse((o) => { o.renderOrder = 1; }); // drawn after the robot, so what it hides costs nothing
   return root;
 }
 

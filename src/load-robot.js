@@ -1,5 +1,5 @@
 import { PropertyBinding } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadShapes } from './load-shapes.js';
 import { addDetail, kindOf } from './surface-look.js';
 
 /** Gives the robot's plastic its grain, smears and scuffs, and its metal a brushed look. Other materials stay as they are. */
@@ -18,7 +18,7 @@ export function addGrain(material) {
 
 /** Loads robot.glb. Returns a map from the mesh names in robot-joints.json to their models. */
 export async function loadRobot(specs) {
-  const { scene } = await new GLTFLoader().loadAsync('./robot.glb');
+  const { scene } = await loadShapes('./robot.glb');
   const materials = new Set();
   scene.traverse((o) => {
     if (!o.isMesh) return;

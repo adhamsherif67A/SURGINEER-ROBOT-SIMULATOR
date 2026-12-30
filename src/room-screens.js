@@ -80,8 +80,11 @@ const draw = {
   camera(c, w, h) { text(c, 'Camera', w / 2, h / 2, 30, LINE, 400, 'center'); },
   clock(c, w) {
     const r = w / 2;
+    c.clearRect(0, 0, w, w); // a round face
     c.fillStyle = '#eef1f0';
-    c.fillRect(0, 0, w, w);
+    c.beginPath();
+    c.arc(r, r, r, 0, 7);
+    c.fill();
     const now = new Date();
     const hand = (turn, length, width, color) => {
       c.strokeStyle = color;
@@ -136,6 +139,7 @@ export function drawScreen(screen, now) {
     screen.texture.colorSpace = SRGBColorSpace;
     screen.texture.anisotropy = 8;
     screen.mesh.material.map = screen.texture;
+    if (screen.name === 'clock') screen.mesh.material.alphaTest = 0.5;
   }
   const { width, height } = screen.canvas;
   const c = screen.canvas.getContext('2d');

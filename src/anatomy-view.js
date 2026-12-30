@@ -2,7 +2,7 @@ import {
   BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, CylinderGeometry, DoubleSide, Group, Line3, LineCurve3, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   Quaternion, Raycaster, SphereGeometry, Sprite, SpriteMaterial, TubeGeometry, Vector3,
 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadShapes } from './load-shapes.js';
 import { deinterleaveGeometry } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
 import places from './anatomy-places.json' with { type: 'json' };
@@ -209,7 +209,7 @@ function makeSmoke() {
 /** Everything the endoscope sees of the patient, and the assistant's grasper. */
 export class AnatomyView {
   static async load() {
-    const { scene } = await new GLTFLoader().loadAsync('./anatomy.glb');
+    const { scene } = await loadShapes('./anatomy.glb');
     return new AnatomyView(Object.fromEntries(scene.children.map((o) => [o.name, o.geometry])));
   }
 

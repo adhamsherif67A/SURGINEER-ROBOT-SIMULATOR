@@ -2,10 +2,12 @@ import {
   Color, DoubleSide, HalfFloatType, LinearMipmapLinearFilter, MathUtils, Matrix4, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, PerspectiveCamera, PMREMGenerator,
   RGBADepthPacking, SpotLight, Vector2, Vector3, WebGLRenderTarget,
 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadShapes } from './load-shapes.js';
 import { drawScreen, logo } from './room-screens.js';
 import { addDetail, kindOf } from './surface-look.js';
 import { liftGLSL } from './theatre-layout.js';
+import { fineRelief } from './tissue-look.js';
+import { warm } from './warm.js';
 
 const BAKE_SCALE = [6, 2]; // brightest stored value per mode, as in tools/bake-room.js
 const LAMP_CANDELA = [10, 14]; // must match tools/bake-room.js, which stored their bounced light
@@ -77,7 +79,7 @@ export class Room {
   static async load(onProgress) {
     // The screens are drawn once, so the logo and the font must be there. Without them, the screens still work.
     const ready = Promise.allSettled([logo.decode(), document.fonts.load('16px "Instrument Sans Variable"')]);
-    const file = await new GLTFLoader().loadAsync('./room.glb', (e) => e.total && onProgress(e.loaded / e.total));
+    const file = await loadShapes('./room.glb', onProgress);
     await ready;
     return new Room(file.scene);
   }
@@ -116,6 +118,7 @@ export class Room {
       }
       mesh.material = made.get(source.name);
       mesh.userData.kind = source.name;
+      if (/^(floor|wall|ceiling)/.test(source.name)) mesh.renderOrder = 1; // drawn last, so what is hidden behind other things costs nothing
       if (RISES.test(source.name)) mesh.customDepthMaterial = sunkShadow;
       mesh.receiveShadow = source.name !== 'glass';
       mesh.castShadow = !['glass', 'floor', 'ceiling', 'wall', 'wallLow', 'led', 'lampFace', 'white', 'cream', 'patientBrows', 'patientLashes'].includes(source.name);
@@ -138,15 +141,17 @@ export class Room {
   }
 
   /** Photographs the room from its middle, so shiny surfaces and the robot reflect it. */
-  captureReflections(renderer, scene) {
+  async captureReflections(renderer, scene) {
     const maker = new PMREMGenerator(renderer);
     const middle = { position: new Vector3(0.3, 1.5, -0.9) };
     this.reflections = [];
+    const like = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
     for (let pass = 0; pass < 2; pass++) { // the second pass lets metal reflect metal
       for (const mode of [0, 1]) {
         this.setDim(mode);
         scene.environment = this.reflections[mode] ?? null;
         scene.environmentIntensity = 1;
+        if (mode === 0) await warm(renderer, scene, new PerspectiveCamera(), like);
         this.refreshShadows();
         const shot = maker.fromScene(scene, 0, 0.05, 20, middle).texture;
         this.next = [...(this.next ?? []), shot];
@@ -155,6 +160,7 @@ export class Room {
       this.next = undefined;
     }
     maker.dispose();
+    like.dispose();
     this.scene = scene;
     this.setDim(0);
   }
@@ -188,7 +194,9 @@ export class Room {
     shine.mirrorPlace.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(below.projectionMatrix).multiply(below.matrixWorldInverse);
     for (const f of this.floors) f.visible = false;
     renderer.setRenderTarget(pool);
+    fineRelief.value = false; // the floor blurs it anyway
     renderer.render(this.scene, below);
+    fineRelief.value = true;
     renderer.setRenderTarget(null);
     for (const f of this.floors) f.visible = true;
     shine.mirror.value = pool.texture;

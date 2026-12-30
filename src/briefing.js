@@ -3,6 +3,7 @@ import {
   Box3, CircleGeometry, Color, DirectionalLight, DoubleSide, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   PerspectiveCamera, Raycaster, RingGeometry, Scene, SphereGeometry, Vector3,
 } from 'three';
+import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
 import { INSTRUMENTS, INTRO, PARTS, REST } from './briefing-text.js';
 import { addGrain } from './load-robot.js';
 import { RobotArm } from './robot-arm.js';
@@ -160,6 +161,7 @@ export class Briefing {
     const eye = this.box.getCenter(new Vector3()).addScaledVector(this.from, 3);
     const meshes = [];
     this.scene.traverse((o) => { if (o.isMesh && o.material !== this.point.material && !o.material.transparent) meshes.push(o); });
+    for (const m of meshes) { m.geometry.boundsTree ??= new MeshBVH(m.geometry, { indirect: true }); m.raycast = acceleratedRaycast; } // the search below is 100 times faster with it
     const copies = [...this.materials[part.id].values()];
     const own = meshes.filter((m) => copies.includes(m.material));
     const ray = new Raycaster();
