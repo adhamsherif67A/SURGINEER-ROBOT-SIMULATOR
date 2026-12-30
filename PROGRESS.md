@@ -149,9 +149,12 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Filming showed that the bile after a tear looked like a green leaf. It now spreads out as a smooth, see-through pool, in the simulator too.
 
 ## Better graphics (2026-12-30)
-- The owner asked for better graphics before a new promo video. Order agreed: 1 inside the patient (built), 2 robot and room, 3 a new video with calm, modern, precise music. Send 2 or 3 free tracks to choose from first. Step 7 waits. Ask before each part.
-- `src/tissue-look.js` draws living tissue, `src/endoscope-picture.js` adds gap shadows, a soft background and darker edges, and the endoscope's lamp throws shadows. Colours, sizes and strengths are ours, matched by eye.
-- "Fine graphics" at the robot turns this off. A slow computer turns it off by itself and does not save that as the choice.
+- The owner asked for better graphics before a new promo video. Order agreed: 1 inside the patient (built), 2 robot and room (built), 3 a new video with calm, modern, precise music. Send 2 or 3 free tracks to choose from first. Step 7 waits. Ask before each part.
+- `src/tissue-look.js` draws living tissue, `src/picture.js` adds gap shadows, a soft background and darker edges, and the endoscope's lamp throws shadows. Colours, sizes and strengths are ours, matched by eye.
+- Part 2: `src/surface-look.js` adds fine detail to floor, walls, cloth, steel, plastic, skin and the robot covers. `src/picture.js` now finishes every view: gap shadows, and glow around the lamps. `Room.mirror` draws the room again from below for the floor's reflection. The robot arm on the briefing screen throws a shadow on itself. The robot's panel seams, arm numbers and labels were there before.
+- With fine graphics the bright room's floor looks darker than before: it now mirrors the dark walls instead of a rough guess of pale light. The plain setting keeps the old pale floor.
+- Part 2 speed, room view, 1920 x 1080, Intel UHD: 57 to 61 ms fine, 19 to 21 ms plain, 18.5 to 21.8 ms before. The NVIDIA card is not measured.
+- "Fine graphics" at the robot and in the Controls tab turns this off. A slow computer turns it off by itself and does not save that as the choice.
 - One picture at 1920 x 1080 on Intel UHD: 48 ms fine, 24 ms plain, 26 to 29 ms before. Not measured on the NVIDIA card: the app's browser uses the Intel one.
 - After a tear the loose end of the duct shrinks to about a third. Our design, not measured.
 

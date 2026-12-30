@@ -252,18 +252,18 @@ function frame(now) {
     table.render(renderer, scene, innerWidth - 330, innerHeight);
     renderer.toneMappingExposure = 1.3;
   } else if (briefingOpen() && briefing.showsArm) {
-    briefing.render(renderer, now, dt);
+    briefing.render((view, eye) => field.paint(renderer, view, eye, 'robot'), now, dt);
   } else {
     if (count % 8 === 0) field.renderToScreens(renderer, scene);
-    renderer.render(scene, camera);
+    field.paint(renderer, scene, camera);
   }
 
-  // shortcut: a slow computer first loses the fine graphics at the console, then resolution, and never gets the resolution back. Add a full quality setting in step 10.
+  // shortcut: a slow computer first loses the fine graphics, then resolution, and never gets the resolution back. Add a full quality setting in step 10.
   if (elapsed) {
     stats.frames += 1;
     stats.time += elapsed;
     slowFrames = elapsed > 28 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-    if (slowFrames > 40 && mode === 'robot' && field.fine) { setFine(false); slowFrames = 0; }
+    if (slowFrames > 40 && field.fine) { setFine(false); slowFrames = 0; }
     else if (slowFrames > 40 && ratio > 0.7) { ratio *= 0.8; slowFrames = 0; resize(); }
   }
   if (stats.time > 1000) Object.assign(stats, { fps: Math.round((1000 * stats.frames) / stats.time), frames: 0, time: 0 });
@@ -300,6 +300,7 @@ scene.add(room.root, cart.root);
 const cables = dressCart(cart, scene);
 moveCables = () => { for (const cable of cables) cable.update(); };
 field = new FieldView(cart, room.screens.filter((s) => s.name === 'camera'), anatomy);
+field.room = room;
 scene.add(field.root);
 room.captureReflections(renderer, scene);
 canvas.tabIndex = -1;
@@ -317,9 +318,9 @@ $('scope').onclick = () => pickArm('ECM');
 $('leave').onclick = leaveRobot;
 function setFine(fine) {
   field.setFine(fine);
-  $('fine').setAttribute('aria-pressed', fine);
+  for (const id of ['fine', 'fine-2']) $(id).setAttribute('aria-pressed', fine);
 }
-$('fine').onclick = () => {
+$('fine').onclick = $('fine-2').onclick = () => {
   setFine(!field.fine);
   try { localStorage.setItem('fine-graphics', field.fine); } catch { /* storage is off: the choice lasts until the page is closed */ }
 };

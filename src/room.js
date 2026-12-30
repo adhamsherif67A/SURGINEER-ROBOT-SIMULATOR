@@ -1,8 +1,10 @@
 import {
-  Color, DoubleSide, MathUtils, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, PMREMGenerator, SpotLight, Vector3,
+  Color, DoubleSide, HalfFloatType, LinearMipmapLinearFilter, MathUtils, Matrix4, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, PerspectiveCamera, PMREMGenerator,
+  RGBADepthPacking, SpotLight, Vector2, Vector3, WebGLRenderTarget,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { drawScreen, logo } from './room-screens.js';
+import { addDetail, kindOf } from './surface-look.js';
 import { liftGLSL } from './theatre-layout.js';
 
 const BAKE_SCALE = [6, 2]; // brightest stored value per mode, as in tools/bake-room.js
@@ -11,6 +13,9 @@ const LAMPS = [[-0.78, 2.16, 0.18], [0.52, 2.24, 0.12]];
 const LAMP_TARGET = [-0.16, 0.93, 0.76];
 
 const dim = { value: 0 }; // 0 is bright, 1 is dimmed. Shared by every baked material.
+
+// The polished floor: the room seen from below it, upside down.
+const shine = { mirror: { value: null }, mirrorPlace: { value: new Matrix4() }, mirrorOn: { value: false } };
 
 const gas = { value: 1 }; // how full the abdomen is. 1 is the stored shape
 const RISES = /^(patientSkin|drape)/;
@@ -25,7 +30,9 @@ sunkShadow.onBeforeCompile = sink;
 
 /** Adds the pre-calculated light to a material, blended between the two lighting modes. */
 function withBakedLight(material, name) {
+  const kind = kindOf(name);
   material.onBeforeCompile = (shader) => {
+    if (kind) addDetail(shader, kind, 'vSpot');
     shader.uniforms.dim = dim;
     if (RISES.test(name)) sink(shader);
     shader.vertexShader = shader.vertexShader
@@ -34,20 +41,35 @@ function withBakedLight(material, name) {
         vBake0 = bake0.rgb * bake0.rgb * ${BAKE_SCALE[0].toFixed(1)};
         vBake1 = bake1.rgb * bake1.rgb * ${BAKE_SCALE[1].toFixed(1)};
         vSpot = position;`);
-    const flecks = name === 'floor' ? `
+    const floor = name === 'floor';
+    if (floor) {
+      Object.assign(shader.uniforms, shine);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform mat4 mirrorPlace;\nvarying vec4 vMirror;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMirror = mirrorPlace * modelMatrix * vec4(position, 1.0);');
+    }
+    const flecks = floor ? `
         vec2 cell = vSpot.xz * 210.0;
         float fade = clamp(1.6 - 1.2 * max(fwidth(cell.x), fwidth(cell.y)), 0.0, 1.0);
         float fleck = fract(sin(dot(floor(cell), vec2(12.9898, 78.233))) * 43758.5453);
         diffuseColor.rgb *= 1.0 + fade * (fleck > 0.93 ? 0.55 : fleck < 0.07 ? -0.4 : 0.0);` : '';
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float dim;\nvarying vec3 vBake0;\nvarying vec3 vBake1;\nvarying vec3 vSpot;')
+      .replace('#include <common>', `#include <common>\nuniform float dim;\nvarying vec3 vBake0;\nvarying vec3 vBake1;\nvarying vec3 vSpot;${floor ? '\nuniform sampler2D mirror;\nuniform bool mirrorOn;\nvarying vec4 vMirror;' : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>${flecks}`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         vec3 baked = mix(vBake0, vBake1, dim);
         irradiance = baked * PI; // replaces the engine's flat surrounding light
-        radiance *= clamp(dot(baked, vec3(0.3, 0.6, 0.1)) / mix(0.2, 0.03, dim), 0.12, 1.0); // no reflections in dark corners`);
+        radiance *= clamp(dot(baked, vec3(0.3, 0.6, 0.1)) / mix(0.2, 0.03, dim), 0.12, 1.0); // no reflections in dark corners
+        ${floor ? `if (mirrorOn) {
+          radiance *= mix(0.12, 0.45, dim); // a little of the rough guess stays, so a dark floor can still be seen
+          float level = 1.0 + 4.0 * roughnessFactor; // a worn floor gives a softer picture
+          for (int i = 0; i < 8; i++) {
+            float angle = 0.7854 * float(i);
+            radiance += textureLod(mirror, vMirror.xy / vMirror.w + (i < 4 ? 0.6 : 1.4) * vec2(cos(angle), sin(angle)) * exp2(level) / vec2(textureSize(mirror, 0)), level).rgb / 8.0;
+          }
+        }` : ''}`);
   };
-  material.customProgramCacheKey = () => (name === 'floor' ? 'baked-floor' : RISES.test(name) ? 'baked-rises' : 'baked');
+  material.customProgramCacheKey = () => `baked ${kind} ${name === 'floor'} ${RISES.test(name)}`;
 }
 
 export class Room {
@@ -134,6 +156,42 @@ export class Room {
     maker.dispose();
     this.scene = scene;
     this.setDim(0);
+  }
+
+  /** Draws what the floor reflects, for a camera that is about to see it. Without a camera, the floor goes back to a rough guess. */
+  mirror(renderer, camera) {
+    shine.mirrorOn.value = false;
+    if (!camera) return;
+    if (!this.below) {
+      this.below = new PerspectiveCamera();
+      this.pool = new WebGLRenderTarget(1, 1, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter });
+      this.floors = [];
+      this.root.traverse((o) => { if (o.userData.kind === 'floor') this.floors.push(o); });
+    }
+    const { below, pool } = this;
+    const size = renderer.getDrawingBufferSize(new Vector2()).multiplyScalar(0.5).ceil();
+    if (pool.width !== size.x || pool.height !== size.y) pool.setSize(size.x, size.y);
+    camera.updateMatrixWorld();
+    const eye = new Vector3().setFromMatrixPosition(camera.matrixWorld);
+    const to = camera.getWorldDirection(new Vector3()).add(eye);
+    below.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    for (const v of [eye, to, below.up]) v.y *= -1;
+    below.position.copy(eye);
+    below.lookAt(to);
+    below.near = camera.near;
+    below.far = camera.far;
+    below.updateMatrixWorld();
+    below.projectionMatrix.copy(camera.projectionMatrix);
+    below.projectionMatrix.elements[8] *= -1; // left and right are swapped down there
+    below.projectionMatrixInverse.copy(below.projectionMatrix).invert();
+    shine.mirrorPlace.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(below.projectionMatrix).multiply(below.matrixWorldInverse);
+    for (const f of this.floors) f.visible = false;
+    renderer.setRenderTarget(pool);
+    renderer.render(this.scene, below);
+    renderer.setRenderTarget(null);
+    for (const f of this.floors) f.visible = true;
+    shine.mirror.value = pool.texture;
+    shine.mirrorOn.value = true;
   }
 
   /** 0 is before the gas, 1 is filled. */

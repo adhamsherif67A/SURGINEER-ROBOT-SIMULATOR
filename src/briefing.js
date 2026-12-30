@@ -79,14 +79,19 @@ export class Briefing {
   /** Builds the labelled arm once the robot's shapes are loaded. */
   setModel(specs, library, environment) {
     this.scene = new Scene();
-    this.scene.background = new Color('#07090d');
+    this.scene.background = new Color('#10161d');
     this.scene.environment = environment;
     this.scene.environmentIntensity = 0.5;
-    const key = new DirectionalLight('#ffe9c4', 2.6);
+    const key = new DirectionalLight('#ffe9c4', 3.4);
     key.position.set(1.5, 3, 2);
-    const rim = new DirectionalLight('#7fc4e0', 1.6);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -1.2, right: 1.2, top: 1.2, bottom: -1.2, near: 0.5, far: 8 });
+    key.shadow.normalBias = 0.004;
+    key.shadow.radius = 4;
+    const rim = new DirectionalLight('#7fc4e0', 3);
     rim.position.set(-2, 1, -2);
-    this.scene.add(key, rim, new HemisphereLight('#c9d6e6', '#10141a', 0.5));
+    this.scene.add(key, rim, new HemisphereLight('#c9d6e6', '#10141a', 0.3));
 
     const setup = new RobotArm(specs.setup.filter((j) => j.child.includes('PSM1') && j.child !== 'SUJ_PSM1_L0'));
     setup.root.rotation.x = -Math.PI / 2; // the source uses Z as up, three.js uses Y
@@ -106,7 +111,7 @@ export class Briefing {
       const own = this.materials[id] ??= new Map(); // shared material -> this part's copy
       if (!own.has(o.material)) {
         const material = o.material.clone();
-        if (material.name === 'plastic') addGrain(material); // a copy loses it
+        addGrain(material); // a copy loses it
         material.userData = { color: material.color.clone(), emissive: material.emissive.clone(), glow: material.emissiveIntensity };
         own.set(o.material, material);
       }
@@ -117,7 +122,7 @@ export class Briefing {
     this.entry = this.arm.worldPosition('PSM1_RCM_link');
     this.point = new Mesh(new SphereGeometry(0.009, 24, 16), new MeshBasicMaterial({ color: LAMP }));
     this.point.position.copy(this.entry);
-    const skin = new Mesh(new CircleGeometry(0.11, 64), new MeshStandardMaterial({ color: '#c98f74', roughness: 0.6, transparent: true, opacity: 0.45, side: DoubleSide, depthWrite: false }));
+    const skin = new Mesh(new CircleGeometry(0.11, 64), new MeshStandardMaterial({ color: '#c98f74', roughness: 0.6, transparent: true, opacity: 0.25, side: DoubleSide, depthWrite: false }));
     const edge = new Mesh(new RingGeometry(0.108, 0.111, 64), new MeshBasicMaterial({ color: '#e0b39c', side: DoubleSide }));
     for (const m of [skin, edge]) { m.rotation.x = -Math.PI / 2; m.position.copy(this.entry); }
     this.scene.add(this.point, skin, edge);
@@ -126,6 +131,9 @@ export class Briefing {
     // The setup arm runs out of the picture. The rest of the arm fills it.
     this.box = new Box3().setFromObject(this.arm.root);
     this.box.expandByPoint(this.arm.tipPosition());
+    this.box.getCenter(key.target.position); // the light and its shadow follow the arm
+    key.position.add(key.target.position);
+    this.scene.add(key.target);
     const base = this.arm.worldPosition('PSM1_base_link');
     const side = this.entry.clone().sub(base).setY(0).normalize().cross(new Vector3(0, 1, 0));
     this.from = side.applyAxisAngle(new Vector3(0, 1, 0), 0.5).setY(0.28).normalize(); // three-quarter view
@@ -181,7 +189,8 @@ export class Briefing {
     camera.setViewOffset(innerWidth, innerHeight, innerWidth / 2 - x - w / 2, innerHeight / 2 - y - h / 2, innerWidth, innerHeight);
   }
 
-  render(renderer, now, dt) {
+  /** paint: draws a scene with a camera. */
+  render(paint, now, dt) {
     const area = Briefing.area();
     const part = this.#part;
     const t = (now - this.#since) / 1000;
@@ -207,7 +216,7 @@ export class Briefing {
     camera.aspect = innerWidth / innerHeight;
     Briefing.centre(camera, area);
     camera.updateMatrixWorld();
-    renderer.render(this.scene, camera);
+    paint(this.scene, camera);
     this.#placeLabels(area);
   }
 

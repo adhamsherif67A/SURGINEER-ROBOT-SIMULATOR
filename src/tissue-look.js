@@ -2,7 +2,8 @@ import { Color, MeshPhysicalMaterial } from 'three';
 
 const n = (value) => value.toFixed(6);
 
-const NOISE = `
+/** Smooth random patterns for shaders. */
+export const NOISE = `
 float speck(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float cloud(vec3 p) {
   vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -13,7 +14,7 @@ float layers(vec3 p) { return 0.55 * cloud(p) + 0.3 * cloud(2.1 * p + 7.0) + 0.1
 float lobule(vec3 p) { return smoothstep(0.0, 0.5, abs(2.0 * cloud(p + 0.5 * cloud(1.7 * p)) - 1.0)) * (0.75 + 0.5 * cloud(p * 0.6 + 4.0)); } // round, uneven lumps with soft valleys between them
 `;
 
-/** Uneven tissue takes work. value false: a quicker, slightly rougher way, for a slow computer. */
+/** Fine surfaces take work. value false: tissue is drawn a quicker, slightly rougher way, and the room and robot without their fine detail. */
 export const fineRelief = { value: true };
 
 /**

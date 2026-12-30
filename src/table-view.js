@@ -464,7 +464,7 @@ export class TableView {
   }
 
   render(renderer, scene, width, height) {
-    renderer.render(scene, this.camera);
+    this.field.paint(renderer, scene, this.camera);
     if (!this.seesInside) return;
     // The camera's picture, in the corner.
     const w = Math.round(Math.min(440, width * 0.42));

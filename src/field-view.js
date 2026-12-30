@@ -1,7 +1,7 @@
 import {
   BackSide, Color, Group, MathUtils, Mesh, MeshPhysicalMaterial, PerspectiveCamera, SphereGeometry, SpotLight, Vector3, WebGLRenderTarget, BufferAttribute, SRGBColorSpace,
 } from 'three';
-import { EndoscopePicture } from './endoscope-picture.js';
+import { Picture } from './picture.js';
 import { PORTS, SCOPE_ANGLE } from './theatre-layout.js';
 import { fineRelief, wet } from './tissue-look.js';
 
@@ -129,7 +129,7 @@ export class FieldView {
     scene.environmentIntensity = outside;
   }
 
-  /** Shadows and the endoscope's finish, or the plain picture for a slow computer. */
+  /** Shadows and the finish of every picture, or the plain picture for a slow computer. */
   setFine(fine) {
     this.fine = fine;
     this.lamp.castShadow = fine;
@@ -139,9 +139,19 @@ export class FieldView {
 
   /** The full-size picture at the console. */
   draw(renderer, scene) {
-    if (!this.fine) { this.render(renderer, scene); return; }
-    this.picture ??= new EndoscopePicture();
-    this.picture.draw(renderer, this.camera, () => this.render(renderer, scene));
+    this.#finish(renderer, this.camera, () => this.render(renderer, scene), 'endoscope');
+  }
+
+  /** Any other picture that fills the window. look: 'room' or 'robot'. */
+  paint(renderer, scene, camera, look = 'room') {
+    if (look === 'room') this.room?.mirror(renderer, this.fine ? camera : null);
+    this.#finish(renderer, camera, () => renderer.render(scene, camera), look);
+  }
+
+  #finish(renderer, camera, render, look) {
+    if (!this.fine) { render(); return; }
+    this.picture ??= new Picture();
+    this.picture.draw(renderer, camera, render, look);
   }
 
   renderToScreens(renderer, scene) {

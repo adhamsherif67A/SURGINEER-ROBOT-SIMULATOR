@@ -41,7 +41,7 @@ function look(from, to, fov) {
 
 function room(exposure = 1.3) {
   t.renderer.toneMappingExposure = exposure;
-  t.renderer.render(t.room.scene, shotCamera);
+  t.field.paint(t.renderer, t.room.scene, shotCamera);
 }
 
 const onScreen = (at, camera) => {
@@ -107,7 +107,7 @@ const robotShot = {
     look(middle.clone().addScaledVector(way, MathUtils.lerp(2.35, 2.1, ease(i / 237))), middle, 28);
     shotCamera.updateMatrixWorld();
     t.renderer.toneMappingExposure = 1.3;
-    t.renderer.render(b.scene, shotCamera);
+    t.field.paint(t.renderer, b.scene, shotCamera, 'robot');
     points.robot.push(Object.fromEntries(b.labels.map((l) => [l.id, onScreen(l.anchor.object.localToWorld(l.anchor.at.clone()), shotCamera)])));
   },
 };
