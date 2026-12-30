@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 to 4 are built, and the speed work is done. The new briefing screen is built. Step 9: results and scoring are done for all fields. Accounts are next and need a Firebase project made by the owner.
+**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 to 4 are built, and the speed work is done. The new briefing screen is built. Step 9: results and scoring are done for all fields. Accounts are built and tested with Firebase's local test services. They stay hidden until the owner's Firebase config is in `src/firebase-config.js`.
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -48,7 +48,7 @@ Each ends with a commit and something the owner can open.
 6. **Done.** Exposure phase, with automated assistants.
 7. **Done.** Critical view phase: dissection, bleeding and injury consequences, the three criteria.
 8. **Done.** Hints, sound and voice. **Done early, on the owner's request:** briefing screen, arm anatomy panel, medical/engineering switch.
-9. **Results and versioned scoring done.** Accounts still to do.
+9. **Results, versioned scoring and the accounts code done.** Still open: the owner's Firebase project.
 10. Credits, phone version (explanations only), test on a mid-range laptop, publish.
 
 The test laptop is faster than a mid-range one, so good speed there does not prove the target. Speed is measured on its Intel UHD graphics.
@@ -171,7 +171,10 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Pass: view confirmed, no critical injury in the phases played, within 20 minutes. A skipped phase does not fail the case, but the result names it. The score only reports; it blocks nothing.
 - The clock (`time` in `src/theatre-page.js`) starts with the first step in the room and pauses while the page is hidden. A case that is left before its end is not saved.
 - The report: `src/report.js` and `#report` in `theatre.html`. Saving: `src/attempts.js`, `localStorage` key `attempts`, newest 200. Page: `results.html`.
-- Accounts, still open: Firebase, kind of sign-in, rules so that people read only their own results, deleting an account, and the texts that say "saved only in this browser".
+- Accounts: Google sign-in, chosen by the owner. `src/account.js` is loaded only by `results.html`, or after a task when somebody is signed in. The account's results sit under `account-attempts`, apart from `attempts`, so results do not mix on a shared computer.
+- To switch accounts on: make the project (Spark, no billing, Analytics off), enable Google under Authentication, create Firestore, publish `firestore.rules`, add the site's domain to the authorized domains, and put the web config in `src/firebase-config.js`. The config is public; never add a service account or private key.
+- When a new task is added, add it to `firestore.rules` and publish the rules again.
+- Tested with `firebase emulators:start` (needs Java 25): `tools/rules-check.js`, and the site built with `VITE_FIREBASE_EMULATOR=1`. Not tested with a real Google account. The pop-up does not work in Claude's browser pane.
 
 ## Promo video (2026-12-30)
 - Second version, 84 seconds, 1920 x 1080, in `promo/`. The owner found the first one (49 seconds, "Cat Walk") not professional enough and chose the music for this one: "Convergence" by Scott Buckley. All pictures of the room, the robot and the organs are filmed in the simulator. The result is in the documentation folder, `Videos/surgineer-promo.mp4`. The first version is kept there as `surgineer-promo-version-1.mp4`.

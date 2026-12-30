@@ -214,6 +214,12 @@ a.field:hover .go { background: #ffd98f; }
 .results th, .results td { padding: 9px 4px; }
 .results button { background: none; border-color: #55606e; padding: 9px 18px; }
 .results a { color: var(--lamp); }
+#account { max-width: 860px; margin: 0 0 30px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+#account b { color: var(--pale); font-weight: 600; }
+#account p { max-width: 80ch; }
+#account-says:empty { display: none; }
+.results button:disabled { opacity: 0.5; cursor: default; }
+#sign-in { background: var(--lamp); border-color: var(--lamp); color: #2b1f07; font-weight: 600; margin-right: 6px; }
 .home footer { margin-top: 24px; font-size: 14px; }
 .home footer a { color: var(--lamp); }
 .home footer p { margin: 0 0 6px; max-width: 95ch; }

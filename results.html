@@ -15,12 +15,26 @@
 <main>
   <h1>My results</h1>
   <p class="lead">Practice feedback, not proof of skill. Compare results only when they have the same rules version.</p>
+  <section id="account" aria-label="Account" hidden>
+    <div id="signed-out" hidden>
+      <p><button type="button" id="sign-in">Sign in with Google</button> to keep your results in an account and see them on other computers. It is optional.</p>
+    </div>
+    <div id="signed-in" hidden>
+      <p>Signed in as <b id="who"></b>. On a shared computer, sign out when you are done.</p>
+      <p><button type="button" id="sign-out">Sign out</button> <button type="button" id="delete-account">Delete account</button></p>
+    </div>
+    <p id="account-says" role="status"></p>
+    <details>
+      <summary>What an account stores</summary>
+      <p>Google Firebase keeps your name, email address, picture link and sign-in times, and the results on this page. The simulator uses only your email address, to show who is signed in. The people who run this site can see this data in Firebase. It is not used for research or advertising by us. "Delete account" removes your results and the account.</p>
+    </details>
+  </section>
   <p id="none">No results yet. <a href="./">Choose a field</a> and finish a task.</p>
   <div id="list"></div>
   <button type="button" id="forget" hidden>Delete all results</button>
 </main>
 <footer>
-  <p>The results are saved only in this browser, on this computer. Nothing is sent anywhere. The newest 200 are kept.</p>
+  <p>Without an account, results are saved only in this browser and are not sent anywhere. This page shows the newest 200.</p>
   <p>Times, mistakes, touches and drops are measurements of this simulator, not validated instruments. The pass rule for surgery is our design, not a validated standard.</p>
 </footer>
 <script type="module" src="/src/results-page.js"></script>

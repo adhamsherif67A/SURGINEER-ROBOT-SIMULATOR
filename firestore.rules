@@ -1,0 +1,15 @@
+rules_version = '2';
+// Everyone reads, writes and deletes only their own results. Nothing else is allowed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{user}/attempts/{id} {
+      function mine() { return request.auth != null && request.auth.uid == user; }
+      function fits(r) {
+        return r.task in ['surgery', 'wire', 'chips', 'gears'] && r.version is int && r.time is number
+          && r.date is string && r.date.size() < 40 && r.keys().size() <= 20;
+      }
+      allow read, delete: if mine();
+      allow create, update: if mine() && fits(request.resource.data);
+    }
+  }
+}

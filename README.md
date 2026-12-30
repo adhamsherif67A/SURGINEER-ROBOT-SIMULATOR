@@ -5,7 +5,7 @@
 
 A free, browser-based simulator for precise work with robot arms. It is an early version.
 
-- **SurgiNeer, surgery:** robot-assisted gallbladder removal up to the critical view of safety. Three phases can be played. Every field gives a result at the end, saved in your browser.
+- **SurgiNeer, surgery:** robot-assisted gallbladder removal up to the critical view of safety. Three phases can be played. Every field gives a result at the end, saved in your browser. Signing in with Google is optional.
 - **Wire tracing:** guide a ring along a bent wire with a Franka Emika Panda. It counts touches, time and distance from the middle.
 - **Chip placement:** set three chips on a circuit board with a UR3e and a Robotiq 2F-85 gripper. It measures how far each chip and its pins are off.
 - **Watch gears:** set three wheels on their pins with the two-armed ABB YuMi. One hand holds the holder while the other works. It counts wheels that stood on a pin or on teeth, slips, drops, and hands that came too close.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Access } from '../src/access.js';
-import { attempts, describe, last, remember } from '../src/attempts.js';
+import { attempts, describe, join, last, leave, remember, store } from '../src/attempts.js';
 import { Dissection } from '../src/dissection.js';
 import { Exposure } from '../src/exposure.js';
 import { LIMIT, reasons, scoreCase } from '../src/score.js';
@@ -48,9 +48,9 @@ test('small mistakes and hints are counted but do not fail a case', () => {
 });
 
 test('results are saved, compared only under the same rules, and survive a broken store', () => {
-  const store = {};
-  globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
-  store.attempts = '{broken';
+  const kept = {};
+  globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+  kept.attempts = '{broken';
   assert.deepEqual(attempts(), []);
   const run = (version, touches) => remember({ task: 'wire', version, touches, time: 65.4 });
   assert.match(run(1, 1), /first one/);
@@ -61,4 +61,21 @@ test('results are saved, compared only under the same rules, and survive a broke
   assert.match(describe({ ...scoreCase(played(), ['access'], 60) }), /^Passed, 0 mistakes, 0 critical, 1 phase skipped, 1:00/);
   globalThis.localStorage.setItem = () => { throw new Error('off'); };
   assert.match(run(1, 1), /not saved/);
+});
+
+test('the results of an account and of the browser stay apart', () => {
+  const kept = {};
+  globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } };
+  const wire = (touches, more) => ({ task: 'wire', version: 1, touches, time: 1, ...more });
+  const touches = () => attempts().map((r) => r.touches);
+  remember(wire(1));
+  join(false); // somebody else's results stay behind
+  assert.deepEqual(touches(), []);
+  store([wire(2, { sent: true }), wire(3)]);
+  leave(); // number 3 never reached the account, so it is kept
+  assert.deepEqual(touches(), [1, 3]);
+  join(true);
+  assert.deepEqual(touches(), [1, 3]);
+  leave();
+  assert.deepEqual(touches(), [1, 3]);
 });
