@@ -136,7 +136,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Order is not enforced by a menu. A wrong move is refused, or shows its result, and the case goes on. Hints only come on request.
 - The stored patient is the filled one. `lift()` in `src/theatre-layout.js` lowers him before the gas. It must match `lay()` in `tools/patient.py`.
 - The bare skin in the drape is now 26 cm wide, and the cloth is stuck to it. Run `node tools/bake-room.js` after changing the ports.
-- Limits: the table does not tilt in the picture, only on the panel. The cart itself is already parked, only its arms move. The baked light and shadows in the room are those of the docked robot. The instruments the hand holds are simple shapes. No gloved hands are shown.
+- Limits: The cart itself is already parked, only its arms move. The baked light and shadows in the room are those of the docked robot. The instruments the hand holds are simple shapes. No gloved hands are shown.
 - Not tested: a real PS4 controller.
 
 ## Step 6 result (2026-12-30)
@@ -183,6 +183,13 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Phase 2: the neck's hanging place was measured about 6 seconds after "lift". A learner who pulled earlier could not finish the front and back views. It is now a fixed value, `HUNG` in `src/organs.js`, and a test compares it with the simulation.
 - Phase 2: the hint ring for the duodenum pointed at the stomach. It now points at the middle of the visible part.
 - Played by script: phase 1 with real mouse clicks and with a simulated controller; phases 2 and 3 with real clicks on the buttons and landmarks, the arms moved by script. All 9, 6 and 7 steps finish. Not yet played with a real controller.
+
+## The operating table tilts (2026-12-30)
+- Head up 10 degrees and right side up 4 degrees, or the other way. The angles are ours. `tableTilt()` in `src/theatre-layout.js`.
+- The room's pieces are joined by material, so `src/room.js` moves the points of the table, patient, drapes, arm board, tubes and leads in the shader, like the gas. `tiltShareGLSL` says which points. If something near the table is moved, look at that region again.
+- Ports, marks, cuts and tools lie in `TableView.root`, placed on the level table and tilted as a whole. Clicks are taken back to the level table.
+- Limits: the robot still docks on the untilted ports, at most 8 mm off, hidden by the robot's own port. A steeper side tilt needs a new docking place. The stored light on the table does not change with the tilt. The organs already hung as if tilted.
+- Docking too early now says how many ports are missing.
 
 ## Promo video (2026-12-30)
 - Third version, 37.5 seconds, 1920 x 1080, for PreciNeer and all four fields. In the documentation folder as `Videos/precineer-promo.mp4`; the second one is kept there as `surgineer-promo-version-2.mp4`. The points after these are about the second version. Its film, music script and logo scenes were taken out of `promo/` and are in commit `1e80cc3`.

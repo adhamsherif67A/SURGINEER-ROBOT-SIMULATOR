@@ -157,7 +157,10 @@ export class Access {
   dock() {
     if (this.docked) return { kind: 'note', text: 'The robot is docked.' };
     const { done } = this;
-    if (!done.ports) return this.#wrong('docked', 'The arms hold on to the ports. Place all of them first.');
+    if (!done.ports) {
+      const missing = Object.values(this.ports).filter((p) => !p).length;
+      return this.#wrong('docked', `The arms hold on to the ports, and ${missing} of the 4 ports ${missing === 1 ? 'is' : 'are'} not in yet. Place them on the pen marks first.`);
+    }
     if (!done.tilt) return this.#wrong('docked', 'Tilt the table first. It cannot move once the robot is docked.');
     this.docked = true;
     this.scope = null;

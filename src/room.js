@@ -5,7 +5,7 @@ import {
 import { loadShapes } from './load-shapes.js';
 import { drawScreen, logo } from './room-screens.js';
 import { addDetail, kindOf } from './surface-look.js';
-import { liftGLSL } from './theatre-layout.js';
+import { liftGLSL, tiltShareGLSL } from './theatre-layout.js';
 import { fineRelief } from './tissue-look.js';
 import { warm } from './warm.js';
 
@@ -27,8 +27,23 @@ const sink = (shader) => {
     .replace('#include <common>', '#include <common>\nuniform float gas;')
     .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed.y -= (1.0 - gas) * ${liftGLSL};`);
 };
-const sunkShadow = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
-sunkShadow.onBeforeCompile = sink;
+
+const tilt = { value: new Matrix4() }; // of the operating table. What tilts is not a separate mesh, so the points are moved here
+const STILL = /^(floor|wall|ceiling|cove|accent|diffuser|led|can|trim|lamp|robot)/;
+const lean = (shader, name) => {
+  shader.uniforms.tilt = tilt;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform mat4 tilt;')
+    .replace('#include <project_vertex>', `${tiltShareGLSL(RISES.test(name))}\ntransformed = mix(transformed, (tilt * vec4(transformed, 1.0)).xyz, tiltShare);\n#include <project_vertex>`);
+};
+const shadowOf = (change, key) => {
+  const material = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
+  material.onBeforeCompile = change;
+  material.customProgramCacheKey = () => key;
+  return material;
+};
+const sunkShadow = shadowOf((shader) => { sink(shader); lean(shader, 'drape'); }, 'sunk');
+const leanShadow = shadowOf((shader) => lean(shader, ''), 'lean');
 
 /** Adds the pre-calculated light to a material, blended between the two lighting modes. */
 function withBakedLight(material, name) {
@@ -37,6 +52,7 @@ function withBakedLight(material, name) {
     if (kind) addDetail(shader, kind, 'vSpot');
     shader.uniforms.dim = dim;
     if (RISES.test(name)) sink(shader);
+    if (!STILL.test(name)) lean(shader, name);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 bake0;\nattribute vec4 bake1;\nvarying vec3 vBake0;\nvarying vec3 vBake1;\nvarying vec3 vSpot;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -71,7 +87,7 @@ function withBakedLight(material, name) {
           }
         }` : ''}`);
   };
-  material.customProgramCacheKey = () => `baked ${kind} ${name === 'floor'} ${RISES.test(name)}`;
+  material.customProgramCacheKey = () => `baked ${kind} ${name === 'floor'} ${RISES.test(name)} ${STILL.test(name)}`;
 }
 
 export class Room {
@@ -119,7 +135,7 @@ export class Room {
       mesh.material = made.get(source.name);
       mesh.userData.kind = source.name;
       if (/^(floor|wall|ceiling)/.test(source.name)) mesh.renderOrder = 1; // drawn last, so what is hidden behind other things costs nothing
-      if (RISES.test(source.name)) mesh.customDepthMaterial = sunkShadow;
+      if (!STILL.test(source.name)) mesh.customDepthMaterial = RISES.test(source.name) ? sunkShadow : leanShadow;
       mesh.receiveShadow = source.name !== 'glass';
       mesh.castShadow = !['glass', 'floor', 'ceiling', 'wall', 'wallLow', 'led', 'lampFace', 'white', 'cream', 'patientBrows', 'patientLashes'].includes(source.name);
     });
@@ -205,6 +221,9 @@ export class Room {
 
   /** 0 is before the gas, 1 is filled. */
   setGas(share) { gas.value = share; }
+
+  /** matrix: from tableTilt. */
+  setTilt(matrix) { tilt.value.copy(matrix); }
 
   refreshShadows() {
     for (const lamp of this.lamps) lamp.shadow.needsUpdate = true;

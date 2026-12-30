@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Euler, Matrix4, Vector3 } from 'three';
 
 // Metres. x is east, z is south, the origin is the centre of the room.
 // Room and table: VA design guide, room ORRB1, plan 4-128.
@@ -23,6 +23,19 @@ export const HELPER = NAVEL.clone().add(new Vector3(-0.112, -0.0307, 0.07)); // 
 /** How far the gas raises the skin at (x, z), in metres. Must match lay() in tools/patient.py. The stored patient is already filled. */
 export const lift = (x, z) => 0.04 * Math.exp(-(((x - NAVEL.x) / 0.17) ** 4) - ((z - NAVEL.z - 0.05) / 0.17) ** 4);
 export const liftGLSL = `0.04 * exp(-pow(abs(position.x - (${NAVEL.x.toFixed(3)})) / 0.17, 4.0) - pow(abs(position.z - ${(NAVEL.z + 0.05).toFixed(3)}) / 0.17, 4.0)) * clamp((position.y - 0.8) / 0.11, 0.0, 1.0)`;
+
+/** The table tilted about the line through the robot's ports. head, side: 1 is head up and right side up, -1 is the other way, 0 is level. The angles are ours. */
+export const tableTilt = (head, side, to = new Matrix4()) => {
+  const pivot = NAVEL.clone().setY(0.915); // between the heights of the ports
+  // shortcut: the robot still docks on the untilted ports. At 4 degrees to the side they are at most 8 mm off, so a steeper tilt needs a new docking place.
+  to.makeRotationFromEuler(new Euler((-10 * Math.PI * head) / 180, 0, (4 * Math.PI * side) / 180));
+  return to.setPosition(pivot.clone().sub(pivot.clone().applyMatrix4(to)));
+};
+/** Which points of the room tilt with the table: 1 on the table and the patient, 0 around them, in between on hoses and leads. cloth hangs lower than the table's frame starts. */
+export const tiltShareGLSL = (cloth) => `
+  float tiltLeft = mix(mix(-0.72, -1.2, smoothstep(0.72, 0.8, position.z)), -0.56, smoothstep(1.2, 1.3, position.z));
+  float tiltShare = smoothstep(tiltLeft - 0.1, tiltLeft, position.x) * (1.0 - smoothstep(0.32, 0.4, position.x)) * smoothstep(-1.12, -1.02, position.z)
+    * (1.0 - smoothstep(1.48, 1.64, position.z)) * (1.0 - smoothstep(1.25, 1.4, position.y))${cloth ? '' : ' * smoothstep(0.42, 0.53, position.y)'};`;
 
 export const ORGANS = NAVEL.clone().add(new Vector3(0.045, -0.115, 0.155)); // where the cystic duct meets the main duct. Ours, close to the atlas body
 const FIELD = ORGANS.clone().add(new Vector3(0.008, 0.008, 0.004)); // the middle of the triangle

@@ -1,13 +1,13 @@
 import {
   BoxGeometry, CircleGeometry, CylinderGeometry, Group, LatheGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Raycaster, TorusGeometry,
-  TubeGeometry, CatmullRomCurve3, Vector2, Vector3,
+  TubeGeometry, CatmullRomCurve3, Matrix4, Vector2, Vector3,
 } from 'three';
 import { Access, GAS, LAYERS, PLACES, STEPS } from './access.js';
 import { held } from './arm-panel.js';
 import { INSIDE } from './field-view.js';
 import { askHint, markButtons, ring, showAnswer, showFinish, showSteps } from './phase-panel.js';
 import { sound } from './sound.js';
-import { HELPER, PORTS, TABLE, lift } from './theatre-layout.js';
+import { HELPER, PORTS, TABLE, lift, tableTilt } from './theatre-layout.js';
 
 const $ = (id) => document.getElementById(id);
 const NAVEL = PORTS.ECM;
@@ -78,7 +78,10 @@ export class TableView {
     Object.assign(this, { room, field, docking, moveCables, canvas });
     this.camera = new PerspectiveCamera(32, 1, 0.05, 30);
     this.#view(0);
-    this.root = new Group();
+    this.root = new Group(); // everything in it is placed on the level table, and tilts with it
+    this.root.matrixAutoUpdate = false;
+    this.lean = { head: 0, side: 0 };
+    this.level = new Matrix4(); // takes a place on the tilted table back to the level one
     this.ray = new Raycaster();
     this.skin = [];
     room.root.traverse((o) => { if (o.userData.kind === 'patientSkin') this.skin.push(o); });
@@ -164,8 +167,11 @@ export class TableView {
     };
     for (const button of $('tilt').querySelectorAll('button')) {
       button.onclick = () => {
-        if (!this.access.docked) sound.play('motor');
-        this.#tell(this.access.setTilt(button.name, button.value));
+        const { access, lean } = this;
+        if (!access.docked) sound.play('motor');
+        this.#tell(access.setTilt(button.name, button.value));
+        const [from, to] = [lean[button.name], ['up', 'right'].includes(access.tilt[button.name]) ? 1 : -1];
+        if (!access.docked) this.#run(3, (t) => { lean[button.name] = MathUtils.lerp(from, to, t); this.#tilt(); });
         for (const b of $('tilt').querySelectorAll('button')) b.setAttribute('aria-pressed', this.access.tilt[b.name] === b.value);
       };
     }
@@ -205,7 +211,7 @@ export class TableView {
     }[step];
     if (!name) return null;
     const { x, z } = PORT_AT[name];
-    return new Vector3(x, this.#skinAt(x, z) - (1 - this.gas) * lift(x, z), z);
+    return new Vector3(x, this.#skinAt(x, z) - (1 - this.gas) * lift(x, z), z).applyMatrix4(this.root.matrix);
   }
 
   #say(kind, text) { showAnswer($('answer'), { kind, text }); }
@@ -256,10 +262,11 @@ export class TableView {
     addEventListener('keyup', (e) => { if (this.open && e.target === canvas && [' ', 'Enter'].includes(e.key)) this.release(); });
   }
 
-  /** The place on the skin under the hand, or null. */
+  /** The place on the skin under the hand, on the level table, or null. */
   #touch() {
     this.camera.updateMatrixWorld();
     this.ray.setFromCamera(this.aim, this.camera);
+    this.ray.ray.applyMatrix4(this.level);
     let hit = this.ray.intersectObjects(this.skin, false)[0]?.point;
     if (hit && this.gas < 1) { // the drawn skin lies lower than the stored one
       this.ray.ray.origin.y += (1 - this.gas) * lift(hit.x, hit.z);
@@ -342,6 +349,13 @@ export class TableView {
     this.room.refreshShadows();
   }
 
+  #tilt() {
+    this.room.setTilt(tableTilt(this.lean.head, this.lean.side, this.root.matrix));
+    this.root.matrixWorldNeedsUpdate = true;
+    this.level.copy(this.root.matrix).invert();
+    this.room.refreshShadows();
+  }
+
   #placePort(name) {
     const port = this.ports[name];
     const at = PORT_AT[name];
@@ -393,6 +407,8 @@ export class TableView {
     for (const o of [access.ports, access.inside]) for (const name of Object.keys(o)) o[name] = true;
     this.#running = [];
     this.#fill(1);
+    this.lean = { head: 1, side: 1 };
+    this.#tilt();
     this.docking.place(1);
     this.#view(1);
     for (const name of Object.values(ARM)) this.docking.insert(name, 1);

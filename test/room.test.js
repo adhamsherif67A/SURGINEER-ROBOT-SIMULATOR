@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { BEDSIDE, BODY, CONSOLE, START, TABLE, USE_REACH } from '../src/theatre-layout.js';
+import { Vector3 } from 'three';
+import { BEDSIDE, BODY, CONSOLE, PORTS, START, TABLE, USE_REACH, tableTilt } from '../src/theatre-layout.js';
 import { walk } from '../src/walk.js';
 
 const glb = await readFile(new URL('../public/room.glb', import.meta.url));
@@ -29,4 +30,12 @@ test('you cannot leave the room or stand inside the table', () => {
     assert.ok(Math.abs(x) < 4.1 && z < 4.4 && z > -5.4, `outside at ${x}, ${z}`);
     assert.ok(Math.abs(x - TABLE.x) > 0.3 || Math.abs(z - TABLE.z) > TABLE.length / 2, `inside the table at ${x}, ${z}`);
   }
+});
+
+test('the table tilts the right way, and the robot\'s ports hardly move', () => {
+  const tilt = tableTilt(1, 1);
+  const move = (x, y, z) => new Vector3(x, y, z).applyMatrix4(tilt).sub(new Vector3(x, y, z));
+  assert.ok(move(TABLE.x, 0.9, 1.4).y > 0.08, 'his head goes up');
+  assert.ok(move(TABLE.x + 0.2, 0.9, 0.72).y > 0.01 && move(TABLE.x - 0.2, 0.9, 0.72).y < -0.01, 'his right side goes up');
+  for (const port of Object.values(PORTS)) assert.ok(move(...port).length() < 0.0085);
 });
