@@ -152,7 +152,9 @@ export class TableView {
       button.onclick = () => this.pick(id);
       $('hand-tools').append(button);
     }
-    $('pressure').onkeydown = (e) => e.stopPropagation();
+    $('pressure').onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') $('start-gas').click(); };
+    // A gamepad reaches buttons only, so the pressure needs them too. Three at a time: 12 is four presses.
+    for (const [button, step] of [['less-gas', -3], ['more-gas', 3]]) $(button).onclick = () => { $('pressure').value = MathUtils.clamp(Number($('pressure').value) + step, 0, 30); };
     $('start-gas').onclick = () => {
       const pressure = MathUtils.clamp(Math.round(Number($('pressure').value) || 0), 0, 30);
       $('pressure').value = pressure;
@@ -236,7 +238,7 @@ export class TableView {
     if (id in this.tools) {
       this.#say('note', { knife: 'Hold and draw to cut.', retractors: 'Click in the cut to open one layer.', port: 'Click where the port goes in.', camera: 'Click the port at the navel. After that, click where to point it.' }[id] ?? 'Click the port it belongs to.');
       this.canvas.focus({ preventScroll: true });
-    }
+    } else this.#say('note', id === 'gas' ? 'Set the pressure with + or type it. Then press Start gas.' : 'Choose which end and which side of the table go up.');
   }
 
   // ------------------------------------------------------------- the hand

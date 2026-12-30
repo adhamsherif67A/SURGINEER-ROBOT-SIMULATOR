@@ -178,6 +178,12 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - When a new task is added, add it to `firestore.rules` and publish the rules again.
 - Tested with `firebase emulators:start` (needs Java 25): `tools/rules-check.js`, and the site built with `VITE_FIREBASE_EMULATOR=1`. Not tested with a real Google account. The pop-up does not work in Claude's browser pane.
 
+## Surgery steps that could block the learner (2026-12-30)
+- The owner got stuck at the gas. The pressure started at 0, picking Gas said nothing, and a controller could not reach the number box. Now there are - and + buttons (3 mmHg a press), Enter starts the gas, and the panel says what to do and when the pressure is not enough.
+- Phase 2: the neck's hanging place was measured about 6 seconds after "lift". A learner who pulled earlier could not finish the front and back views. It is now a fixed value, `HUNG` in `src/organs.js`, and a test compares it with the simulation.
+- Phase 2: the hint ring for the duodenum pointed at the stomach. It now points at the middle of the visible part.
+- Played by script: phase 1 with real mouse clicks and with a simulated controller; phases 2 and 3 with real clicks on the buttons and landmarks, the arms moved by script. All 9, 6 and 7 steps finish. Not yet played with a real controller.
+
 ## Promo video (2026-12-30)
 - Third version, 37.5 seconds, 1920 x 1080, for PreciNeer and all four fields. In the documentation folder as `Videos/precineer-promo.mp4`; the second one is kept there as `surgineer-promo-version-2.mp4`. The points after these are about the second version. Its film, music script and logo scenes were taken out of `promo/` and are in commit `1e80cc3`.
 - **The sound of the third version comes from a clip by someone else, chosen by the owner. Its rights are not known.** Before the video is published: get permission, or use a track with a clear licence and set the new beat in `Promo.tsx`. The sound is not in the repository.

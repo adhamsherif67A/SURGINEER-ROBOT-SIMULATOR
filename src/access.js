@@ -123,8 +123,8 @@ export class Access {
   setGas(pressure) {
     if (!this.ports.camera) return this.#wrong('gas', 'The gas flows through the camera port. Place that first.');
     this.gas = pressure;
-    if (pressure > GAS.high) return this.#wrong('gas', `${pressure} mmHg is too high. The papers use 12 to 15.`);
-    if (pressure < GAS.low) return { kind: 'note', text: `${pressure} mmHg gives little room. The papers use 12 to 15.` };
+    if (pressure > GAS.high) return this.#wrong('gas', `${pressure} mmHg is too high. The papers use 12 to 15. Lower it, then press Start gas again.`);
+    if (pressure < GAS.low) return { kind: 'note', text: `${pressure} mmHg is not enough. The papers use 12 to 15. Raise it, then press Start gas again.` };
     return this.#good(`The abdomen is filled to ${pressure} mmHg.`);
   }
 

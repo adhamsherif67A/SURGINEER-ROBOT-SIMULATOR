@@ -15,6 +15,9 @@ export const TIGHT = 1.2; // ours: a warning before that
 
 const vec = (a) => new Vector3(...a);
 
+/** Where the neck comes to rest after the lift when nobody holds it. A test compares it with the simulation. */
+export const HUNG = new Vector3(0.00972, 0.02276, 0.00874);
+
 export class Organs {
   lift = 0; // 0 at rest, 1 when the assistant holds the liver's edge up
   lifting = false;
@@ -76,7 +79,7 @@ export class Organs {
   }
 
   /** How far the neck was pulled from where it hung after the lift, in metres. */
-  get pull() { return this.hung ? this.neck.sub(this.hung) : new Vector3(); }
+  get pull() { return this.hung ? this.neck.sub(HUNG) : new Vector3(); }
 
   /** The length of the cystic duct, 1 when it is just straight. */
   get strain() {
@@ -123,7 +126,7 @@ export class Organs {
     this.tissue.moveGrab(...this.onLiver(vec(places.fundus)).add(new Vector3(0.004, 0.002, 0.008).multiplyScalar(share)), 'assistant');
     if (this.lift < 1) return;
     this.settle = (this.settle ?? 0) + 1;
-    if (this.settle > 40) this.hung = this.neck;
+    if (this.settle > 40) this.hung = HUNG.clone(); // not measured here: the learner may be pulling already
   }
 
   /** The learner's jaws close at a place. Returns 'neck', 'body' or null when nothing is between them. */

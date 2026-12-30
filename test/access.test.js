@@ -64,6 +64,12 @@ test('steps out of order are refused, and counted', () => {
   assert.equal(c.tilt.head, 'up');
 });
 
+test('too little gas leaves the step open, and says so', () => {
+  const a = play('gas');
+  assert.equal(a.setGas(0).kind, 'note');
+  assert.equal(a.next.id, 'gas');
+});
+
 test('too much gas is a mistake that can be corrected', () => {
   const a = play('gas');
   assert.equal(a.setGas(20).kind, 'mistake');

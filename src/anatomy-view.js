@@ -15,6 +15,7 @@ const vec = (a) => new Vector3(...a);
 const UP = new Vector3(0, 1, 0);
 const FRONT = new Vector3(0.05, 0.75, -0.66).normalize(); // out of the triangle, towards the endoscope
 const SUNK = new Vector3(-0.012, -0.013, -0.014); // with his head and right side up, the stomach and duodenum sink away from the liver. How far is ours
+const DUODENUM = new Vector3(0.00624, -0.00294, -0.03606); // the middle of the part the endoscope sees. The place in anatomy-places.json lies behind the stomach
 
 const TISSUE = {
   liver: wet('#5e2018', '#4a140f', { spots: 420, grain: 0.00005, roughness: 0.5, wetness: 0.55 }),
@@ -324,8 +325,9 @@ export class AnatomyView {
   /** Current place of a landmark, from the organs' origin. */
   landmark(id) {
     if (id === 'node') return this.meshes.node.position.clone();
+    if (id === 'duodenum') return DUODENUM.clone();
     const p = vec(places.landmarks[id]);
-    return id === 'duodenum' ? p.add(SUNK) : this.organs.onLiver(p);
+    return this.organs.onLiver(p);
   }
 
   /** What a ray from the camera hits first, as { point, name }. */

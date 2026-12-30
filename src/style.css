@@ -156,7 +156,8 @@ p.answer { min-height: 66px; margin: 0 0 10px; padding: 9px 11px; background: #e
 .finish ul { margin: 6px 0 12px; padding-left: 18px; font-size: 14px; }
 #tilt .note { margin: -4px 0 12px; }
 #gas { align-items: end; }
-#gas label { flex: 1; font-size: 13px; }
+#gas label { flex: 2; font-size: 13px; }
+#gas #start-gas { flex: 3; }
 #gas input { display: block; width: 100%; font: inherit; padding: 6px 8px; border: 1px solid #8aa0a8; border-radius: 4px; }
 #table h2, #robot h2 { font-size: 15px; margin: 14px 0 4px; }
 .done { list-style: none; margin: 0 0 6px; padding: 0; }

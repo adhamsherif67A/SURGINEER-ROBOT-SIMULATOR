@@ -3,7 +3,7 @@ import test from 'node:test';
 import { NodeIO } from '@gltf-transform/core';
 import { Vector3 } from 'three';
 import { Exposure, FRONT, LANDMARKS, STEPS } from '../src/exposure.js';
-import { Organs, TEAR } from '../src/organs.js';
+import { HUNG, Organs, TEAR } from '../src/organs.js';
 
 const calm = { pull: { x: 0, z: 0 }, angle: 15, tight: false, torn: false, seen: true };
 const front = { ...calm, pull: { x: 0.012, z: -0.006 }, angle: 70 };
@@ -67,6 +67,16 @@ test('the organs hold still after the lift, and a gentle pull opens the triangle
   for (let i = 0; i < 90; i++) o.update(1 / 60);
   pull(o, [-0.022, 0.004, 0.01]);
   assert.ok(o.pull.x < -0.006 && o.pull.z > 0.002 && !o.torn);
+});
+
+test('the neck hangs where the rules say, and a pull that starts before the lift has settled still counts', () => {
+  const o = new Organs(mesh.getAttribute('POSITION').getArray(), Uint32Array.from(mesh.getIndices().getArray()), mesh.getAttribute('_BED').getArray());
+  o.startLift();
+  for (let i = 0; i < 4.2 * 60; i++) o.update(1 / 60);
+  assert.ok(!o.hung, 'the lift must still be settling here');
+  pull(o, [0.012, -0.003, -0.009], 3);
+  assert.ok(o.hung && o.angle > FRONT.angle && o.pull.x > FRONT.right, `pull ${o.pull.x}, angle ${o.angle}`);
+  assert.ok(lifted().neck.distanceTo(HUNG) < 0.0005);
 });
 
 test('a hard pull tears the duct', () => {
