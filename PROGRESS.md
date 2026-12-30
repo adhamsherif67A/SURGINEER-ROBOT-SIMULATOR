@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 6 are built. Next: the promo video, then step 7, critical view of safety. Each needs the owner's go.
+**Status, 2026-12-30:** steps 1 to 6 and the promo video are built. Next: step 7, critical view of safety. It needs the owner's go.
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -114,7 +114,6 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 
 ## Step 4 result (2026-12-30)
 - `STEPS.md` is the sourced step list for the three phases, with the mistakes, the critical injuries and the numbers. The models and the open gaps are in `SOURCES.md`.
-- After step 6 the owner wants a promo motion graphics video, made with the Remotion, Video Shotcraft and HyperFrames plugins. HyperFrames is an online service: check its cost, and ask before uploading anything to it.
 - Engineering ideas recommended to the owner, not yet approved: a live robot panel (axes, reach, singularity warning), motion data with CSV export, and experiments with motion scaling, tremor filter and delay.
 - PMC and SAGES pages block automatic reading. NCBI's `efetch` service works for papers with an open licence, one at a time.
 - No code changed in this step.
@@ -137,6 +136,17 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - One picture of the moving organs takes about 1.7 ms to work out on this laptop.
 - Limits: no bowel loops, no diaphragm detail. The picture stays level when the endoscope rolls. The assistant does one fixed movement. The hook cannot cut yet. In the back view the fatty sheet lies partly over the main duct.
 - Not tested: a real PS4 controller, and how hard the pulling is for a person. It was played by a script.
+
+## Promo video (2026-12-30)
+- 49 seconds, 1920 x 1080, in `promo/`. All pictures of the room, the robot and the organs are filmed in the simulator. The result is in the documentation folder, `Videos/surgineer-promo.mp4`.
+- `promo/film.js` films the simulator picture by picture. `promo/logo/` holds the two logo scenes, made with HyperFrames. `promo/src/Promo.tsx` is the film, made with Remotion. The captions, joint list, landmark marks and transitions follow Video Shotcraft's cards and rules.
+- HyperFrames also exists as a free program that runs on this computer (Apache-2.0). That one was used. Its online service renders for money, and nothing was uploaded to it.
+- Every cut sits on a bar of the music, 130 beats per minute. The duct tears when the music stops for a bar.
+- The clips, the music and the sounds are not in the repository: Mixkit's licence does not allow passing on the files themselves. The sound names in `Promo.tsx` are the file names in Video Shotcraft's `assets/audio`.
+- To render again: film with `film.js`, turn the pictures into `promo/public/*.mp4`, render `logo/intro.html` and `logo/outro.html` with `npx hyperframes render`, then `npm run render` in `promo/`. On this computer the path is too long for Remotion's browser: copy it to a short folder and pass `--browser-executable`.
+- In the exposure shot the lift is shown three times faster than in the simulator.
+- A version with sounds but no music is `Videos/surgineer-promo-no-music.mp4`. Render it with `--props` and `{"music": false}`.
+- Filming showed that the bile after a tear looked like a green leaf. It now spreads out as a smooth, see-through pool, in the simulator too.
 
 ## Documentation folder (asked for by the owner on 2026-12-29)
 - The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation": `Documentation.html`, `Photos`, `Videos`, `Designs`. After every step, add that step's text, photos, a video and designs.

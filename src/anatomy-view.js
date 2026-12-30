@@ -202,6 +202,7 @@ export class AnatomyView {
 
   /** at: where the learner's jaws are, in the room, or null. */
   update(dt, at = null) {
+    if (this.pool) for (const axis of ['x', 'z']) this.pool.scale[axis] += (1 - this.pool.scale[axis]) * Math.min(1, 2.5 * dt); // the bile spreads
     const { organs } = this;
     if (at) organs.pullTo(at.clone().sub(ORGANS), dt);
     else organs.update(dt);
@@ -291,8 +292,9 @@ export class AnatomyView {
 
   /** Bile runs out where the duct tore. */
   leak() {
-    const pool = makePool(0.0085, '#5f6a0c');
-    pool.scale.y = 1.6;
+    const pool = this.pool = makePool(0.0085, '#4d4a06', 0.6);
+    Object.assign(pool.material, { transparent: true, opacity: 0.82, roughness: 0.15 });
+    pool.scale.set(0.15, 1, 0.15);
     pool.quaternion.setFromUnitVectors(UP, FRONT);
     pool.position.set(0.001, 0.002, -0.003).addScaledVector(FRONT, 0.0062);
     pool.layers.set(INSIDE);

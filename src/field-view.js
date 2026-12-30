@@ -8,12 +8,13 @@ const SPACE = [0.2, 0.125, 0.21]; // half the size of the space inside, metres. 
 const MIDDLE = PORTS.ECM.clone().add(new Vector3(0.03, -0.105, 0.11));
 
 /** A flat pool of fluid with an uneven edge, lying on the x-z plane. */
-export function makePool(radius, color) {
+export function makePool(radius, color, uneven = 1) {
   const shape = new SphereGeometry(radius, 64, 24);
   const p = shape.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const angle = Math.atan2(p.getZ(i), p.getX(i));
-    const size = 1 + 0.22 * Math.sin(3 * angle + 1) + 0.14 * Math.sin(5 * angle) + 0.07 * Math.sin(11 * angle + 2);
+    const rim = Math.min(1, Math.hypot(p.getX(i), p.getZ(i)) / radius) ** 3; // a smooth middle, without ridges
+    const size = 1 + rim * uneven * (0.22 * Math.sin(3 * angle + 1) + 0.14 * Math.sin(5 * angle) + 0.07 * Math.sin(11 * angle + 2));
     p.setXYZ(i, p.getX(i) * size, p.getY(i) * 0.12, p.getZ(i) * size);
   }
   shape.computeVertexNormals();
