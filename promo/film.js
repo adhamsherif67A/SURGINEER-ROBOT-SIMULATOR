@@ -1,6 +1,7 @@
 // Films the simulator for the promo video, picture by picture. Runs inside theatre.html on the dev server:
 //   const film = await import('/promo/film.js'); await film.setup(); await film.record(film.SHOTS)
 // Every picture is sent to a small local receiver, which saves it. Nothing leaves this computer.
+import { LOOKS } from '../src/picture.js';
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
 
 const FPS = 30;
@@ -49,68 +50,83 @@ const onScreen = (at, camera) => {
   return [Math.round((p.x + 1) * W / 2), Math.round((1 - p.y) * H / 2)];
 };
 
+/** A lens: what lies further away than the focus gets soft. Metres. soft 0 is all sharp. */
+const lens = (look, focus, soft = 3) => Object.assign(LOOKS[look], { focus, soft });
+
 // ---------------------------------------------------------------- the shots
+// One beat of the music is 20 pictures. Each shot has 12 more, to blend into the next one.
 
-const path = (points, k) => {
-  const n = points.length - 1;
-  const i = Math.min(n - 1, Math.floor(k * n));
-  return points[i].clone().lerp(points[i + 1], k * n - i);
-};
-
-/** Through the door towards the table, while the lamps go down. */
-const roomShot = {
-  frames: 181,
-  start() { t.table.docking.place(1); for (const n of ['ECM', 'PSM1', 'PSM2']) t.table.docking.insert(n, 1); moved(); },
+const vec = (a) => new Vector3(...a);
+/** A slow, steady camera move in the room. from, to: [place, looks at]. */
+const glide = (frames, from, to, { fov, focus, soft, exposure = 1.1, dim, start, each }) => ({
+  frames,
+  start() { docked(); lens('room', focus, soft); t.room.setDim(dim); start?.(); },
   draw(i) {
-    const k = ease(i / 200) * 0.9 + 0.1 * (i / 181);
-    look(new Vector3(1.75, 2.25, -4.1).lerp(new Vector3(0.75, 1.95, -1.35), k), new Vector3(-0.35, 1.25, 0.2).lerp(new Vector3(0.0, 1.2, 1.0), k), 52);
-    t.room.setDim(ease(span(i, 55, 125)));
-    room();
+    each?.(i);
+    const k = MathUtils.lerp(i / frames, MathUtils.smoothstep(i / frames, 0, 1), 0.5);
+    look(vec(from[0]).lerp(vec(to[0]), k), vec(from[1]).lerp(vec(to[1]), k), fov);
+    room(exposure);
   },
-};
+});
 
 const moved = () => { t.cart.root.updateMatrixWorld(true); t.table.moveCables(); t.room.refreshShadows(); };
+function docked() {
+  t.table.docking.place(1);
+  for (const n of ['ECM', 'PSM1', 'PSM2']) t.table.docking.insert(n, 1);
+  moved();
+}
 
+const machineShot = glide(132, [[-0.78, 1.62, -0.12], [-0.22, 1.34, 0.56]], [[-0.93, 1.36, 0.02], [-0.42, 1.09, 0.5]], { fov: 24, focus: 0.62, dim: 0.75 });
+const monitorShot = glide(132, [[-0.62, 1.2, 1.5], [-1.38, 1.5, 1.74]], [[-0.82, 1.3, 1.6], [-1.42, 1.53, 1.74]], { fov: 34, focus: 0.65, exposure: 1.2, dim: 0.3 });
+/** Through the room towards the table, while the lamps go down. */
+const roomShot = glide(212, [[1.75, 2.1, -4.1], [-0.35, 1.25, 0.2]], [[0.95, 1.8, -1.9], [-0.05, 1.18, 0.9]], { fov: 46, focus: 3, soft: 0, exposure: 1.2, dim: 0, each: (i) => t.room.setDim(0.88 * ease(span(i, 50, 160))) });
 /** The arms come down over the patient and the instruments go in. */
-const accessShot = {
-  frames: 181,
-  start() { t.room.setDim(0.45); },
-  draw(i) {
-    t.table.docking.place(ease(span(i, 4, 122)));
-    for (const [n, from] of [['ECM', 104], ['PSM1', 112], ['PSM2', 120]]) t.table.docking.insert(n, i < from ? null : span(i, from, from + 40));
+const accessShot = glide(212, [[-0.55, 1.62, -1.25], [-0.12, 1.2, 0.6]], [[-0.2, 1.5, -0.8], [-0.15, 1.14, 0.6]], {
+  fov: 32, focus: 1.35, soft: 2.5, dim: 0.7,
+  each(i) {
+    t.table.docking.place(ease(span(i, 0, 140)));
+    for (const [n, from] of [['ECM', 122], ['PSM1', 132], ['PSM2', 142]]) t.table.docking.insert(n, i < from ? null : span(i, from, from + 46));
     moved();
-    const k = ease(i / 181);
-    look(new Vector3(-1.75, 1.75, -0.75).lerp(new Vector3(-1.2, 1.55, -0.55), k), new Vector3(0.0, 1.2, 0.85).lerp(new Vector3(-0.12, 1.05, 0.75), k), 42);
-    room(1.0);
   },
-};
+});
+const medicineShot = glide(112, [[0.38, 1.4, -0.06], [-0.08, 1.12, 0.46]], [[0.26, 1.33, -0.02], [-0.12, 1.08, 0.45]], { fov: 26, focus: 0.6, dim: 0.75 });
+const wideShot = glide(172, [[-1.2, 1.5, -0.55], [-0.12, 1.12, 0.7]], [[-1.85, 1.8, -0.95], [-0.05, 1.2, 0.8]], { fov: 40, focus: 1.6, soft: 2, dim: 0.65 });
 
-/** One arm alone, moving joint by joint. */
-const robotShot = {
-  frames: 237,
+/** One arm alone, moving joint by joint. Its numbers in the video use the same movements: see MOVES in Promo.tsx. */
+const swing = (i, [from, to, size]) => size * Math.sin(Math.PI * 2 * span(i, from, to)) * Math.sin(Math.PI * span(i, from, to));
+const MOVES = { yaw: [10, 130, 0.42], pitch: [58, 178, 0.36], insertion: [106, 226, 0.05], roll: [154, 252, 1.4], wrist_pitch: [170, 252, 0.6] };
+const arm = {
   start() {
     this.b = t.briefing;
-    this.rest = Object.fromEntries(['yaw', 'pitch', 'insertion', 'roll', 'wrist_pitch', 'wrist_yaw', 'jaw'].map((j) => [j, this.b.arm.get(j)]));
-    points.robot = [];
-  },
-  draw(i) {
-    const { b, rest } = this;
-    const swing = (from, to, size) => size * Math.sin(Math.PI * 2 * span(i, from, to)) * Math.sin(Math.PI * span(i, from, to));
-    b.arm.set('yaw', rest.yaw + swing(10, 110, 0.5));
-    b.arm.set('pitch', rest.pitch + swing(55, 150, 0.42));
-    b.arm.set('insertion', rest.insertion + swing(95, 190, 0.06));
-    b.arm.set('roll', rest.roll + swing(120, 230, 1.6));
-    b.arm.set('wrist_pitch', rest.wrist_pitch + swing(130, 237, 0.7));
-    b.scene.updateMatrixWorld(true);
-    const middle = b.box.getCenter(new Vector3());
-    const way = b.from.clone().applyAxisAngle(new Vector3(0, 1, 0), MathUtils.lerp(-0.45, 0.4, i / 237));
-    look(middle.clone().addScaledVector(way, MathUtils.lerp(2.35, 2.1, ease(i / 237))), middle, 28);
-    shotCamera.updateMatrixWorld();
+    this.rest ??= Object.fromEntries(Object.keys(MOVES).map((j) => [j, this.b.arm.get(j)]));
     t.renderer.toneMappingExposure = 1.3;
-    t.field.paint(t.renderer, b.scene, shotCamera, 'robot');
-    points.robot.push(Object.fromEntries(b.labels.map((l) => [l.id, onScreen(l.anchor.object.localToWorld(l.anchor.at.clone()), shotCamera)])));
+  },
+  pose(i, moves) {
+    for (const j of Object.keys(MOVES)) this.b.arm.set(j, this.rest[j] + (moves[j] ? swing(i, moves[j]) : 0));
+    this.b.scene.updateMatrixWorld(true);
+  },
+  spot(id) { const { object, at } = this.b.labels.find((l) => l.id === id).anchor; return object.localToWorld(at.clone()); },
+  paint() { shotCamera.updateMatrixWorld(); t.field.paint(t.renderer, this.b.scene, shotCamera, 'robot'); },
+};
+const robotShot = {
+  frames: 252,
+  start() { arm.start(); lens('robot', 2, 0); points.robot = []; arm.pose(0, {}); this.middle = arm.b.box.getCenter(new Vector3()); },
+  draw(i) {
+    arm.pose(i, MOVES);
+    const way = arm.b.from.clone().applyAxisAngle(new Vector3(0, 1, 0), MathUtils.lerp(-0.42, 0.3, i / 252));
+    look(this.middle.clone().addScaledVector(way, MathUtils.lerp(2.3, 2.05, i / 252)), this.middle, 28);
+    arm.paint();
+    points.robot.push(Object.fromEntries(arm.b.labels.map((l) => [l.id, onScreen(arm.spot(l.id), shotCamera)])));
   },
 };
+/** Along one arm, close. */
+const armClose = (frames, moves, id, from, to, focus) => ({
+  frames,
+  start() { arm.start(); lens('robot', focus, 3.5); arm.pose(0, {}); this.at = arm.spot(id); },
+  draw(i) { arm.pose(i, moves); look(vec(from).lerp(vec(to), i / frames).add(this.at), this.at, 24); arm.paint(); },
+});
+const jointShot = armClose(172, { pitch: [-20, 230, 0.2], yaw: [0, 200, 0.1] }, 'pitch', [0.5, 0.1, 0.42], [0.22, 0.16, 0.56], 0.5);
+const engineeringShot = armClose(112, { yaw: [-30, 160, 0.16] }, 'yaw', [-0.3, 0.2, 0.62], [-0.1, 0.12, 0.66], 0.55);
 
 // ---------------------------------------------------------------- inside the patient
 
@@ -121,21 +137,19 @@ function organs(dt = 1 / FPS) {
 }
 /** Moves the Maryland a part of the way there, smoothly between two pictures of the shot. */
 function pull(state, i, from, to, way) {
-  const arm = t.cart.arms.PSM2;
+  const psm = t.cart.arms.PSM2;
   if (i < from || i > to) return;
-  if (i === from) state.at = arm.tipPosition();
-  const step = state.at.clone().addScaledVector(way(), ease(span(i, from, to))).sub(arm.tipPosition());
-  t.exposure.guard(arm, () => { arm.moveTip(step); return true; });
+  if (i === from) state.at = psm.tipPosition();
+  const step = state.at.clone().addScaledVector(way(), ease(span(i, from, to))).sub(psm.tipPosition());
+  t.exposure.guard(psm, () => { psm.moveTip(step); return true; });
 }
 
 /** The assistant lifts, the learner grips the neck and opens the triangle. Then, in the same take, pulls too hard. */
 const exposureShot = {
-  frames: 332,
+  frames: 412,
   start() {
     t.renderer.toneMappingExposure = 1.3;
-    t.table.docking.place(1);
-    for (const n of ['ECM', 'PSM1', 'PSM2']) t.table.docking.insert(n, 1);
-    moved();
+    docked();
     t.field.follow();
     t.pickArm('PSM2');
     t.cart.arms.PSM2.set('jaw', 0.5);
@@ -143,17 +157,20 @@ const exposureShot = {
     $('lift').click();
   },
   draw(i) {
-    const speed = i < 72 ? 3 : 1; // the lift is shown faster than it is in the simulator
+    const speed = i < 108 ? 2 : 1; // the lift is shown faster than it is in the simulator
     for (let k = 1; k < speed; k++) t.exposure.update(1 / FPS, [0, 0]);
     const o = inside().organs;
-    const arm = t.cart.arms.PSM2;
+    const psm = t.cart.arms.PSM2;
     const neck = () => o.neck.add(inside().root.position);
-    pull(this, i, 58, 78, () => (this.a ??= neck().add(new Vector3(0.012, 0.018, -0.028)).sub(this.at)));
-    pull(this, i, 79, 94, () => (this.b ??= neck().add(new Vector3(0.001, 0.004, -0.004)).sub(this.at)));
-    if (i >= 95 && i <= 101 && !o.tissue.grabs.learner) arm.set('jaw', MathUtils.lerp(0.5, 0.05, (i - 94) / 7));
-    pull(this, i, 106, 142, () => new Vector3(0.013, -0.002, -0.009));
-    pull(this, i, 195, 251, () => new Vector3(0.026, -0.002, -0.022));
+    pull(this, i, 84, 112, () => (this.a ??= neck().add(new Vector3(0.012, 0.018, -0.028)).sub(this.at)));
+    pull(this, i, 113, 134, () => (this.b ??= neck().add(new Vector3(0.001, 0.004, -0.004)).sub(this.at)));
+    if (i >= 135 && i <= 144 && !o.tissue.grabs.learner) psm.set('jaw', MathUtils.lerp(0.5, 0.05, (i - 134) / 10));
+    pull(this, i, 152, 206, () => new Vector3(0.013, -0.002, -0.009));
+    pull(this, i, 246, 316, () => new Vector3(0.026, -0.002, -0.022));
     if (o.torn && !points.torn) points.torn = i;
+    const k = ease(span(i, 60, 270)); // the picture closes in on the triangle
+    const w = MathUtils.lerp(W, W / 1.45, k);
+    t.field.camera.setViewOffset(W, H, 0.44 * (W - w), 0.62 * (H - w * H / W), w, w * H / W);
     organs();
   },
 };
@@ -171,7 +188,10 @@ const landmarkShot = {
   draw() { organs(); },
 };
 
-export const SHOTS = { room: roomShot, access: accessShot, robot: robotShot, exposure: exposureShot };
+export const SHOTS = {
+  machine: machineShot, monitor: monitorShot, room: roomShot, access: accessShot, robot: robotShot, joint: jointShot,
+  medicine: medicineShot, engineering: engineeringShot, wide: wideShot, exposure: exposureShot,
+};
 export const LANDMARKS = { landmarks: landmarkShot };
 
 async function send(name) {

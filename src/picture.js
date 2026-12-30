@@ -14,12 +14,12 @@ const vertexShader = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = v
 
 /**
  * How each view is finished. Ours, matched by eye. reach: size of a gap that turns dark, metres. dark: how dark. tint: how fast red, green and blue fade there.
- * soft: 1 blurs the background. edge: brightness of the corners. glow: how much bright things shine around them.
+ * soft: 1 blurs the background, which starts at 1.3 times focus, metres. edge: brightness of the corners. glow: how much bright things shine around them.
  */
-const LOOKS = {
-  endoscope: { reach: 0.009, dark: 1.9, tint: new Color(0.85, 1.2, 1.2), soft: 1, edge: 0.4, glow: 0.02 }, // shadows in living tissue are red
-  room: { reach: 0.24, dark: 1.9, tint: new Color(1, 1, 1), soft: 0, edge: 0.72, glow: 0.02 },
-  robot: { reach: 0.06, dark: 2, tint: new Color(1, 1, 1), soft: 0, edge: 0.85, glow: 0.02 },
+export const LOOKS = {
+  endoscope: { reach: 0.009, dark: 1.9, tint: new Color(0.85, 1.2, 1.2), soft: 1, focus: 0.1, edge: 0.4, glow: 0.02 }, // shadows in living tissue are red
+  room: { reach: 0.24, dark: 1.9, tint: new Color(1, 1, 1), soft: 0, focus: 1, edge: 0.72, glow: 0.02 },
+  robot: { reach: 0.06, dark: 2, tint: new Color(1, 1, 1), soft: 0, focus: 1, edge: 0.85, glow: 0.02 },
 };
 
 /** Finishes a picture: soft shadows in the gaps, glow around bright things, a soft background and darker edges. */
@@ -78,7 +78,7 @@ void main() {
       toneMapped: false,
     });
     this.finish = new ShaderMaterial({
-      uniforms: { ...shared, picture: { value: this.whole.texture }, gaps: { value: this.gaps.texture }, bright: { value: this.bright.texture }, focus: { value: 0.1 } },
+      uniforms: { ...shared, picture: { value: this.whole.texture }, gaps: { value: this.gaps.texture }, bright: { value: this.bright.texture } },
       vertexShader,
       fragmentShader: `${SPACE}
 uniform sampler2D picture;
@@ -135,7 +135,7 @@ void main() {
     this.size = new Vector2();
   }
 
-  /** render: draws the scene with the camera into the target that is set. look: one of LOOKS. */
+  /** render: draws the scene with the camera into the target that is set. look: the name of one of LOOKS. */
   draw(renderer, camera, render, look) {
     const { size, shared, sheet } = this;
     renderer.getDrawingBufferSize(size);

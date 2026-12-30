@@ -138,18 +138,20 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Not tested: a real PS4 controller, and how hard the pulling is for a person. It was played by a script.
 
 ## Promo video (2026-12-30)
-- 49 seconds, 1920 x 1080, in `promo/`. All pictures of the room, the robot and the organs are filmed in the simulator. The result is in the documentation folder, `Videos/surgineer-promo.mp4`.
+- Second version, 84 seconds, 1920 x 1080, in `promo/`. The owner found the first one (49 seconds, "Cat Walk") not professional enough and chose the music for this one: "Convergence" by Scott Buckley. All pictures of the room, the robot and the organs are filmed in the simulator. The result is in the documentation folder, `Videos/surgineer-promo.mp4`. The first version is kept there as `surgineer-promo-version-1.mp4`.
 - `promo/film.js` films the simulator picture by picture. `promo/logo/` holds the two logo scenes, made with HyperFrames. `promo/src/Promo.tsx` is the film, made with Remotion. The captions, joint list, landmark marks and transitions follow Video Shotcraft's cards and rules.
 - HyperFrames also exists as a free program that runs on this computer (Apache-2.0). That one was used. Its online service renders for money, and nothing was uploaded to it.
-- Every cut sits on a bar of the music, 130 beats per minute. The duct tears when the music stops for a bar.
-- The clips, the music and the sounds are not in the repository: Mixkit's licence does not allow passing on the files themselves. The sound names in `Promo.tsx` are the file names in Video Shotcraft's `assets/audio`.
+- The music has 90 beats per minute, so one beat is exactly 20 pictures. Its harmony repeats every 5 bars. `promo/music.py` cuts it: phrases 5 to 9, then the last phrase with its own ending. While the duct is torn the music is made to sound far away.
+- The soft background is the endoscope's blur from `src/picture.js`, set stronger for filming. The simulator itself does not blur the room.
+- The film must keep its credits: the music and the organ models are CC BY 4.0. On YouTube the composer also wants the music credit in the video's description.
+- The clips, the music and the sounds are not in the repository: Mixkit's licence does not allow passing on the sound files themselves. The sound names in `Promo.tsx` are the file names in Video Shotcraft's `assets/audio`.
 - To render again: film with `film.js`, turn the pictures into `promo/public/*.mp4`, render `logo/intro.html` and `logo/outro.html` with `npx hyperframes render`, then `npm run render` in `promo/`. On this computer the path is too long for Remotion's browser: copy it to a short folder and pass `--browser-executable`.
-- In the exposure shot the lift is shown three times faster than in the simulator.
-- A version with sounds but no music is `Videos/surgineer-promo-no-music.mp4`. Render it with `--props` and `{"music": false}`.
+- In the exposure shot the lift is shown twice as fast than in the simulator.
+- For a version without music, render with `--props` and `{"music": false}`. The first version has one in the folder.
 - Filming showed that the bile after a tear looked like a green leaf. It now spreads out as a smooth, see-through pool, in the simulator too.
 
 ## Better graphics (2026-12-30)
-- The owner asked for better graphics before a new promo video. Order agreed: 1 inside the patient (built), 2 robot and room (built), 3 a new video with calm, modern, precise music. Send 2 or 3 free tracks to choose from first. Step 7 waits. Ask before each part.
+- The owner asked for better graphics before a new promo video. Order agreed: 1 inside the patient (built), 2 robot and room (built), 3 a new video with calm, modern, precise music (built). Step 7 is next. Ask before each part.
 - `src/tissue-look.js` draws living tissue, `src/picture.js` adds gap shadows, a soft background and darker edges, and the endoscope's lamp throws shadows. Colours, sizes and strengths are ours, matched by eye.
 - Part 2: `src/surface-look.js` adds fine detail to floor, walls, cloth, steel, plastic, skin and the robot covers. `src/picture.js` now finishes every view: gap shadows, and glow around the lamps. `Room.mirror` draws the room again from below for the floor's reflection. The robot arm on the briefing screen throws a shadow on itself. The robot's panel seams, arm numbers and labels were there before.
 - With fine graphics the bright room's floor looks darker than before: it now mirrors the dark walls instead of a rough guess of pale light. The plain setting keeps the old pale floor.

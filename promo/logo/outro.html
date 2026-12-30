@@ -16,7 +16,7 @@
 </style>
 </head>
 <body>
-<div id="root" data-composition-id="outro" data-start="0" data-duration="5" data-width="1920" data-height="1080">
+<div id="root" data-composition-id="outro" data-start="0" data-duration="13" data-width="1920" data-height="1080">
   <div id="lamp"></div>
   <div id="lockup">
   <svg id="symbol" viewBox="14 -2 240 240"><path id="body" fill="#f1f6f8" d="M104 25H152V59H104ZM104 145A60 60 0 0 1 104 25L104 59A26 26 0 0 0 104 111ZM104 111H152V145H104ZM152 111A60 60 0 0 1 152 231L152 197A26 26 0 0 0 152 145ZM44 197H152V231H44ZM34 85A27 27 0 1 1 88 85A27 27 0 1 1 34 85ZM168 171A27 27 0 1 1 222 171A27 27 0 1 1 168 171ZM151 23.64C163.96 6.36 192.04 6.36 213.64 32.28C196.36 26.88 180.16 26.88 173.68 42L149.92 42ZM151 60.36L149.92 42L173.68 42C180.16 57.12 196.36 57.12 213.64 51.72C192.04 77.64 163.96 77.64 151 60.36ZM51 85A10 10 0 1 0 71 85A10 10 0 1 0 51 85A10 10 0 1 0 71 85A10 10 0 1 0 51 85ZM185 171A10 10 0 1 0 205 171A10 10 0 1 0 185 171A10 10 0 1 0 205 171A10 10 0 1 0 185 171Z"/><path id="light" fill="#5fd6e0" d="M215 42A9 9 0 1 1 233 42A9 9 0 1 1 215 42Z"/></svg>
@@ -31,7 +31,8 @@ tl.fromTo('#lamp', { opacity: 1, scale: 1.5 }, { scale: 1, duration: 1.6, ease: 
 tl.fromTo('#lockup', { scale: 1.16, transformOrigin: '960px 390px' }, { scale: 1, duration: 0.9, ease: 'power3.out' }, 0);
 tl.fromTo('#ring', { opacity: 0.9, scale: 1 }, { opacity: 0, scale: 14, duration: 1.1, ease: 'power2.out' }, 0);
 window.__timelines = window.__timelines || {};
-window.__timelines.outro = tl;
+// The movements above were timed for 130 beats per minute. The music has 90, so everything runs slower.
+window.__timelines.outro = gsap.timeline({ paused: true }).add(tl.timeScale(90 / 130).paused(false), 0);
 </script>
 </body>
 </html>

@@ -111,10 +111,11 @@ The VA plan shows the robot at the patient's feet. We follow the papers instead,
 | [Remotion](https://www.remotion.dev/docs/license) 4.0.552 | Free for individuals and organisations of up to 3 people. A larger organisation needs a paid licence |
 | [HyperFrames](https://github.com/heygen-com/hyperframes) 0.10.81, on this computer only | Apache-2.0 |
 | [Video Shotcraft](https://github.com/Vincentwei1021/video-shotcraft), shot cards and sound list | Apache-2.0 |
-| Music: [Cat Walk](https://assets.mixkit.co/music/371/371.mp3) by Arulo | Mixkit Stock Music Free License |
+| Music: [Convergence](https://www.scottbuckley.com.au/library/convergence/) by Scott Buckley, shortened and edited by us | CC BY 4.0. Credit: 'Convergence' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au. On YouTube the credit must also be in the description |
+| Music of the first version: [Cat Walk](https://assets.mixkit.co/music/371/371.mp3) by Arulo | Mixkit Stock Music Free License |
 | Sounds: Mixkit 2299, 1143, 2608, 3114, 2633, 2854, 2530, 3117, 2585 | Mixkit Sound Effects Free License |
 
-The licences of the music and the sounds are as listed by Video Shotcraft. Read them on mixkit.co before publishing the video.
+The Mixkit licences are as listed by Video Shotcraft. Read them on mixkit.co before publishing the video.
 
 ## Name and logo
 - The SurgiNeer logo and its letters are our own drawing. No font, stock picture or company mark was used.

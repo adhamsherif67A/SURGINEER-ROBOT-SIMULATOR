@@ -47,7 +47,7 @@ const draw = {
     rows.forEach(([label, value, color, shape, seconds], i) => {
       const y = h * (0.17 + i * 0.25);
       wave(c, 12, y + h * 0.08, w * 0.66, h * 0.16, color, shape, seconds, now);
-      text(c, label, w * 0.71, y - h * 0.06, 15, color);
+      text(c, label, w * 0.71, y - h * 0.08, 14, color);
       text(c, value, w * 0.97, y + h * 0.04, 46, color, 600, 'right');
     });
     text(c, 'NIBP 118 / 74', 14, h * 0.86, 24, '#f0a0a0', 600);
