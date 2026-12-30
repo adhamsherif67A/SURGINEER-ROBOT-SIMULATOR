@@ -168,6 +168,22 @@ test('the hands stop before they touch, and a hand that holds the holder stays',
   assert.equal(still.settle(still.hand.place.clone().setY(0.05), down(90)), null);
 });
 
+test('a second hand that grips the holder off its middle gives way, and can leave again', () => {
+  const task = begin();
+  hold(task, 'left');
+  task.active = 'right';
+  const at = task.tab(-1);
+  move(task, new Vector3(at.x, 0.06, at.z + 0.001), down(90));
+  move(task, new Vector3(at.x, HOLDER.base + 0.003, at.z + 0.001), down(90));
+  const plate = task.plate.clone();
+  shut(task, task.hand.place.clone(), down(90));
+  assert.ok(task.hand.tab);
+  assert.ok(task.plate.distanceTo(plate) < 1e-9, 'the other hand keeps the holder in its place');
+  assert.ok(Math.abs(task.hand.place.z - at.z) < 1e-6);
+  free(task, 'right');
+  assert.ok(task.hand.place.y > 0.055);
+});
+
 test('YuMi: each arm reaches its tray, its tab and every pin, straight down', () => {
   for (const [side, s, base] of [[1, 'r', 90], [-1, 'l', -90]]) {
     const robot = new LabRobot('yumi', specs.yumi);

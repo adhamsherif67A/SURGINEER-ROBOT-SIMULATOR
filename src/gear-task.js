@@ -283,7 +283,10 @@ export class GearTask {
         if (next < half * 1.2) { hand.stopped = true; this.events.push('crooked'); return; }
         continue;
       }
-      if (!this.other.tab) this.shift(way.clone().multiplyScalar(-Math.sign(found.along) * Math.min(Math.abs(found.along), half + Math.abs(found.along) - next)));
+      const free = Math.max(0, next - half);
+      const push = Math.max(-free, Math.min(free, found.along)) - found.along;
+      if (this.other.tab) place.addScaledVector(way, -push); // the other hand holds it, so this hand gives way
+      else this.shift(way.clone().multiplyScalar(push));
       if (next > half) continue;
       Object.assign(hand, { half, tab: true, stopped: false });
       hand.place.copy(place);
