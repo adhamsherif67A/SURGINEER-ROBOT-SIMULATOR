@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My results: PreciNeer</title>
+<link rel="icon" href="./brand/precineer/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./brand/precineer/icon-180.png">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="home results">
+<header>
+  <a href="./"><img src="./brand/precineer/wordmark-dark.svg" alt="PreciNeer, all fields" width="210" height="48"></a>
+</header>
+<main>
+  <h1>My results</h1>
+  <p class="lead">Practice feedback, not proof of skill. Compare results only when they have the same rules version.</p>
+  <p id="none">No results yet. <a href="./">Choose a field</a> and finish a task.</p>
+  <div id="list"></div>
+  <button type="button" id="forget" hidden>Delete all results</button>
+</main>
+<footer>
+  <p>The results are saved only in this browser, on this computer. Nothing is sent anywhere. The newest 200 are kept.</p>
+  <p>Times, mistakes, touches and drops are measurements of this simulator, not validated instruments. The pass rule for surgery is our design, not a validated standard.</p>
+</footer>
+<script type="module" src="/src/results-page.js"></script>
+</body>
+</html>

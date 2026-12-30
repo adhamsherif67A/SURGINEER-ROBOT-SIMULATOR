@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 to 4 are built, and the speed work is done. The new briefing screen is built. Next: step 9, results, scoring and accounts for all fields. It needs the owner's go.
+**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 to 4 are built, and the speed work is done. The new briefing screen is built. Step 9: results and scoring are done for all fields. Accounts are next and need a Firebase project made by the owner.
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -48,7 +48,7 @@ Each ends with a commit and something the owner can open.
 6. **Done.** Exposure phase, with automated assistants.
 7. **Done.** Critical view phase: dissection, bleeding and injury consequences, the three criteria.
 8. **Done.** Hints, sound and voice. **Done early, on the owner's request:** briefing screen, arm anatomy panel, medical/engineering switch.
-9. Results, versioned scoring, accounts.
+9. **Results and versioned scoring done.** Accounts still to do.
 10. Credits, phone version (explanations only), test on a mid-range laptop, publish.
 
 The test laptop is faster than a mid-range one, so good speed there does not prove the target. Speed is measured on its Intel UHD graphics.
@@ -98,7 +98,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - The no-surgeon and practice-feedback notes must stay visible in the footer. The other notes are under "About this version".
 - It is the first view of `theatre.html`. Texts: `src/briefing-text.js`. Screen and labelled arm: `src/briefing.js`. Joint ranges are read from `src/robot-joints.json`.
 - The labelled arm is the left arm with the Maryland forceps. Choosing a part lights it, darkens the others and moves its joint. The setup arm and base do not move.
-- The screen says that the operation, timer and score are not built yet. Remove that note, and fill in "Last attempt", in step 9. List the critical injuries in step 4.
+- "Last attempt" comes from the saved results.
 - On a narrow window the picture sits above the text. The rest of the phone version is still step 10.
 - The robot control panel is still light. The clip applier is listed as "used in a later version".
 - 26 tests pass.
@@ -166,6 +166,13 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Tests: `test/guidance.test.js`. Tried in the browser: the ring and the marked button for the steps of all three phases, the level of each sound, both switches. The voice was tried in Edge, muted: it starts about 1 second after the first message and 0.2 seconds after later ones, and an injury interrupts a note. The browser built into the Claude app does not speak.
 - Not checked: nobody has listened to the sounds or the voice. Other browsers and a real PS4 controller. If a browser has no English voice, the button says "No voice here". An online voice, used only when the computer has none, sends the words to the maker of the browser.
 
+## Step 9 result, first part (2026-12-30)
+- Surgery rules: `src/score.js`, without 3D. Raise `VERSION` there when a rule in any phase changes. Lab tasks have their own `VERSION`. Tests: `test/score.test.js`.
+- Pass: view confirmed, no critical injury in the phases played, within 20 minutes. A skipped phase does not fail the case, but the result names it. The score only reports; it blocks nothing.
+- The clock (`time` in `src/theatre-page.js`) starts with the first step in the room and pauses while the page is hidden. A case that is left before its end is not saved.
+- The report: `src/report.js` and `#report` in `theatre.html`. Saving: `src/attempts.js`, `localStorage` key `attempts`, newest 200. Page: `results.html`.
+- Accounts, still open: Firebase, kind of sign-in, rules so that people read only their own results, deleting an account, and the texts that say "saved only in this browser".
+
 ## Promo video (2026-12-30)
 - Second version, 84 seconds, 1920 x 1080, in `promo/`. The owner found the first one (49 seconds, "Cat Walk") not professional enough and chose the music for this one: "Convergence" by Scott Buckley. All pictures of the room, the robot and the organs are filmed in the simulator. The result is in the documentation folder, `Videos/surgineer-promo.mp4`. The first version is kept there as `surgineer-promo-version-1.mp4`.
 - `promo/film.js` films the simulator picture by picture. `promo/logo/` holds the two logo scenes, made with HyperFrames. `promo/src/Promo.tsx` is the film, made with Remotion. The captions, joint list, landmark marks and transitions follow Video Shotcraft's cards and rules.
@@ -202,7 +209,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - YuMi's body was packed again with four times as many triangles, because its cooling slots looked crumpled. `public/lab/yumi.glb` is now 4.3 MB.
 - Played by a script with the page's own keys: three wheels in 85 s, no mistakes. Also tried: slip, drop, one hand steered into the other, every single joint, start again. Wheel on a pin and teeth on teeth are only in the automatic tests. The wire and chip pages were steered again. Nobody has played it by hand, and no real PS4 controller was used.
 - One picture, Intel UHD: 60 ms fine, 24 ms plain, measured before the finer body. NVIDIA is not measured.
-- Not modelled: the arm's 0.02 mm error, forces, bent pins, and arms that touch each other above the hands. Results are not saved yet: that is step 9.
+- Not modelled: the arm's 0.02 mm error, forces, bent pins, and arms that touch each other above the hands.
 
 ## Lab part 3: chip placement (2026-12-30)
 - Open `chips.html`. Rules and measuring, without drawing: `src/chip-task.js`, with a `VERSION`. Drawing: `src/chip-view.js`. Page: `src/chip-page.js`. Tests: `test/chip-task.test.js`.
@@ -214,7 +221,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - The small picture leaves the robot out and shows the fingertips as lines. No real camera could see this.
 - Played by a script with the page's own keys: three good chips in 82 s, 0.02 to 0.08 mm off. Also tried: a chip beside its pads, the wrong way round, a drop, picking up again, closing crooked and on the pins, the floor, the side of the board, single joints. Nobody has played it by hand, and no real PS4 controller was used.
 - One picture, 1665 x 1350, Intel UHD: 82 ms fine, 33 ms plain. NVIDIA is not measured.
-- Not modelled: the arm's 0.03 mm and the fingers' 0.4 mm error, grip force, solder paste, bent pins, links of the arm that hit something, and a chip that tips over an edge. Results are not saved yet: that is step 9.
+- Not modelled: the arm's 0.03 mm and the fingers' 0.4 mm error, grip force, solder paste, bent pins, links of the arm that hit something, and a chip that tips over an edge.
 
 ## Lab part 2: wire tracing (2026-12-30)
 - Open `wire.html`. Rules and measuring, without drawing: `src/wire-task.js`, with a `VERSION` for later scores. Drawing: `src/wire-view.js`. Page: `src/wire-page.js`. The lab room, for all lab tasks: `src/lab-scene.js`. Arm steering for any tool and robot: `reach` in `src/lab-robot.js`. Sound and voice buttons, shared with surgery: `src/audio-buttons.js`. Tests: `test/wire-task.test.js`.
@@ -223,7 +230,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - The arm keeps to its joint limits and joint speed limits. When it cannot follow, it stays, and the page says so.
 - Played by a script with the page's own keys: 0 touches when steered along the middle. Pushing into the wire, both ends, and single joints were tried too. Nobody has played it by hand, and no real PS4 controller was used.
 - One picture, 1665 x 1350, Intel UHD: 71 ms fine, 29 ms plain. A slow computer loses fine graphics and then resolution by itself. NVIDIA is not measured.
-- Not modelled: the arm's own error of 0.1 mm, forces, a wire that bends, and links that hit the stand. Results are not saved yet: that is step 9.
+- Not modelled: the arm's own error of 0.1 mm, forces, a wire that bends, and links that hit the stand.
 
 ## Better graphics (2026-12-30)
 - The owner asked for better graphics before a new promo video. Order agreed: 1 inside the patient (built), 2 robot and room (built), 3 a new video with calm, modern, precise music (built). Step 7 is next. Ask before each part.

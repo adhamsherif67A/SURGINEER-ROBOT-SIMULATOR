@@ -1,3 +1,4 @@
+import { remember } from './attempts.js';
 import { Matrix4, Object3D, OrthographicCamera, Quaternion, Vector3 } from 'three';
 import { GearTask, HOLDER, TIP } from './gear-task.js';
 import { GearView } from './gear-view.js';
@@ -52,6 +53,7 @@ const EVENTS = {
   holding: () => write('note', `This hand holds the holder and stays still. Open it, or press H to steer the ${free()} hand.`),
   done() {
     const r = task.result();
+    $('r-last').textContent = remember(r);
     $('result').hidden = false;
     $('live').hidden = true;
     $('r-time').textContent = seconds(r.time);

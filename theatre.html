@@ -55,9 +55,9 @@
       <dd>Two, and only two, structures are seen entering the gallbladder.</dd>
       <dt>No critical injury</dt><dd>The common bile duct, common hepatic duct, right hepatic artery, bowel and large vessels stay whole.</dd>
       <dt>Time</dt><dd>20 minutes, counted from your first movement.</dd>
-      <dt>Last attempt</dt><dd>None yet.</dd>
+      <dt>Last attempt</dt><dd id="last-attempt">None yet.</dd>
     </dl>
-    <p class="fine">The three criteria come from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8195809" target="_blank" rel="noopener">published surgical guidance</a>. The pass rule and time limit are our design, not a validated standard.</p>
+    <p class="fine">The three criteria come from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8195809" target="_blank" rel="noopener">published surgical guidance</a>. The pass rule and time limit are our design, not a validated standard. <a href="results.html">All my results</a></p>
   </div>
   <div id="tab-controls" hidden>
     <h2>Controls</h2>
@@ -76,7 +76,8 @@
   <div id="tab-version" hidden>
     <h2>About this version</h2>
     <p>SurgiNeer is the surgery part of <a href="./">PreciNeer</a>.</p>
-    <p><b>Early version.</b> You can do all three phases. The timer and the score are still being built.</p>
+    <p><b>Early version.</b> You can do all three phases. The result at the end uses the rule under "How to pass".</p>
+    <p>Your results are saved only in this browser. Nothing is sent anywhere.</p>
     <p>The room follows a US Veterans Affairs template and is not a scan. The patient is computer-made, not a real person.</p>
   </div>
   </div>
@@ -87,13 +88,30 @@
   </div>
   </div>
   <footer>
-    <p>Early version. No surgeon has reviewed this simulator. A score here will be practice feedback, not a judgement of competence. <button type="button" value="version" aria-controls="tab-version">About this version</button></p>
+    <p>Early version. No surgeon has reviewed this simulator. A result here is practice feedback, not a judgement of competence. <button type="button" value="version" aria-controls="tab-version">About this version</button></p>
   </footer>
 </section>
 <img id="corner" src="./brand/surgineer/lockup-dark.svg" alt="SurgiNeer" width="137" height="32" hidden>
 <p id="prompt" role="status" hidden><kbd>E</kbd> Use robot</p>
 <p id="not-ready" class="prompt" role="status" hidden>The robot is not docked yet. Go to the patient first.</p>
 <p id="guide" class="prompt" role="status" hidden></p>
+<p id="clock" role="timer" hidden></p>
+<dialog id="report" aria-labelledby="verdict">
+  <h2 id="verdict"></h2>
+  <p id="why"></p>
+  <img id="report-picture" alt="Your picture of the critical view" hidden>
+  <h3>Critical view of safety</h3>
+  <ul id="criteria"></ul>
+  <h3>Your case</h3>
+  <table>
+    <thead><tr><th>Phase</th><th>Steps</th><th>Mistakes</th><th>Critical</th><th>Hints</th></tr></thead>
+    <tbody id="phase-rows"></tbody>
+  </table>
+  <p>Time: <b id="took"></b> of 20 minutes.</p>
+  <p id="saved"></p>
+  <div class="tools"><button type="button" id="report-again">Start a new case</button><button type="button" id="report-close">Close</button></div>
+  <p class="note">This is practice feedback, not a judgement of competence. The three criteria come from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8195809" target="_blank" rel="noopener">published surgical guidance</a>; here the simulator checks them, not a surgeon. The pass rule, the time limit and the counts are our design, not a validated standard. Rules version <span id="report-rules"></span>.</p>
+</dialog>
 <div id="cross" hidden></div>
 <div id="ring" hidden></div>
 <div id="audio" role="group" aria-label="Sound"><button type="button" id="sound">Sound (M)</button><button type="button" id="voice">Voice (V)</button></div>
@@ -127,7 +145,7 @@
   <h1 class="p3">Phase 3: critical view of safety</h1>
   <p id="told" class="answer" role="status"></p>
   <div class="p2"><div id="finish-2" class="finish" hidden><p></p><ul></ul></div></div>
-  <div class="p3"><div id="finish-3" class="finish" hidden><p></p><ul></ul></div></div>
+  <div class="p3"><div id="finish-3" class="finish" hidden><p></p><ul></ul><div class="tools"><button type="button" id="see-report">See the result</button></div></div></div>
   <div class="tools p2"><button id="go-3" hidden>Go on to phase 3</button></div>
   <div id="kept" class="p3" hidden><img id="picture" alt="Your picture of the critical view"><p><a id="keep" download="surgineer-critical-view.jpg">Save this picture</a></p></div>
   <div class="tools p3"><button id="burn" aria-pressed="false">Current (hold F)</button><button id="hint-3">Hint</button></div>

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ArmPanel, gamepad, held } from './arm-panel.js';
 import { AnatomyView } from './anatomy-view.js';
+import { clock, describe, last as lastOf } from './attempts.js';
 import { Briefing } from './briefing.js';
 import { dressCart } from './cart-details.js';
 import { DissectionView } from './dissection-view.js';
@@ -17,12 +18,16 @@ import './audio-buttons.js';
 import { sound } from './sound.js';
 import { TableView } from './table-view.js';
 import { BEDSIDE, BODY, CONSOLE, EYE_HEIGHT, START, TABLE, USE_REACH, dockCart } from './theatre-layout.js';
+import { showReport } from './report.js';
+import { LIMIT, scoreCase } from './score.js';
 import { voice } from './voice.js';
 import { walk } from './walk.js';
 
 const $ = (id) => document.getElementById(id);
 const WALK = 1.5; // metres per second
 const briefing = new Briefing(); // the text can be read while the room loads
+const before = lastOf('surgery');
+if (before) $('last-attempt').textContent = `${describe(before)}, on ${new Date(before.date).toLocaleDateString('en-GB', { dateStyle: 'long' })}.`;
 
 let renderer;
 try {
@@ -166,7 +171,7 @@ function pickArm(name) {
 }
 
 addEventListener('keydown', (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || $('report').open) return;
   if (mode === 'walk' && e.key.toLowerCase() === 'e') use();
   if (mode === 'table' && e.key === 'Escape') useTable(false);
   if (mode !== 'robot') return;
@@ -203,6 +208,26 @@ function move(dt, pad) {
   return Math.hypot(me.x - x, me.z - z);
 }
 
+let spent = null; // seconds since the first movement, or null before it
+let ended = false;
+/** The clock of the case, and its end. */
+function time(seconds, moved) {
+  if (ended || (spent === null && !moved)) return;
+  const late = spent > LIMIT;
+  spent += seconds;
+  $('clock').hidden = false;
+  const text = `${clock(spent)} of ${clock(LIMIT)}`;
+  if ($('clock').textContent !== text) $('clock').textContent = text;
+  if (spent > LIMIT && !late) {
+    $('clock').classList.add('late');
+    voice.say('note', 'The 20 minutes are over. You can go on, but this case no longer passes.');
+  }
+  const rules = { access: table.access, exposure: exposure.exposure, dissection: dissection.dissection };
+  if (!rules.dissection.finished) return;
+  ended = true;
+  showReport(scoreCase(rules, [table.skipped && 'access', exposure.skipped && 'exposure'], spent), dissection.saved);
+}
+
 let last;
 let padHeld = false; // the gamepad's Cross was down in the last frame
 let slowFrames = 0;
@@ -217,7 +242,10 @@ function frame(now) {
   if (elapsed > 500) elapsed = 0; // the page was hidden or paused
   const dt = Math.min(elapsed, 100) / 1000;
   const pad = gamepad();
-  const [cross, circle, padLeft, padRight, padUp, padDown, options] = [0, 1, 14, 15, 12, 13, 9].map((i) => pressed(pad, i));
+  const presses = [0, 1, 14, 15, 12, 13, 9].map((i) => pressed(pad, i));
+  const reading = $('report').open;
+  if (reading && (presses[0] || presses[1])) $('report').close();
+  const [cross, circle, padLeft, padRight, padUp, padDown, options] = reading ? [] : presses;
   const heard = { walked: 0, moving: false, current: false, burning: false };
   if (mode === 'walk') {
     heard.walked = move(dt, pad);
@@ -253,6 +281,7 @@ function frame(now) {
     if (options && document.activeElement?.closest('#robot')) document.activeElement.click();
     if (circle) leaveRobot();
   }
+  time(elapsed / 1000, heard.walked > 0);
   if (mode !== 'walk') $('guide').hidden = true;
   sound.update(dt, now / 1000, heard);
   ring.update(dt, mode === 'robot' ? field.camera : mode === 'table' ? table.camera : null, canvas);

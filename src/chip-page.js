@@ -1,3 +1,4 @@
+import { remember } from './attempts.js';
 import { Matrix4, Object3D, OrthographicCamera, Quaternion, Vector3 } from 'three';
 import { BOARD, ChipTask, opening, PLACES } from './chip-task.js';
 import { ChipView } from './chip-view.js';
@@ -54,6 +55,7 @@ function finish() {
   if (task.state !== 'running') return;
   task.finish();
   const r = task.result();
+  $('r-last').textContent = remember(r);
   const or = (v, text) => (v === null ? '-' : text(v));
   $('result').hidden = false;
   $('live').hidden = true;

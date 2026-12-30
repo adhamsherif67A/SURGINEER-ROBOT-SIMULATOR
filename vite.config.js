@@ -16,5 +16,5 @@ const packShapes = {
 export default {
   base: './', // relative paths, so the build also works in a GitHub Pages subfolder
   plugins: [packShapes],
-  build: { rolldownOptions: { input: ['index.html', 'tissue.html', 'robot.html', 'theatre.html', 'wire.html', 'chips.html', 'gears.html'] } },
+  build: { rolldownOptions: { input: ['index.html', 'tissue.html', 'robot.html', 'theatre.html', 'wire.html', 'chips.html', 'gears.html', 'results.html'] } },
 };

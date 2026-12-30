@@ -1,3 +1,4 @@
+import { remember } from './attempts.js';
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { $, say, seconds, startLab, write } from './lab-page.js';
 import { LabRobot } from './lab-robot.js';
@@ -17,6 +18,7 @@ const wayOf = (turn) => way.set(0, 1, 0).applyQuaternion(turn);
 
 function finish() {
   const r = task.result();
+  $('r-last').textContent = remember(r);
   $('result').hidden = false;
   $('live').hidden = true;
   $('r-touches').textContent = r.touches;
