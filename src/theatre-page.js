@@ -23,7 +23,6 @@ import { walk } from './walk.js';
 const $ = (id) => document.getElementById(id);
 const WALK = 1.5; // metres per second
 const briefing = new Briefing(); // the text can be read while the room loads
-const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 let renderer;
 try {
@@ -153,7 +152,6 @@ async function enterRoom() {
   await wait(380);
   $('intro').hidden = $('stage').hidden = true;
   $('corner').hidden = false;
-  camera.clearViewOffset();
   $('fade').style.opacity = 0;
   mode = 'walk';
   guide('Walk to the patient, and press E to start.');
@@ -210,6 +208,7 @@ let padHeld = false; // the gamepad's Cross was down in the last frame
 let slowFrames = 0;
 let ratio = Math.min(devicePixelRatio, 1.5);
 let count = 0;
+let prepared = false; // every shader is built. Before that, a slow frame says nothing about the computer
 let stale = 60; // how many more times the room's screens draw the endoscope's picture. Nothing moves in it while the learner walks
 export const stats = { fps: 0, frames: 0, time: 0 };
 function frame(now) {
@@ -263,15 +262,8 @@ function frame(now) {
     dimNow = THREE.MathUtils.clamp(dimNow + Math.sign(dimGoal - dimNow) * dt / 1.3, 0, 1);
     room.setDim(dimNow * dimNow * (3 - 2 * dimNow));
   }
-  if (briefingOpen()) {
-    const drift = still.matches ? 0 : Math.sin(now / 9000);
-    camera.position.set(-1.5 + 0.12 * drift, 1.6, -0.4 + 0.1 * drift);
-    camera.lookAt(-0.2, 0.9, 0.85);
-    Briefing.centre(camera, Briefing.area());
-  } else {
-    camera.position.set(me.x, EYE_HEIGHT, me.z);
-    camera.rotation.set(me.pitch, me.yaw, 0);
-  }
+  camera.position.set(me.x, EYE_HEIGHT, me.z);
+  camera.rotation.set(me.pitch, me.yaw, 0);
 
   count += 1;
   if (count % 5 === 0) { // screens refresh a few at a time
@@ -279,21 +271,21 @@ function frame(now) {
     drawScreen(live[(count / 5) % live.length], now / 1000);
   }
   if (mode === 'robot' || mode === 'table') stale = 60;
+  else if (prepared && stale && count % 8 === 0) { stale -= 1; field.renderToScreens(renderer, scene); }
   if (mode === 'robot') {
     field.draw(renderer, scene);
   } else if (mode === 'table') {
     renderer.toneMappingExposure = 0.8; // the lamps are bright this close
     table.render(renderer, scene, innerWidth - 330, innerHeight);
     renderer.toneMappingExposure = 1.3;
-  } else if (briefingOpen() && briefing.showsArm) {
+  } else if (briefingOpen()) {
     briefing.render((view, eye) => field.paint(renderer, view, eye, 'robot'), now, dt);
   } else {
-    if (stale && count % 8 === 0) { stale -= 1; field.renderToScreens(renderer, scene); }
     field.paint(renderer, scene, camera);
   }
 
   // shortcut: a slow computer first loses the fine graphics, then resolution, and never gets the resolution back. Add a full quality setting in step 10.
-  if (elapsed) {
+  if (elapsed && prepared) {
     stats.frames += 1;
     stats.time += elapsed;
     slowFrames = elapsed > 28 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
@@ -366,11 +358,14 @@ briefing.setModel(specs, parts, room.reflections[1]);
 room.setDim(dimNow);
 addEventListener('resize', resize);
 resize();
+await field.prepareFirst(renderer, briefing.scene, briefing.camera);
+renderer.setAnimationLoop(frame); // the arm shows while the room is made ready
+$('view').classList.add('lit');
 await field.prepareFirst(renderer, scene, camera);
+field.paint(renderer, scene, camera); // sends the room to the graphics card now, not at the first step inside. The arm is drawn over it before anyone sees it
 $('progress').hidden = true;
 $('status').textContent = '';
 $('enter').hidden = false;
-$('enter').focus();
-renderer.setAnimationLoop(frame);
-field.prepare(renderer, scene, camera, [[briefing.scene, briefing.camera]]);
+$('enter').focus({ preventScroll: true });
+field.prepare(renderer, scene, camera, [[briefing.scene, briefing.camera]]).finally(() => { prepared = true; });
 if (import.meta.env.DEV) window.theatre = { sound, voice, ring, me, table, exposure, dissection, pickArm, panel, stats, renderer, camera, room, cart, field, briefing, setDim: (v) => { dimGoal = v; }, mode: () => mode };

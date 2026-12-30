@@ -1,7 +1,7 @@
 // The screen before the operation: what the learner reads, and the labelled robot arm.
 import {
-  Box3, CircleGeometry, Color, DirectionalLight, DoubleSide, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  PerspectiveCamera, Raycaster, RingGeometry, Scene, SphereGeometry, Vector3,
+  Box3, CanvasTexture, CircleGeometry, DirectionalLight, DoubleSide, HemisphereLight, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  PerspectiveCamera, Raycaster, RingGeometry, SRGBColorSpace, Scene, SphereGeometry, Vector3,
 } from 'three';
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
 import { INSTRUMENTS, INTRO, PARTS, REST } from './briefing-text.js';
@@ -10,21 +10,43 @@ import { RobotArm } from './robot-arm.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, className) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, className && { className });
-const SETUP = { SUJ_PSM1_J1: -0.9, SUJ_PSM1_J2: 1.1, SUJ_PSM1_J3: -0.4 };
+const SETUP = { SUJ_PSM1_J1: -0.9, SUJ_PSM1_J2: 1.1, SUJ_PSM1_J3: 2.2 };
 const LAMP = '#f2c572';
+const UP = new Vector3(0, 1, 0);
+const TABS = '#intro [aria-controls]';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** A dark studio wall with a soft pool of light behind the arm. */
+function backdrop() {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 1024, height: 640 });
+  const pen = canvas.getContext('2d');
+  const light = pen.createRadialGradient(680, 270, 0, 680, 270, 760);
+  for (const [at, colour] of [[0, '#494f58'], [0.35, '#343940'], [0.7, '#22252a'], [1, '#191b1f']]) light.addColorStop(at, colour);
+  pen.fillStyle = light;
+  pen.fillRect(0, 0, 1024, 640);
+  const picture = pen.getImageData(0, 0, 1024, 640);
+  for (let i = 0; i < picture.data.length; i += 4) { // a little noise, or the dark steps show as rings
+    const noise = Math.random() * 3 - 1.5;
+    for (let c = 0; c < 3; c++) picture.data[i + c] += noise;
+  }
+  pen.putImageData(picture, 0, 0);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
 
 export class Briefing {
   #reading = 'medical';
-  #tab = null;
+  #tab = 'overview';
   #part = null;
   #since = 0;
 
   constructor() {
     for (const b of document.querySelectorAll('#reading button')) b.onclick = () => this.#read(b.value);
-    for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => this.#open(b.value === this.#tab ? null : b.value);
+    for (const b of document.querySelectorAll(TABS)) b.onclick = () => this.#open(b.value);
+    $('intro').onkeydown = (e) => { if (e.key === 'Escape') this.#open('overview'); };
     this.#read('medical');
-    this.#open(null);
+    this.#open('overview');
   }
 
   #read(reading) {
@@ -37,19 +59,17 @@ export class Briefing {
 
   #open(tab) {
     this.#tab = tab;
-    for (const b of document.querySelectorAll('#tabs button')) {
+    for (const b of document.querySelectorAll(TABS)) {
       b.setAttribute('aria-expanded', b.value === tab);
       $(b.getAttribute('aria-controls')).hidden = b.value !== tab;
     }
-    $('phases').hidden = tab !== null;
-    this.#showStage();
+    $('text').scrollTop = 0;
+    $('stage').hidden = !this.#named;
     this.#choose(null);
   }
 
-  #showStage() {
-    $('stage').hidden = !this.showsArm;
-    $('intro').classList.toggle('arm', this.showsArm);
-  }
+  /** True while the parts of the arm carry their names. */
+  get #named() { return this.#tab === 'robot' && Boolean(this.labels); }
 
   #choose(part) {
     this.#part = part;
@@ -74,24 +94,19 @@ export class Briefing {
     $('part-text').textContent = this.#part?.[this.#reading] ?? 'Choose a part on the picture to see what it moves. The skin is shown as a ring around the entry point.';
   }
 
-  /** True while the labelled arm replaces the view of the room. */
-  get showsArm() { return this.#tab === 'robot' && Boolean(this.arm); }
-
   /** Builds the labelled arm once the robot's shapes are loaded. */
   setModel(specs, library, environment) {
     this.scene = new Scene();
-    this.scene.background = new Color('#10161d');
+    this.scene.background = backdrop();
     this.scene.environment = environment;
     this.scene.environmentIntensity = 0.5;
-    const key = new DirectionalLight('#ffe9c4', 3.4);
-    key.position.set(1.5, 3, 2);
+    const key = new DirectionalLight('#fff3e2', 3.2);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
     Object.assign(key.shadow.camera, { left: -1.2, right: 1.2, top: 1.2, bottom: -1.2, near: 0.5, far: 8 });
     key.shadow.normalBias = 0.004;
     key.shadow.radius = 4;
-    const rim = new DirectionalLight('#7fc4e0', 3);
-    rim.position.set(-2, 1, -2);
+    const rim = new DirectionalLight('#dbe8f5', 3);
     this.scene.add(key, rim, new HemisphereLight('#c9d6e6', '#10141a', 0.3));
 
     const setup = new RobotArm(specs.setup.filter((j) => j.child.includes('PSM1') && j.child !== 'SUJ_PSM1_L0'));
@@ -126,20 +141,30 @@ export class Briefing {
     const skin = new Mesh(new CircleGeometry(0.11, 64), new MeshStandardMaterial({ color: '#c98f74', roughness: 0.6, transparent: true, opacity: 0.25, side: DoubleSide, depthWrite: false }));
     const edge = new Mesh(new RingGeometry(0.108, 0.111, 64), new MeshBasicMaterial({ color: '#e0b39c', side: DoubleSide }));
     for (const m of [skin, edge]) { m.rotation.x = -Math.PI / 2; m.position.copy(this.entry); }
-    this.scene.add(this.point, skin, edge);
+    this.skin = [this.point, skin, edge];
+    this.scene.add(...this.skin);
 
     this.scene.updateMatrixWorld(true);
-    // The setup arm runs out of the picture. The rest of the arm fills it.
-    this.box = new Box3().setFromObject(this.arm.root);
-    this.box.expandByPoint(this.arm.tipPosition());
-    this.box.getCenter(key.target.position); // the light and its shadow follow the arm
-    key.position.add(key.target.position);
-    this.scene.add(key.target);
     const base = this.arm.worldPosition('PSM1_base_link');
     const side = this.entry.clone().sub(base).setY(0).normalize().cross(new Vector3(0, 1, 0));
     this.from = side.applyAxisAngle(new Vector3(0, 1, 0), 0.5).setY(0.28).normalize(); // three-quarter view
     this.camera = new PerspectiveCamera(28, 1, 0.02, 20);
-    this.target = this.box.getCenter(new Vector3());
+
+    // How much room the robot takes, seen from there.
+    const turn = new Matrix4().lookAt(this.from, new Vector3(), UP);
+    const back = turn.clone().invert();
+    const seen = new Box3();
+    setup.root.traverse((o) => {
+      if (!o.isMesh) return;
+      o.geometry.computeBoundingBox();
+      seen.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld.clone().premultiply(back)));
+    });
+    this.size = seen.getSize(new Vector3());
+    this.middle = seen.getCenter(new Vector3()).applyMatrix4(turn);
+    this.target = this.middle.clone();
+    key.position.set(1.4, 2.4, 2.2).applyMatrix4(turn).add(this.middle); // from the right, above and in front
+    rim.position.set(-2.2, 1.6, -2).applyMatrix4(turn).add(this.middle); // behind, on the left: it draws the outline
+    for (const light of [key, rim]) { light.target.position.copy(this.middle); this.scene.add(light.target); }
 
     this.labels = PARTS.map((part) => {
       const button = el('button', part.name);
@@ -152,13 +177,13 @@ export class Briefing {
       $('stage').append(button);
       return { id: part.id, part, button, line, anchor: this.#anchor(part) };
     });
-    this.#showStage();
+    $('stage').hidden = !this.#named;
   }
 
   /** The spot a label points at: a visible point near the middle of what can be seen of the part. */
   #anchor(part) {
     if (part.id === 'entry') return { object: this.scene, at: this.entry.clone() };
-    const eye = this.box.getCenter(new Vector3()).addScaledVector(this.from, 3);
+    const eye = this.middle.clone().addScaledVector(this.from, 3);
     const meshes = [];
     this.scene.traverse((o) => { if (o.isMesh && o.material !== this.point.material && !o.material.transparent) meshes.push(o); });
     for (const m of meshes) { m.geometry.boundsTree ??= new MeshBVH(m.geometry, { indirect: true }); m.raycast = acceleratedRaycast; } // the search below is 100 times faster with it
@@ -182,8 +207,11 @@ export class Briefing {
 
   /** The free part of the window, beside or above the text. */
   static area() {
-    const text = $('intro').getBoundingClientRect();
-    return text.top > 40 ? { x: 0, y: 0, w: innerWidth, h: text.top } : { x: text.right, y: 0, w: innerWidth - text.right, h: innerHeight };
+    const { top } = $('intro').getBoundingClientRect();
+    if (top > 40) return { x: 0, y: 0, w: innerWidth, h: top };
+    const x = $('words').getBoundingClientRect().right;
+    const y = document.querySelector('#intro header').getBoundingClientRect().bottom;
+    return { x, y, w: innerWidth - x, h: document.querySelector('#intro footer').getBoundingClientRect().top - y };
   }
 
   /** Moves the middle of a camera's picture to the middle of the free area. */
@@ -201,25 +229,27 @@ export class Briefing {
       const goal = (REST[name] ?? 0) + swing;
       this.arm.set(name, MathUtils.damp(this.arm.get(name), goal, 6, dt));
     }
+    for (const o of this.skin) o.visible = this.#named;
     this.scene.updateMatrixWorld(true);
 
     const close = Boolean(part?.close);
-    const size = this.box.getSize(new Vector3());
-    const [w, h] = close ? [0.09, 0.09] : [Math.hypot(size.x, size.z) * 1.05, size.y * 1.12];
+    const [w, h] = close ? [0.09, 0.09] : [this.size.x * 1.06, this.size.y * 1.06];
     const { camera } = this;
-    const labels = Math.min(150, area.w * 0.28); // room for the names on both sides
+    const labels = this.#named ? Math.min(150, area.w * 0.28) : 0; // room for the names on both sides
     const reach = (Math.max(h / area.h, w / Math.max(80, area.w - 2 * labels)) * innerHeight) / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2)));
     const quick = still.matches || !this.distance ? 1e3 : 5;
     this.distance = MathUtils.damp(this.distance ?? reach, reach, quick, dt || 1);
-    const goal = close ? this.arm.tipPosition() : this.box.getCenter(new Vector3());
+    const goal = close ? this.arm.tipPosition() : this.middle;
     for (const axis of ['x', 'y', 'z']) this.target[axis] = MathUtils.damp(this.target[axis], goal[axis], quick, dt || 1);
-    camera.position.copy(this.target).addScaledVector(this.from, this.distance);
+    // The view drifts slowly round the arm, and holds still while the parts are named.
+    this.turn = MathUtils.damp(this.turn ?? 0, this.#named || still.matches ? 0 : 0.16 * Math.sin(now / 7000), 2, dt);
+    camera.position.copy(this.from).applyAxisAngle(UP, this.turn).multiplyScalar(this.distance).add(this.target);
     camera.lookAt(this.target);
     camera.aspect = innerWidth / innerHeight;
     Briefing.centre(camera, area);
     camera.updateMatrixWorld();
     paint(this.scene, camera);
-    this.#placeLabels(area);
+    if (this.#named) this.#placeLabels(area);
   }
 
   #placeLabels(area) {

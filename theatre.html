@@ -14,35 +14,40 @@
 <div id="stage" hidden><svg id="leaders" aria-hidden="true"></svg></div>
 <section id="intro" aria-labelledby="title">
   <header>
-    <div id="brand"><img src="./brand/surgineer/logo-3d.webp" alt="" width="64" height="64"><p><img src="./brand/surgineer/wordmark-dark.svg" alt="SurgiNeer" width="135" height="35">Case 001</p></div>
+    <div id="brand"><img src="./brand/surgineer/logo-3d.webp" alt="" width="52" height="52"><p><img src="./brand/surgineer/wordmark-dark.svg" alt="SurgiNeer" width="135" height="35">Case 001</p></div>
+    <nav id="tabs" aria-label="Details">
+      <button type="button" value="overview" aria-controls="tab-overview">Overview</button>
+      <button type="button" value="phases" aria-controls="tab-phases">Phases</button>
+      <button type="button" value="robot" aria-controls="tab-robot">The robot</button>
+      <button type="button" value="instruments" aria-controls="tab-instruments">Instruments</button>
+      <button type="button" value="pass" aria-controls="tab-pass">How to pass</button>
+      <button type="button" value="controls" aria-controls="tab-controls">Controls</button>
+    </nav>
     <div id="reading" role="group" aria-label="Way of reading">
       <button type="button" value="medical">Medical</button><button type="button" value="engineering">Engineering</button>
     </div>
   </header>
-  <h1 id="title">Robot-assisted gallbladder removal</h1>
-  <p id="about"></p>
-  <div id="start">
-    <button id="enter" hidden>Enter operating room</button>
-    <progress id="progress" max="1" value="0" aria-label="Loading"></progress>
-    <p id="status" role="status">Loading the room.</p>
+  <div id="words">
+  <div id="text">
+  <div id="tab-overview">
+    <h1 id="title">Robot-assisted gallbladder removal</h1>
+    <p id="about"></p>
   </div>
-  <nav id="tabs" aria-label="Details">
-    <button type="button" value="robot" aria-controls="tab-robot">The robot</button>
-    <button type="button" value="instruments" aria-controls="tab-instruments">Instruments</button>
-    <button type="button" value="pass" aria-controls="tab-pass">How to pass</button>
-    <button type="button" value="controls" aria-controls="tab-controls">Controls</button>
-  </nav>
-  <ol id="phases">
-    <li><b>Access</b> Open the way in and dock the robot.</li>
-    <li><b>Exposure</b> Lift the gallbladder to show the area where its duct and artery run.</li>
-    <li><b>Critical view of safety</b> Clear the tissue until only two structures are seen entering the gallbladder.</li>
-  </ol>
+  <div id="tab-phases" hidden>
+    <h2>Three phases</h2>
+    <ol id="phases">
+      <li><b>Access</b> Open the way in and dock the robot.</li>
+      <li><b>Exposure</b> Lift the gallbladder to show the area where its duct and artery run.</li>
+      <li><b>Critical view of safety</b> Clear the tissue until only two structures are seen entering the gallbladder.</li>
+    </ol>
+  </div>
   <div id="tab-robot" hidden>
     <h2 id="part-name"></h2>
     <p id="part-text" aria-live="polite"></p>
   </div>
-  <div id="tab-instruments" hidden><dl id="instruments"></dl></div>
+  <div id="tab-instruments" hidden><h2>Instruments</h2><dl id="instruments"></dl></div>
   <div id="tab-pass" hidden>
+    <h2>How to pass</h2>
     <dl>
       <dt>Critical view of safety, all three</dt>
       <dd>The triangle beside the gallbladder is cleared of fat and fibrous tissue.</dd>
@@ -55,6 +60,7 @@
     <p class="fine">The three criteria come from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8195809" target="_blank" rel="noopener">published surgical guidance</a>. The pass rule and time limit are our design, not a validated standard.</p>
   </div>
   <div id="tab-controls" hidden>
+    <h2>Controls</h2>
     <dl class="keys">
       <dt>Walk</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd>
       <dt>Look</dt><dd>Mouse</dd>
@@ -67,10 +73,21 @@
     <p class="fine">PS4 controller: left stick walks, right stick looks, Cross starts work at the table or the console, Circle leaves it.</p>
     <p class="fine"><a href="./">All fields of PreciNeer</a>. Test pages: <a href="robot.html">robot</a>, <a href="tissue.html">tissue</a>.</p>
   </div>
-  <footer>
+  <div id="tab-version" hidden>
+    <h2>About this version</h2>
     <p>SurgiNeer is the surgery part of <a href="./">PreciNeer</a>.</p>
     <p><b>Early version.</b> You can do all three phases. The timer and the score are still being built.</p>
-    <p>A score here will be practice feedback, not a judgement of competence. No surgeon has reviewed this simulator. The room follows a US Veterans Affairs template and is not a scan. The patient is computer-made, not a real person.</p>
+    <p>The room follows a US Veterans Affairs template and is not a scan. The patient is computer-made, not a real person.</p>
+  </div>
+  </div>
+  <div id="start">
+    <button id="enter" hidden>Enter operating room</button>
+    <progress id="progress" max="1" value="0" aria-label="Loading"></progress>
+    <p id="status" role="status">Loading the room.</p>
+  </div>
+  </div>
+  <footer>
+    <p>Early version. No surgeon has reviewed this simulator. A score here will be practice feedback, not a judgement of competence. <button type="button" value="version" aria-controls="tab-version">About this version</button></p>
   </footer>
 </section>
 <img id="corner" src="./brand/surgineer/lockup-dark.svg" alt="SurgiNeer" width="137" height="32" hidden>

@@ -2,7 +2,7 @@
 
 Read this first in a new session. Sources and licences are in `SOURCES.md`.
 
-**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 to 4 are built, and the speed work is done. A new briefing screen was asked for: three designs are in the desktop documentation folder under `Designs/Briefing screen`, and the owner picks one. After that: step 9, results, scoring and accounts for all fields. It needs the owner's go.
+**Status, 2026-12-30:** steps 1 to 8, the promo video and lab parts 1 to 4 are built, and the speed work is done. The new briefing screen is built. Next: step 9, results, scoring and accounts for all fields. It needs the owner's go.
 
 ## Owner's answers
 - No deadline, but sooner is better.
@@ -93,7 +93,9 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - 24 tests pass.
 
 ## Briefing screen (asked for by the owner on 2026-12-30, before step 4)
-- Theme "Lights down", chosen from three sketches: the real room, dimmed, behind warm lamp-coloured controls. Colours: background `#07090d`, accent `#f2c572`, text `#f3f1ec` and `#b3b9c2`.
+- Redesigned on 2026-12-30: "simple, premium, a little dark, with the robot arm". The whole arm in a dark studio, title and Enter on the left, one row of tabs, one text at a time. It replaced the dimmed room ("Lights down"). Accent `#f2c572`, text `#f5f3ee` and `#bcc1c8`. Three other designs were not chosen: desktop folder, `Designs/Briefing screen`.
+- The arm is drawn before the room is ready, so there is something to see while loading. `prepared` in `src/theatre-page.js` turns true when every shader is built; before that, slow frames do not lower the graphics.
+- The no-surgeon and practice-feedback notes must stay visible in the footer. The other notes are under "About this version".
 - It is the first view of `theatre.html`. Texts: `src/briefing-text.js`. Screen and labelled arm: `src/briefing.js`. Joint ranges are read from `src/robot-joints.json`.
 - The labelled arm is the left arm with the Maryland forceps. Choosing a part lights it, darkens the others and moves its joint. The setup arm and base do not move.
 - The screen says that the operation, timer and score are not built yet. Remove that note, and fill in "Last attempt", in step 9. List the critical injuries in step 4.
