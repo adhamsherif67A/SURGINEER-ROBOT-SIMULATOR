@@ -279,7 +279,7 @@ a.field:hover .go { background: var(--lamp); }
 @media (max-width: 960px) {
   .fields { grid-template: 340px 350px 320px / 1fr 1fr; }
   .field.surgery { grid-row: auto; grid-column: span 2; }
-  .field.surgery div { width: 56%; padding-right: 0; }
+  .field.surgery div { width: 47%; padding-right: 0; }
   .surgery .inside { top: 0; object-position: 100% 0; }
   .surgery::before { background: linear-gradient(80deg, var(--tint) 14%, color-mix(in srgb, var(--tint) 82%, transparent) 38%, transparent 58%); }
   .field.wire { grid-column: auto; }
