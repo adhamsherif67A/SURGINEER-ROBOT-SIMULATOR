@@ -46,7 +46,7 @@ tr.limit td:last-child { font-weight: 600; }
 
 /* The briefing: the robot arm in a dark studio, few words, one warm accent. */
 .theatre:has(#intro:not([hidden])) { background: radial-gradient(circle at 66% 42%, #353a42 0, #262a31 26%, #17191e 52%, #0f1114 76%); }
-.theatre #view { opacity: 0; transition: opacity 1.4s; }
+.theatre:not(.lab) #view { opacity: 0; transition: opacity 1.4s; }
 .theatre #view.lit { opacity: 1; }
 #intro { --lamp: #f2c572; --pale: #f5f3ee; --soft: #bcc1c8; --rule: #ffffff24;
   position: fixed; inset: 0; padding: 26px clamp(24px, 4vw, 72px) 22px; display: flex; flex-direction: column; overflow: hidden;
