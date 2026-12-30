@@ -11,6 +11,7 @@
 <body class="theatre lab">
 <main id="view"></main>
 <div id="fade"></div>
+<div id="stage" hidden><svg id="leaders" aria-hidden="true"></svg></div>
 <section id="intro" aria-labelledby="title">
   <header>
     <a id="brand" href="./"><img src="./brand/precineer/logo-3d.webp" alt="" width="52" height="52"><img src="./brand/precineer/wordmark-dark.svg" alt="PreciNeer" width="150" height="34"></a>
@@ -38,10 +39,8 @@
     </ol>
   </div>
   <div id="tab-robot" hidden>
-    <h2>Franka Emika Panda</h2>
-    <p>One arm with 7 joints, one more than a hand needs to reach any place at any angle. The maker gives 855 mm reach and a repeatability of 0.1 mm (<a href="https://www.generationrobots.com/media/panda-franka-emika-datasheet.pdf">data sheet</a>).</p>
-    <p>Choose a joint to see it move.</p>
-    <table><tbody id="joint-list"></tbody></table>
+    <h2 id="part-name">Franka Emika Panda</h2>
+    <p id="part-text" aria-live="polite">One arm with 7 joints, one more than a hand needs to reach any place at any angle. The maker gives 855 mm reach and a repeatability of 0.1 mm (<a href="https://www.generationrobots.com/media/panda-franka-emika-datasheet.pdf">data sheet</a>). Choose a part on the picture to see it move.</p>
   </div>
   <div id="tab-measured" hidden>
     <h2>What is measured</h2>

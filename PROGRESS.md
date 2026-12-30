@@ -100,7 +100,8 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - The labelled arm is the left arm with the Maryland forceps. Choosing a part lights it, darkens the others and moves its joint. The setup arm and base do not move.
 - "Last attempt" comes from the saved results.
 - On a narrow window the picture sits above the text. The rest of the phone version is still step 10.
-- The three lab tasks have the same screen (asked for by the owner on 2026-12-30). `src/studio.js`: the studio, its light and camera, and the tabs, shared by all fields. `src/lab-intro.js`: the robot and its joint list. The texts are in `wire.html`, `chips.html` and `gears.html`. `src/lab-page.js` moves the robot from the studio into the lab at "Start the task".
+- The three lab tasks have the same screen (asked for by the owner on 2026-12-30). `src/studio.js`: the studio, its light and camera, and the tabs, shared by all fields. `src/labels.js`: the names around a robot, for surgery and the labs. `src/lab-parts.js`: names and texts of the lab robots' parts, ours; ranges and speeds are read from `src/lab-robots.json`. `src/lab-intro.js`: the lab briefing. The texts are in `wire.html`, `chips.html` and `gears.html`. `src/lab-page.js` moves the robot from the studio into the lab at "Start the task".
+- Main menu pictures: `public/lab/wire.webp`, `chips.webp` and `gears.webp` are taken in the simulator, with the arms posed by script. All cards have the same size.
 - The side panels are dark in all fields. The clip applier is listed as "used in a later version".
 - 26 tests pass.
 

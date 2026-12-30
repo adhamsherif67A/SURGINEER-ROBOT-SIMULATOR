@@ -296,7 +296,7 @@ export async function startLab(task) {
   setSingle(false);
   $('first-keys').replaceChildren(...[...$('steer').children].map((row) => row.cloneNode(true)));
   look('near');
-  intro = new LabIntro({ task: task.id, robot, arm: Object.values(arms)[0], from: new THREE.Vector3(...task.from), environment: scene.environment });
+  intro = new LabIntro({ task: task.id, robot, from: new THREE.Vector3(...task.from), environment: scene.environment });
   const { studio } = intro;
   resize();
   await warm(renderer, studio.scene, studio.camera, fine ? picture.whole : null);
@@ -317,7 +317,7 @@ export async function startLab(task) {
     voice.ready = true;
     $('fade').style.opacity = 1;
     await new Promise((done) => { setTimeout(done, 380); });
-    $('intro').hidden = true;
+    intro.close();
     scene.add(robot.root);
     resize();
     restart();

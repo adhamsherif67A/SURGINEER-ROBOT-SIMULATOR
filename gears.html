@@ -11,6 +11,7 @@
 <body class="theatre lab">
 <main id="view"></main>
 <div id="fade"></div>
+<div id="stage" hidden><svg id="leaders" aria-hidden="true"></svg></div>
 <section id="intro" aria-labelledby="title">
   <header>
     <a id="brand" href="./"><img src="./brand/precineer/logo-3d.webp" alt="" width="52" height="52"><img src="./brand/precineer/wordmark-dark.svg" alt="PreciNeer" width="150" height="34"></a>
@@ -38,10 +39,8 @@
     </ol>
   </div>
   <div id="tab-robot" hidden>
-    <h2>ABB YuMi IRB 14000</h2>
-    <p>Two arms with 7 joints each. The maker gives a reach of 559 mm for each arm and a repeatability of 0.02 mm (<a href="https://library.e.abb.com/public/ac2e1166cbf04ed192493bad15b6bca3/IRB%2014000_YuMi_DualArm-datasheet_digital_20210331.pdf">data sheet</a>).</p>
-    <p>Choose a joint to see it move. Both arms have the same joints.</p>
-    <table><tbody id="joint-list"></tbody></table>
+    <h2 id="part-name">ABB YuMi IRB 14000</h2>
+    <p id="part-text" aria-live="polite">Two arms with 7 joints each. The maker gives a reach of 559 mm for each arm and a repeatability of 0.02 mm (<a href="https://library.e.abb.com/public/ac2e1166cbf04ed192493bad15b6bca3/IRB%2014000_YuMi_DualArm-datasheet_digital_20210331.pdf">data sheet</a>). Choose a part on the picture to see it move.</p>
   </div>
   <div id="tab-measured" hidden>
     <h2>What is measured</h2>

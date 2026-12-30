@@ -11,6 +11,7 @@
 <body class="theatre lab">
 <main id="view"></main>
 <div id="fade"></div>
+<div id="stage" hidden><svg id="leaders" aria-hidden="true"></svg></div>
 <section id="intro" aria-labelledby="title">
   <header>
     <a id="brand" href="./"><img src="./brand/precineer/logo-3d.webp" alt="" width="52" height="52"><img src="./brand/precineer/wordmark-dark.svg" alt="PreciNeer" width="150" height="34"></a>
@@ -38,10 +39,8 @@
     </ol>
   </div>
   <div id="tab-robot" hidden>
-    <h2>Universal Robots UR3e with a Robotiq 2F&#8209;85 gripper</h2>
-    <p>One arm with 6 joints and a gripper with two fingers. The maker gives a repeatability of 0.03 mm for the arm (<a href="https://www.universal-robots.com/media/1802780/ur3e-32528_ur_technical_details_.pdf">data sheet</a>).</p>
-    <p>Choose a joint to see it move.</p>
-    <table><tbody id="joint-list"></tbody></table>
+    <h2 id="part-name">Universal Robots UR3e with a Robotiq 2F&#8209;85 gripper</h2>
+    <p id="part-text" aria-live="polite">One arm with 6 joints and a gripper with two fingers. The maker gives a repeatability of 0.03 mm for the arm (<a href="https://www.universal-robots.com/media/1802780/ur3e-32528_ur_technical_details_.pdf">data sheet</a>). Choose a part on the picture to see it move.</p>
   </div>
   <div id="tab-measured" hidden>
     <h2>What is measured</h2>
