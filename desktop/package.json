@@ -1,0 +1,26 @@
+{
+  "name": "precineer",
+  "productName": "PreciNeer",
+  "version": "1.0.0",
+  "description": "PreciNeer, precise work with robot arms",
+  "author": "PreciNeer project",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "build": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "org.precineer.simulator",
+    "electronVersion": "45.8.3",
+    "electronLanguages": ["en-US"],
+    "files": ["main.js", "site/**"],
+    "asar": true,
+    "win": { "target": "nsis", "icon": "icon.ico" },
+    "nsis": { "artifactName": "PreciNeer-Setup.exe" }
+  }
+}

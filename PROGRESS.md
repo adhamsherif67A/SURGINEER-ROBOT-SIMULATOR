@@ -322,8 +322,16 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 ## Idea for later: Robot Lab
 - The owner asked for a place to learn about robot arms and a robot that learns to walk, and put it off on 2026-12-31. Idea: short lessons on joints and reach, and a walking robot dog with MuJoCo, which has an official browser package (`@mujoco/mujoco`). NVIDIA's Isaac Lab needs more memory than the owner's laptop has.
 
-## Publishing (prepared on 2026-12-31, not online yet)
+## Publishing (2026-12-31)
 - `.github/workflows/pages.yml` tests, builds and publishes the site on GitHub Pages after every push to `main`. A fresh copy passed the tests and built (38 MB), and every page worked from a subfolder.
 - The owner makes the GitHub account, an empty public repository, and sets Settings, Pages, Source to "GitHub Actions". Push only after the owner's yes.
 - No keys, email addresses or paths of the owner's computer are in the files or the history (searched).
 - Names, web search only, no legal check: nothing found with the names PreciNeer or SurgiNeer. PRECISIONEERS is a similar name with US applications, one by Piezosystem Jena for motion and measuring products. The owner decides.
+- Repository: https://github.com/adhamsherif67A/SURGINEER-ROBOT-SIMULATOR. The code is online. GitHub's tests and build passed; the site appears once the owner has set the Pages source.
+
+## Windows program (asked for by the owner on 2026-12-31)
+- `desktop/`: Electron shows the built site from its own files, without internet. How to build it is in `README.md`. The installer, 150 MB, is on the owner's desktop, not in the repository.
+- It is not signed, because a certificate costs money. Windows can warn at the first start.
+- It asks for the fast graphics chip, which a web page cannot. Links to sources open in the normal browser. F11 is full screen.
+- Played offline by a script: menu, guide video, the AI, all labs, the operating room, closing. In one of fifteen runs the AI's run did not end; the cause was not found, and it never came back. The installer itself was not run, only the program inside it.
+- Found this way and fixed for the site too: fine vertical stripes on flat surfaces when the picture was 2560 pixels wide (`src/picture.js`).

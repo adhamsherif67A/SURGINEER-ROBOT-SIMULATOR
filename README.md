@@ -25,6 +25,10 @@ npm run dev
 
 Then open the address it prints. Run the tests with `npm test`.
 
+## Windows program
+
+The same simulator in its own window. It works without internet and picks the faster graphics chip of a laptop by itself. To make `PreciNeer-Setup.exe`: `npm run build`, copy `dist` to `desktop/site`, then in `desktop` run `npm install` and `npm run build`. The result is in `desktop/dist`.
+
 ## More
 
 - [SOURCES.md](SOURCES.md): where the data, models and facts come from, and what is our own design.

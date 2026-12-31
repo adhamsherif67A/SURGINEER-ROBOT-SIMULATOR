@@ -105,6 +105,8 @@ The VA plan shows the robot at the patient's feet. We follow the papers instead,
 | [Firebase Spark plan](https://firebase.google.com/pricing) | No billing account. 50K sign-in users a month; Firestore 1 GiB, 50K reads and 20K writes a day |
 | [Supabase Free](https://supabase.com/pricing) | 50K users a month, 500 MB. Pauses after 1 week without activity |
 
+The Windows program also uses [Electron](https://www.electronjs.org) 45.8.3 (MIT), which contains Chromium; its licence texts are installed with it. [electron-builder](https://www.electron.build) (MIT) packs it.
+
 ## Sound and voice
 
 The simulator's sounds are made by our own code from tones and noise. Its voice is the browser's own speech. There are no recordings to credit. The sounds are our design and are not copied from a real device.

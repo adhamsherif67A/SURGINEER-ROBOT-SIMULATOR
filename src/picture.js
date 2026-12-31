@@ -41,16 +41,17 @@ uniform vec2 pixel;
 uniform float reach;
 uniform float dark;
 void main() {
-  vec3 p = place(vUv);
-  vec3 r = place(vUv + vec2(pixel.x, 0.0)) - p; vec3 l = p - place(vUv - vec2(pixel.x, 0.0));
-  vec3 u = place(vUv + vec2(0.0, pixel.y)) - p; vec3 d = p - place(vUv - vec2(0.0, pixel.y));
+  vec2 at = vUv + 0.5 * pixel; // the middle of a pixel. Half-size points lie between two, and rounding to either side drew stripes
+  vec3 p = place(at);
+  vec3 r = place(at + vec2(pixel.x, 0.0)) - p; vec3 l = p - place(at - vec2(pixel.x, 0.0));
+  vec3 u = place(at + vec2(0.0, pixel.y)) - p; vec3 d = p - place(at - vec2(0.0, pixel.y));
   vec3 normal = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d));
   float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float filled = 0.0;
   for (int i = 0; i < 16; i++) {
     float share = (float(i) + 0.5) / 16.0;
     float angle = turn + 2.39996 * float(i);
-    vec3 way = place(vUv + sqrt(share) * vec2(cos(angle), sin(angle)) * reach / (-p.z * slope * 2.0)) - p;
+    vec3 way = place(at + sqrt(share) * vec2(cos(angle), sin(angle)) * reach / (-p.z * slope * 2.0)) - p;
     float far = length(way);
     filled += max(0.0, dot(way, normal) / (far + 1e-6) - 0.15) * max(0.0, 1.0 - far * far / (4.0 * reach * reach));
   }
