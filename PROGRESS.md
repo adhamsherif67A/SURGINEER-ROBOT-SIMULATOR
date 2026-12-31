@@ -330,7 +330,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - Repository: https://github.com/adhamsherif67A/SURGINEER-ROBOT-SIMULATOR. Live since 2026-12-31: https://adhamsherif67a.github.io/SURGINEER-ROBOT-SIMULATOR/. All 9 pages opened there without errors. Every push to `main` publishes, so ask the owner before a push.
 
 ## Windows program (asked for by the owner on 2026-12-31)
-- `desktop/`: Electron shows the built site from its own files, without internet. How to build it is in `README.md`. The installer, 150 MB, is on the owner's desktop, not in the repository.
+- `desktop/`: Electron shows the built site from its own files, without internet. How to build it is in `README.md`. The owner wants everyone to be able to install it: `.github/workflows/windows.yml` builds, tries and publishes the installer on the Releases page when a version tag is pushed, and the menu has a download button (not on phones, not inside the program).
 - It is not signed, because a certificate costs money. Windows can warn at the first start.
 - It asks for the fast graphics chip, which a web page cannot. Links to sources open in the normal browser. F11 is full screen.
 - Played offline by a script: menu, guide video, the AI, all labs, the operating room, closing. In one of fifteen runs the AI's run did not end; the cause was not found, and it never came back. The installer itself was not run, only the program inside it.

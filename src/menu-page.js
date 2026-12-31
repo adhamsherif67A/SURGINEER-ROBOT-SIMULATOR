@@ -1,6 +1,7 @@
 // The pages without a robot, with a controller: the menu, the results and the credits.
 import { onPress, showBinds, step } from './device.js';
 
+if (location.protocol === 'app:') document.querySelector('.program')?.remove(); // already in the Windows program
 const back = document.querySelector('a.back');
 showBinds(back ? [[[], 'D-pad ↕', 'Scroll'], [[], '○', 'Back']] : [[[], 'D-pad', 'Choose'], [[], '✕', 'Open']]);
 onPress((i) => {

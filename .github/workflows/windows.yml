@@ -1,0 +1,51 @@
+# Builds the Windows installer, tries it, and puts it on the Releases page. Starts when a version tag such as v1.0.0 is pushed.
+name: Windows program
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  installer:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - name: The tag and the program have the same version
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./desktop/package.json').version")"
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: cp -r dist desktop/site
+      - run: npm ci && npm run build
+        working-directory: desktop
+      - name: Install it, start it, remove it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Start-Process desktop/dist/PreciNeer-Setup.exe -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter PreciNeer.exe | Select-Object -First 1
+          if (-not $exe) { throw 'not installed' }
+          $app = Start-Process $exe.FullName -ArgumentList '--remote-debugging-port=9222' -PassThru
+          $title = $null
+          foreach ($i in 1..30) {
+            Start-Sleep 1
+            try { $title = (Invoke-RestMethod http://127.0.0.1:9222/json/list | Where-Object url -eq 'app://precineer/').title } catch { }
+            if ($title -like 'PreciNeer*') { break }
+          }
+          "Window title: $title"
+          if ($title -notlike 'PreciNeer*') { throw 'the menu did not open' }
+          Stop-Process $app.Id
+          Start-Sleep 3
+          Start-Process (Get-ChildItem $exe.DirectoryName -Filter 'Uninstall*.exe').FullName -ArgumentList '/S' -Wait
+          foreach ($i in 1..30) { if (-not (Test-Path $exe.FullName)) { break }; Start-Sleep 1 }
+          if (Test-Path $exe.FullName) { throw 'not removed' }
+      - run: gh release create "$GITHUB_REF_NAME" desktop/dist/PreciNeer-Setup.exe --verify-tag --title "PreciNeer $GITHUB_REF_NAME for Windows" --notes-file desktop/RELEASE.md
+        env:
+          GH_TOKEN: ${{ github.token }}

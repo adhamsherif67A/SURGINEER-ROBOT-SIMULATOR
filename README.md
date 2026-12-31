@@ -29,7 +29,11 @@ Then open the address it prints. Run the tests with `npm test`.
 
 ## Windows program
 
-The same simulator in its own window. It works without internet and picks the faster graphics chip of a laptop by itself. To make `PreciNeer-Setup.exe`: `npm run build`, copy `dist` to `desktop/site`, then in `desktop` run `npm install` and `npm run build`. The result is in `desktop/dist`.
+**Download: https://github.com/adhamsherif67A/SURGINEER-ROBOT-SIMULATOR/releases/latest**
+
+The same simulator in its own window. It works without internet and picks the faster graphics chip of a laptop by itself. To make `PreciNeer-Setup.exe`: `npm run build`, copy `dist` to `desktop/site`, then in `desktop` run `npm ci` and `npm run build`. The result is in `desktop/dist`.
+
+To publish a new version: raise `version` in `desktop/package.json`, commit, and push a tag with the same number, such as `v1.0.1`. GitHub builds the installer, installs and starts it as a test, and puts it on the Releases page.
 
 ## More
 
