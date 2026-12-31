@@ -29,19 +29,20 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          trap { "::error::$_"; exit 1 }
           Start-Process desktop/dist/PreciNeer-Setup.exe -ArgumentList '/S' -Wait
           $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter PreciNeer.exe | Select-Object -First 1
           if (-not $exe) { throw 'not installed' }
-          $app = Start-Process $exe.FullName -ArgumentList '--remote-debugging-port=9222' -PassThru
+          Start-Process $exe.FullName -ArgumentList '--remote-debugging-port=9222'
           $title = $null
           foreach ($i in 1..30) {
             Start-Sleep 1
-            try { $title = (Invoke-RestMethod http://127.0.0.1:9222/json/list | Where-Object url -eq 'app://precineer/').title } catch { }
+            try { $title = ((Invoke-RestMethod http://127.0.0.1:9222/json/list) | Where-Object url -eq 'app://precineer/').title } catch { }
             if ($title -like 'PreciNeer*') { break }
           }
           "Window title: $title"
           if ($title -notlike 'PreciNeer*') { throw 'the menu did not open' }
-          Stop-Process $app.Id
+          Get-Process PreciNeer | Stop-Process -Force -ErrorAction SilentlyContinue
           Start-Sleep 3
           Start-Process (Get-ChildItem $exe.DirectoryName -Filter 'Uninstall*.exe').FullName -ArgumentList '/S' -Wait
           foreach ($i in 1..30) { if (-not (Test-Path $exe.FullName)) { break }; Start-Sleep 1 }
