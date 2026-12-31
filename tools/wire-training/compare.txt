@@ -1,0 +1,14 @@
+no trouble   AI       {"finished":1,"clean":1,"touches":0,"time":4.945,"off":0.658,"along":1}
+no trouble   by hand  {"finished":1,"clean":1,"touches":0,"time":5.011,"off":0.135,"along":1}
+1 mm error   AI       {"finished":1,"clean":1,"touches":0,"time":5.008,"off":0.896,"along":1}
+1 mm error   by hand  {"finished":1,"clean":1,"touches":0,"time":5.097,"off":0.342,"along":1}
+2 mm error   AI       {"finished":1,"clean":1,"touches":0,"time":5.134,"off":1.339,"along":1}
+2 mm error   by hand  {"finished":1,"clean":1,"touches":0,"time":5.389,"off":0.63,"along":1}
+0.1 s delay  AI       {"finished":1,"clean":1,"touches":0,"time":5.042,"off":0.818,"along":1}
+0.1 s delay  by hand  {"finished":1,"clean":0.99,"touches":0.01,"time":5.1,"off":0.681,"along":1}
+0.2 s delay  AI       {"finished":1,"clean":0.82,"touches":0.18,"time":6.245,"off":3.526,"along":1}
+0.2 s delay  by hand  {"finished":1,"clean":0.55,"touches":0.51,"time":5.353,"off":2.187,"along":1}
+0.3 s delay  AI       {"finished":1,"clean":0,"touches":6.49,"time":7.791,"off":5.975,"along":1}
+0.3 s delay  by hand  {"finished":1,"clean":0.02,"touches":2.24,"time":5.907,"off":3.946,"along":1}
+level wire AI       {"finished":1,"clean":1,"touches":0,"time":5.083,"off":0.766,"along":1}
+level wire by hand  {"finished":1,"clean":1,"touches":0,"time":5.183,"off":0.171,"along":1}

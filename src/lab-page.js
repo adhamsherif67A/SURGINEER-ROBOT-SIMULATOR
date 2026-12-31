@@ -12,6 +12,7 @@ import { Pace, watchGraphics } from './pace.js';
 import { showAnswer } from './phase-panel.js';
 import { LOOKS, Picture } from './picture.js';
 import { KEYS, PAD, readSpeeds, slowly, trigger } from './robot-input.js';
+import { ease, moveTool, partsOf } from './lab-steer.js';
 import { sound } from './sound.js';
 import { fineRelief } from './tissue-look.js';
 import { voice } from './voice.js';
@@ -24,7 +25,6 @@ export function write(kind, text) { $('answer').className = `answer ${kind}`; fi
 export const seconds = (t) => `${t.toFixed(1)} s`;
 
 const fail = (text) => { $('status').textContent = text; $('progress').hidden = true; };
-const EASE = 0.09; // seconds to reach full speed
 const GRIP = ['b', 'n']; // closes and opens the gripper of an arm whose 7 joints need all other keys
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -38,6 +38,7 @@ const UP = new THREE.Vector3(0, 1, 0);
  * steer: labels of the controls when the tool is steered, and only these work. hand: label of the gripper's control, if there is one. how: a text for each way to steer.
  * eye: { camera, wide, aim(place, turn, away), show(on) } the small picture. show is called before and after it is drawn.
  * settle(place, turn): moves place out of things, returns a measurement, or null when the tool cannot be there.
+ * auto(dt, place, turn, speed): a wish for the controls from somebody else than the learner, such as an AI, or null. right, near: the directions it steers in.
  * grip(speed, dt, place, turn): moves the gripper. locked(): the arm stays still. restart(). tick(dt, { place, turn, m, moving, refused }): one frame, returns what sound.update needs.
  */
 export async function startLab(task) {
@@ -78,7 +79,7 @@ export async function startLab(task) {
 
   // -------------------------------------------------------------- steering
 
-  const [place, turn, step, spin] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Quaternion()];
+  const [place, turn, step] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()];
   const [right, near] = [new THREE.Vector3(), new THREE.Vector3()];
   const hand = () => task.hand && (single && arm.joints.length > 6 ? 'grip' : 'jaw'); // the control of the gripper
   const uses = (name) => name === hand() || (single ? controls.indexOf(name) < arm.joints.length : name in task.steer);
@@ -100,8 +101,7 @@ export async function startLab(task) {
       readTool();
     } else {
       const v = (name) => (uses(name) ? speed[name] : 0);
-      place.addScaledVector(step.set(0, 0, 0).addScaledVector(right, v('yaw')).addScaledVector(UP, v('pitch')).addScaledVector(near, -v('insertion')).clampLength(0, 1), speeds.move * dt);
-      for (const [axis, value] of [[UP, -v('wrist_yaw')], [near, v('wrist_pitch')], [right, v('roll')]]) if (value) turn.premultiply(spin.setFromAxisAngle(axis, value * speeds.turn * dt));
+      moveTool(place, turn, v, speeds, dt, right, near);
     }
     const wished = step.copy(place);
     const m = task.settle(place, turn);
@@ -115,23 +115,26 @@ export async function startLab(task) {
 
   function steer(dt) {
     const pad = gamepad();
-    const wish = readSpeeds(held, pad);
+    readTool();
+    const auto = task.auto?.(dt, place, turn, speed);
+    if (auto && single) setSingle(false);
+    const wish = auto ?? readSpeeds(held, pad);
     const [limit, squeeze] = [(v) => Math.max(-1, Math.min(1, v)), pad ? trigger(pad, 6) - trigger(pad, 7) : 0];
-    wish.grip = limit(held.has(GRIP[1]) - held.has(GRIP[0]) + squeeze);
-    if (pad && hand() === 'grip') wish.jaw = limit(wish.jaw - squeeze + pad.buttons[15].value - pad.buttons[14].value); // R2 and L2 stay with the gripper
+    if (!auto) wish.grip = limit(held.has(GRIP[1]) - held.has(GRIP[0]) + squeeze);
+    if (pad && !auto && hand() === 'grip') wish.jaw = limit(wish.jaw - squeeze + pad.buttons[15].value - pad.buttons[14].value); // R2 and L2 stay with the gripper
     camera.getWorldDirection(near).negate().setY(0).normalize();
     right.crossVectors(UP, near);
+    if (auto) { right.copy(task.right); near.copy(task.near); } // not the way that the learner looks
     let fastest = 0;
     for (const name of controls) {
-      const slow = !slowly(held, pad) ? 1 : name === hand() ? task.slowJaw : speeds.slow;
-      speed[name] += (wish[name] * slow - speed[name]) * Math.min(1, dt / EASE);
-      if (Math.abs(speed[name]) < 0.0005) speed[name] = 0;
+      const slow = auto || !slowly(held, pad) ? 1 : name === hand() ? task.slowJaw : speeds.slow;
+      speed[name] = ease(speed[name], (wish[name] ?? 0) * slow, dt);
       if (uses(name)) fastest = Math.max(fastest, Math.abs(speed[name]));
     }
     let m = null;
     const moving = fastest > 0 && !task.locked();
     if (moving) {
-      const parts = Math.max(1, Math.ceil(dt * fastest * speeds.move / 0.0005)); // half a millimetre at most, so the tool cannot jump over something thin
+      const parts = partsOf(dt, fastest, speeds.move);
       for (let i = 0; i < parts; i++) {
         const now = moveArm(dt / parts);
         if (now === null) { refused += dt / parts; break; }
@@ -350,4 +353,5 @@ export async function startLab(task) {
     $('fade').style.opacity = 0;
   };
   if (import.meta.env.DEV) window.lab = { ...task, intro, choose, camera, orbit, scene, renderer, held, speed, frame, steer, draw };
+  return { restart };
 }

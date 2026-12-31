@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Object3D, Quaternion, Vector3 } from 'three';
 import { LabRobot } from '../src/lab-robot.js';
-import { WIRE, WireTask } from '../src/wire-task.js';
+import { Pilot, think } from '../src/wire-ai.js';
+import { WIRE, WireTask, bendWire } from '../src/wire-task.js';
+import { exam, learn, randomFrom, randomWire } from '../tools/train-wire.js';
 
 const specs = JSON.parse(readFileSync(new URL('../src/lab-robots.json', import.meta.url), 'utf8'));
 const JOINTS = [1, 2, 3, 4, 5, 6, 7].map((n) => `joint${n}`);
@@ -81,4 +83,31 @@ test('Panda: reaches every place on the wire within its limits, and says no when
   assert.equal(robot.reach(tool, new Vector3(1.5, 0.3, 0), turn, JOINTS, rest), false);
   assert.deepEqual(JOINTS.map((j) => robot.get(j)), before);
   assert.ok(WIRE.start.x < 0.855); // the maker's reach
+});
+
+const { stages } = JSON.parse(readFileSync(new URL('../src/wire-brains.json', import.meta.url), 'utf8'));
+
+test('the trained AI traces the level and unseen wires without a touch', () => {
+  const from = randomFrom(31);
+  const r = exam(() => new Pilot(stages.at(-1).net), [bendWire(), ...Array.from({ length: 10 }, () => randomWire(from))]);
+  assert.equal(r.clean, 1, JSON.stringify(r));
+});
+
+test('with little practice the AI does not arrive', () => {
+  assert.equal(exam(() => new Pilot(stages[0].net), [bendWire()]).finished, 0);
+});
+
+test('the network learns in the right direction', () => {
+  const random = randomFrom(5);
+  const net = [[4, 3], [2, 4]].map(([n, from]) => ({ w: Float64Array.from({ length: n * from }, () => random() - 0.5), b: new Float64Array(n) }));
+  const [x, push] = [[0.3, -0.7, 0.5], [0.8, -1.2]];
+  const loss = () => think(net, x).reduce((s, v, i) => s + v * push[i], 0);
+  const grad = net.map(({ w, b }) => ({ w: new Float64Array(w.length), b: new Float64Array(b.length) }));
+  learn(net, x, () => push, grad);
+  net.forEach((layer, l) => { for (const k of ['w', 'b']) layer[k].forEach((v, i) => {
+    layer[k][i] = v + 1e-5; const up = loss();
+    layer[k][i] = v - 1e-5; const down = loss();
+    layer[k][i] = v;
+    assert.ok(Math.abs((up - down) / 2e-5 - grad[l][k][i]) < 1e-6);
+  }); });
 });

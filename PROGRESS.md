@@ -270,8 +270,9 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - One picture at 1920 x 1080 on Intel UHD: 48 ms fine, 24 ms plain, 26 to 29 ms before. Not measured on the NVIDIA card: the app's browser uses the Intel one.
 - After a tear the loose end of the duct shrinks to about a third. Our design, not measured.
 
-## Documentation folder (asked for by the owner on 2026-12-29)
-- The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation": `Documentation.html`, `Photos`, `Videos`, `Designs`. After every step, add that step's text, photos, a video and designs.
+## Documentation folder (asked for by the owner on 2026-12-29, changed on 2026-12-31)
+- The owner keeps a folder on the desktop, "Surgical Robot Simulator - Documentation". Since 2026-12-31 `Documentation.html` is a research paper: only the finished design and the reasons for it, no steps, rejected ideas or old looks. `python tools/paper.py <folder> tools/wire-training` writes it. Change the text there when the design changes.
+- Pictures and videos that the paper does not use are in the folder's `Archive`. Nothing was deleted.
 - Room theme, chosen by the owner on 2026-12-29: dark robotic room. Lighting switches by phase: bright while walking and preparing, dimmed once the robot is in use. A first white and teal proposal was rejected.
 - Concept colours: walls `#465664`, lower band `#33424e`, floor `#4a5863`, border `#2b3741`, ceiling `#5d6a74`, drapes `#1f4f70`, steel `#b9c2c6`, covers `#d3d9dc`, bases `#14191d`, accent `#2fb4d6`. Our design, no source.
 - Videos recorded in the browser carry a wrong length. Repack them with `ffmpeg -i in.mp4 -c copy -movflags +faststart out.mp4`.
@@ -309,3 +310,14 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - The triggers have a dead zone, so a worn L2 cannot open the jaws.
 - In a second window the owner pressed controller buttons on the menu for over a minute, then played the watch gears for 50 seconds: the first wheel was held, and it fell. Wire tracing was opened but not played, chip placement was not opened.
 - After that the menu got controller support (`src/menu-page.js`): the D-pad chooses, Cross opens. Circle leads back from the start page of a level to the menu, and from the room to the briefing. The next page keeps the names of the controller. "Single joints" stands in amber at the bottom, because Triangle is pressed by accident.
+
+## The AI of the wire task (2026-12-31)
+- Asked for by the owner ("add RL"). In the wire level: watch the AI after 17 minutes, 51 minutes and 23 hours of practice, or race it. The briefing has a tab that explains it, with the learning curve.
+- `src/wire-ai.js`: what it senses, the network, and a ring without an arm (`FreeRing`) for the training and the race. `src/lab-steer.js`: how speeds move a tool, shared by the page and the training. `src/wire-brains.json`: the three networks.
+- Train again after any change to the wire's rules, the speeds or these two files: `node tools/train-wire.js <folder> 80 <seed>` for three seeds (about 11 minutes when they run together), then `node tools/pack-wire.js 80 <folder 1> <folder 2> <folder 3>` puts the networks and the curve into the site. `node tools/compare-wire.js <brain.json>` compares it with a controller written by hand.
+- Results: all three trainings trace every unseen wire without a touch after 5 rounds. The controller written by hand is as fast and stays closer to the middle, so the AI is there to show learning, not because it is needed. Both fail at a delay of 0.3 seconds. The paper says so.
+- A run that the AI steers is not saved. Its steering does not depend on the learner's camera.
+- Limits: it knows exactly where the wire is, it does not use Lean, and it was trained without the arm. It says nothing about a real Panda. No AI in the surgery, on purpose: nobody has checked it.
+
+## Idea for later: Robot Lab
+- The owner asked for a place to learn about robot arms and a robot that learns to walk, and put it off on 2026-12-31. Idea: short lessons on joints and reach, and a walking robot dog with MuJoCo, which has an official browser package (`@mujoco/mujoco`). NVIDIA's Isaac Lab needs more memory than the owner's laptop has.

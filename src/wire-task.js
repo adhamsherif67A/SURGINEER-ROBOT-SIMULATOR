@@ -16,14 +16,14 @@ const APART = 0.0004; // and it ends at this gap, so one long scrape counts once
 const REACH = (RING.opening + RING.thick) / 2; // from the ring's middle to the middle of its metal
 const NEAR = (RING.thick + WIRE.thick) / 2;
 
-/** The wire's middle line as points STEP apart. s: metres from the end of the first sleeve. The learner sees it run from left to right. */
-export function bendWire() {
-  const ways = BENDS.map(([up, near]) => {
+/** The wire's middle line as points STEP apart. s: metres from the end of the first sleeve. index: the other way round. pieces, bends: another wire, for the training of the AI. The learner sees it run from left to right. */
+export function bendWire(pieces = PIECES, bends = BENDS) {
+  const ways = bends.map(([up, near]) => {
     const [u, n] = [up * Math.PI / 180, near * Math.PI / 180];
     return new Vector3(Math.cos(u) * Math.sin(n), Math.sin(u), -Math.cos(u) * Math.cos(n));
   });
   const corners = [WIRE.start.clone().addScaledVector(ways[0], -WIRE.sleeve)];
-  PIECES.forEach((length, i) => corners.push(corners.at(-1).clone().addScaledVector(ways[i], length + (i === 0 || i === 4 ? WIRE.sleeve : 0))));
+  pieces.forEach((length, i) => corners.push(corners.at(-1).clone().addScaledVector(ways[i], length + (i === 0 || i === 4 ? WIRE.sleeve : 0))));
   const line = [corners[0]];
   for (let i = 1; i < corners.length - 1; i++) {
     const [a, b] = [corners[i].clone().addScaledVector(ways[i - 1], -ROUND), corners[i].clone().addScaledVector(ways[i], ROUND)];
@@ -38,13 +38,14 @@ export function bendWire() {
     for (; at <= long; at += STEP) points.push(from.clone().lerp(line[i], at / long));
     rest = at - long;
   }
-  return { points, s: (i) => i * STEP - WIRE.sleeve, length: points.length * STEP - 2 * WIRE.sleeve };
+  return { points, s: (i) => i * STEP - WIRE.sleeve, index: (s) => Math.min(points.length - 1, Math.max(0, Math.round((s + WIRE.sleeve) / STEP))), length: points.length * STEP - 2 * WIRE.sleeve };
 }
 
 export class WireTask {
-  wire = bendWire();
-
-  constructor() { this.restart(); }
+  constructor(wire = bendWire()) {
+    this.wire = wire;
+    this.restart();
+  }
 
   restart() {
     Object.assign(this, { state: 'ready', time: 0, touches: 0, touching: false, touchTime: 0, marks: [], far: 0, offWorst: 0, offSum: 0, offWay: 0 });

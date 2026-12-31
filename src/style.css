@@ -361,3 +361,13 @@ a.field:hover .go { background: var(--lamp); }
   .surgery .inside { object-position: 60% 92%; }
   .surgery::before { background: linear-gradient(to top, var(--tint) 14%, color-mix(in srgb, var(--tint) 80%, transparent) 50%, transparent 78%); }
 }
+
+/* The AI of the wire task */
+#curve { display: block; width: 100%; max-width: 560px; margin: 14px 0 6px; }
+#tab-ai dl { margin-top: 18px; }
+#curve text { fill: #c9cedd; font-size: 13px; }
+#curve path { stroke: #ffffff2b; fill: none; }
+#curve polyline { fill: none; stroke: #a5e3ea; stroke-width: 2; stroke-linejoin: round; opacity: 0.8; }
+#curve circle { fill: #ffc46b; }
+#who { margin-top: 16px; }
+#watch-name { margin: 0 0 6px; }

@@ -70,6 +70,10 @@ export class WireView {
       new Cable([on(this.tool, 0, 0, -DROP - 0.024), on(robot.links.hand, -0.03, 0, 0.08), on(robot.links.hand, -0.06, 0.05, 0.04), 0.02, on(box, -0.03, 0.09, -0.03), on(box, -0.03, 0.043, -0.03)], 0.0014, '#1a1d1f'),
     ];
     for (const c of this.cables) this.root.add(c.mesh);
+    // The AI's ring in a race, without an arm.
+    this.ghost = new Mesh(new TorusGeometry(reach, RING.thick / 2, 14, 60).rotateX(Math.PI / 2), new MeshBasicMaterial({ color: '#a5e3ea', transparent: true, opacity: 0.6 }));
+    this.ghost.visible = false;
+    this.root.add(this.ghost);
     this.marks = new Group();
     this.root.add(this.marks);
     this.markLook = new MeshBasicMaterial({ color: '#ff4a36' });

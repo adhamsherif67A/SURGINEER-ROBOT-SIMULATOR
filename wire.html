@@ -21,6 +21,7 @@
       <button type="button" value="task" aria-controls="tab-task">The task</button>
       <button type="button" value="robot" aria-controls="tab-robot">The robot</button>
       <button type="button" value="measured" aria-controls="tab-measured">What is measured</button>
+      <button type="button" value="ai" aria-controls="tab-ai">The AI</button>
       <button type="button" value="controls" aria-controls="tab-controls">Controls</button>
       <button type="button" value="guide" aria-controls="tab-guide">Guide</button>
     </nav>
@@ -54,6 +55,24 @@
     </dl>
     <p class="fine">There is no pass mark. You compare a run only with your own earlier ones. <a href="results.html">All my results</a></p>
   </div>
+  <div id="tab-ai" hidden>
+    <h2>An AI that taught itself</h2>
+    <p>Nobody showed this AI how to trace a wire. It tried by itself, in thousands of short runs, and got points for what went well. This is reinforcement learning. In the task you can watch it at three stages of its practice, or race it.</p>
+    <!--curve-->
+    <svg id="curve" viewBox="0 0 560 210" role="img" aria-label="How far the AI gets along wires it has never seen: a few percent after 17 minutes of practice, most of the way after 51 minutes, and always to the end after an hour and a half.">
+<path d="M44 180H548"/><text x="36" y="184" text-anchor="end">0 %</text><path d="M44 96H548"/><text x="36" y="100" text-anchor="end">50 %</text><path d="M44 12H548"/><text x="36" y="16" text-anchor="end">100 %</text>
+<text x="100.3" y="202" text-anchor="middle">17 min</text><text x="141.6" y="202" text-anchor="middle">51 min</text><text x="222.2" y="202" text-anchor="middle">3 h</text><text x="548.0" y="202" text-anchor="end">23 h</text>
+<polyline points="44.0,180.0 100.3,175.1 123.7,133.0 141.6,64.4 156.7,12.8 170.0,12.0 182.0,12.0 193.1,12.0 203.4,12.0 213.0,12.0 222.2,12.0 296.0,12.0 352.6,12.0 400.4,12.0 442.4,12.0 480.5,12.0 515.4,12.0 548.0,12.0"/><polyline points="44.0,180.0 100.3,155.0 123.7,106.8 141.6,46.4 156.7,12.8 170.0,12.0 182.0,12.0 193.1,12.0 203.4,12.0 213.0,12.0 222.2,12.0 296.0,12.0 352.6,12.0 400.4,12.0 442.4,12.0 480.5,12.0 515.4,12.0 548.0,12.0"/><polyline points="44.0,180.0 100.3,144.6 123.7,78.9 141.6,25.6 156.7,13.7 170.0,12.0 182.0,12.0 193.1,12.0 203.4,12.0 213.0,12.0 222.2,12.0 296.0,12.0 352.6,12.0 400.4,12.0 442.4,12.0 480.5,12.0 515.4,12.0 548.0,12.0"/>
+<circle cx="100.3" cy="175.1" r="5"/><circle cx="141.6" cy="64.4" r="5"/><circle cx="548.0" cy="12.0" r="5"/>
+</svg>
+    <p class="fine">How far it gets along 30 wires it has never seen, by practice time. Each line is one training from a new start. The dots are the three stages in the task.</p>
+    <dl>
+      <dt>What it senses</dt><dd>Where the wire is, up to 3.5 cm ahead, how the ring is turned, and its own speed.</dd>
+      <dt>What it steers</dt><dd>Five of your six controls, at the same top speed as you. It does not lean the ring.</dd>
+      <dt>What gives points</dt><dd>Every millimetre along the wire, and arriving. It loses points for time, for a wire off the middle, and most of all for a touch.</dd>
+    </dl>
+    <p class="fine">It practised on random wires. The wire of this level was not among them. It knows exactly where the wire is, as no real robot does, so this says nothing about a real one.</p>
+  </div>
   <div id="tab-guide" hidden>
     <div class="demo">
       <video controls playsinline preload="none" width="1920" height="1080" poster="./guide/wire.webp" src="./guide/wire.mp4" aria-label="Demo of wire tracing"></video>
@@ -83,6 +102,8 @@
       <dl class="how">
         <dt>Whole robot, close view</dt><dd>See all joints, or come back to the work. You can also drag the picture and scroll.</dd>
         <dt>Joint angles</dt><dd>Open it to see every joint in degrees, and when one is at its limit.</dd>
+        <dt>You, race the AI</dt><dd>Steer by yourself, or together with the blue ring of the trained AI.</dd>
+        <dt>Watch the AI</dt><dd>See it steer the arm after 17 minutes, 51 minutes and 23 hours of practice.</dd>
         <dt>Start again</dt><dd>Puts everything back. Finished runs stay under My results.</dd>
         <dt>Fine graphics</dt><dd>Switch it off when the picture is not smooth.</dd>
         <dt>Small picture</dt><dd>Looks along the wire, through the ring. Keep the wire near the middle.</dd>
@@ -118,13 +139,14 @@
   <h1 id="task-title">Wire tracing</h1>
   <p id="answer" class="answer" role="status"></p>
   <div id="result" hidden>
-    <h2>Your run</h2>
+    <h2 id="r-title">Your run</h2>
     <dl>
       <dt>Touches</dt><dd id="r-touches"></dd>
       <dt>Time in contact</dt><dd id="r-touching"></dd>
       <dt>Time</dt><dd id="r-time"></dd>
       <dt>Off the middle, average</dt><dd id="r-mean"></dd>
       <dt>Off the middle, most</dt><dd id="r-worst"></dd>
+      <dt id="r-ai-name" hidden>The AI</dt><dd id="r-ai" hidden></dd>
     </dl>
     <p class="note"><span id="r-last"></span> <a href="results.html">All my results</a></p>
     <p class="note">For comparison: 20 people steered a simulated surgical robot along a wire of the same length, without guidance. On average they had 31.9 touches and took 96 seconds (<a href="https://arxiv.org/abs/2611.26485">Varga et al. 2026</a>, a preprint). Their robot, controls and bends were different, so this is not a grade.</p>
@@ -134,7 +156,13 @@
     <dt>Time</dt><dd id="time">0.0 s</dd>
     <dt>Wire off the ring's middle</dt><dd id="off">-</dd>
     <dt>Along the wire</dt><dd id="along">0 %</dd>
+    <dt id="rival-name" hidden>The AI along the wire</dt><dd id="rival" hidden></dd>
   </dl>
+  <div id="who">
+    <div class="tools"><button type="button" value="me" aria-pressed="true">You steer</button><button type="button" value="race" aria-pressed="false">Race the AI</button></div>
+    <p class="note" id="watch-name">Watch the AI, after practice of</p>
+    <div class="tools" role="group" aria-labelledby="watch-name"><button type="button" value="0" aria-pressed="false">17 min</button><button type="button" value="1" aria-pressed="false">51 min</button><button type="button" value="2" aria-pressed="false">23 hours</button></div>
+  </div>
   <div class="tools">
     <button type="button" id="tip">Steer the ring</button>
     <button type="button" id="joint">Single joints (<span data-pad="△">T</span>)</button>

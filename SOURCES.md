@@ -143,6 +143,8 @@ The Mixkit licences are as listed by Video Shotcraft. Read them on mixkit.co bef
 - Used from it: a wire of 0.21 m in five straight pieces (0.04, 0.03, 0.05, 0.05, 0.04 m), a ring of 0.02 m, and counting touches and time. Also its result without guidance, 20 people: 31.85 touches (SD 16.78) and 96.31 s (SD 37.47). The page shows it for comparison and says it is not a grade.
 - Ours: the bends, the 3 mm wire, the 2.5 mm ring metal, the stand, the buzzer, the lab, the speeds, and when a touch starts and ends.
 
+- The AI: trained by us with PPO, [Schulman et al. 2017](https://arxiv.org/abs/1707.06347), and generalized advantage estimation, [Schulman et al. 2015](https://arxiv.org/abs/1506.02438). Published methods; the code, the rewards and all other numbers are our own. No model or data of others is used.
+
 ## Watch gears
 - YuMi, from [ABB's data sheet](https://library.e.abb.com/public/ac2e1166cbf04ed192493bad15b6bca3/IRB%2014000_YuMi_DualArm-datasheet_digital_20210331.pdf), read: reach of each arm 559 mm, repeatability 0.02 mm (ISO 9283), and watches as a use. ABB's product specification could not be downloaded, so the joint speed limits are only from Orebro University's model.
 - The teeth, 80 / 10 x 75 / 10 = 60, are arithmetic: the last wheel turns 60 times as fast as the first. The numbers of teeth are our choice.
