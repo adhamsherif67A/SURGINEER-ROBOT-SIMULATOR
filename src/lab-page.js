@@ -188,8 +188,8 @@ export async function startLab(task) {
       [['Shift'], 'L1', 'Slowly'],
       ...(task.arms ? [[['H'], '○', 'Other hand']] : []),
       [['T'], '△', on ? 'Steer the tool' : 'Single joints'],
-      [[], 'D-pad ↕, ✕', 'Panel buttons'],
-    ]);
+      [[], 'D-pad ↕, ✕', 'Panel buttons and Back'],
+    ], on && 'Single joints');
   }
 
   function showAngles() {

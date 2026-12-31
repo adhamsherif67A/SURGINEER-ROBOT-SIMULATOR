@@ -8,6 +8,7 @@ const TILTED = 0.4; // a stick this far out is a hand, not a worn stick
 /** True when somebody holds a button down or moves a stick. */
 export const busy = (pad) => pad.buttons.some((b) => b.pressed) || pad.axes.some((v) => Math.abs(v) > TILTED);
 
+const KEPT = 'input'; // so that the next page starts with the right names
 let device = 'keys';
 function name(element) {
   element.dataset.key ??= element.textContent;
@@ -17,6 +18,7 @@ export function nameAll(root = document) { for (const element of root.querySelec
 function use(now) {
   if (now === device) return;
   device = now;
+  try { sessionStorage.setItem(KEPT, now); } catch { /* storage is off: the next page starts with the keyboard */ }
   document.body.dataset.input = now;
   nameAll();
 }
@@ -34,8 +36,8 @@ export const split = (text) => text.split(/\{([^{}]*\|[^{}]*)\}/).map((part, i) 
 /** Writes such a text into an element. */
 export function write(element, text) { element.replaceChildren(...split(text).map((part) => (typeof part === 'string' ? part : either('span', ...part)))); }
 
-/** The keys on the screen while working. list: [keys, buttons, what they do], keys as a list. */
-export function showBinds(list) {
+/** The keys on the screen while working. list: [keys, buttons, what they do], keys as a list. alert: a state that is easy to overlook. */
+export function showBinds(list, alert = '') {
   const strip = document.getElementById('binds') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'binds' }));
   strip.replaceChildren(...list.map(([keys, pad, does]) => {
     const item = document.createElement('span');
@@ -43,6 +45,7 @@ export function showBinds(list) {
     if (!keys.length) { item.className = 'pad-only'; item.prepend(Object.assign(document.createElement('kbd'), { textContent: pad })); }
     return item;
   }));
+  if (alert) strip.prepend(Object.assign(document.createElement('span'), { className: 'alert', textContent: alert }));
 }
 
 const listeners = [];
@@ -62,6 +65,7 @@ function look() {
 }
 if (globalThis.document) {
   document.body.dataset.input = device;
+  try { if (sessionStorage.getItem(KEPT) === 'pad') use('pad'); } catch { /* storage is off */ }
   for (const event of ['keydown', 'pointerdown']) addEventListener(event, () => use('keys'), true);
   addEventListener('gamepaddisconnected', () => use('keys'));
   look();
@@ -78,11 +82,11 @@ export function rowStep(boxes, at, by) {
 }
 
 let last = null; // the button that had the focus, so that the D-pad goes on from there
-globalThis.document?.addEventListener('focusin', (e) => { if (e.target.matches('button, summary')) last = e.target; });
+globalThis.document?.addEventListener('focusin', (e) => { if (e.target.matches('button, summary, a')) last = e.target; });
 
-/** The next or previous button of a panel gets the focus. rows: a whole row up or down. Returns it. */
-export function step(panel, by, rows = false) {
-  const buttons = [...panel.querySelectorAll('button:not(.back, :disabled), summary')].filter((b) => b.offsetParent);
+/** The next or previous button of a panel gets the focus. rows: a whole row up or down. what: which elements count. Returns it. */
+export function step(panel, by, rows = false, what = 'button:not(.back, :disabled), summary, a.back') {
+  const buttons = [...panel.querySelectorAll(what)].filter((b) => b.offsetParent);
   const at = buttons.indexOf(last);
   const next = at < 0 ? buttons.at(by > 0 ? 0 : -1) : rows ? buttons[rowStep(buttons.map((b) => b.getBoundingClientRect()), at, by)] : buttons.at((at + by) % buttons.length);
   next?.focus();

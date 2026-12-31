@@ -250,7 +250,7 @@ function binds() {
   shown = now;
   const joints = [['A', 'D'], ['S', 'W'], ['Q', 'E'], ['J', 'L'], ['I', 'K'], ['Z', 'X']];
   showBinds({
-    walk: [[['W', 'A', 'S', 'D'], 'L stick', 'Walk'], [['Mouse'], 'R stick', 'Look'], [['E'], '✕', 'Use, when close'], [['Shift'], 'R2', 'Faster']],
+    walk: [[['W', 'A', 'S', 'D'], 'L stick', 'Walk'], [['Mouse'], 'R stick', 'Look'], [['E'], '✕', 'Use, when close'], [['Shift'], 'R2', 'Faster'], [[], '○', 'Briefing']],
     table: [[['Mouse'], 'L stick', 'Aim'], [['Click'], '✕', 'Use the tool'], [[], 'D-pad, ✕', 'Choose a tool'], [[], 'L1', 'Aim finely'], [[], 'Options', 'Hint'], [['Esc'], '○', 'Leave']],
     robot: exposure.pointing ? [[['Mouse'], 'L stick', 'Point'], [['Click'], '✕', 'Choose']] : [
       ...(panel.tipMode ? MOVE : joints.map((keys, i) => [keys, ['L stick ↔', 'L stick ↕', 'R stick ↕', 'R stick ↔', 'R1 + R stick ↕', 'R1 + R stick ↔'][i], ['Yaw', 'Pitch', 'Insertion', 'Wrist yaw', 'Wrist pitch', 'Roll'][i]]).filter((_, i) => i < 3 || i === 5 || maryland || hook)),
@@ -259,7 +259,7 @@ function binds() {
       [['Shift'], 'L1', 'Slowly'], [['1', '2', '3'], 'D-pad ← → ↑', 'Maryland, hook, camera'], [['T'], '△', panel.tipMode ? 'Single joints' : 'Tip control'],
       [[], 'D-pad ↓, ✕', 'Panel buttons'], [[], 'Options', 'Hint'], [['Esc'], '○', 'Leave'],
     ],
-  }[mode] ?? []);
+  }[mode] ?? [], mode === 'robot' && !exposure.pointing && !panel.tipMode && 'Single joints');
 }
 
 let spent = null; // seconds since the first movement, or null before it
@@ -310,6 +310,7 @@ function frame(now) {
     if (!$('not-ready').hidden) $('prompt').hidden = true;
     if (guideLeft < 0 || !$('prompt').hidden || !$('not-ready').hidden) $('guide').hidden = true;
     if (cross) use();
+    if (circle) leaveRoom();
   } else if (mode === 'table') {
     // On the gamepad, the cross pad walks through the buttons. Cross presses one, or works with the tool once a tool is chosen.
     if (padLeft || padRight) step($('table'), padRight ? 1 : -1);

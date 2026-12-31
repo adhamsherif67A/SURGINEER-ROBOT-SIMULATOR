@@ -136,11 +136,15 @@ tr.limit td:last-child { font-weight: 600; }
 [data-pad]:empty, [data-input="keys"] .pad-only { display: none; }
 #binds { position: fixed; z-index: 1; left: 346px; right: 240px; bottom: 16px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; color: #dfe3ee; font-size: 14px; text-shadow: 0 1px 3px #000; }
 #binds > span { white-space: nowrap; padding: 3px 9px 3px 4px; border-radius: 8px; background: #11131ca6; }
+#binds > .alert { padding: 3px 10px; background: #ffc46b; color: #11131c; font-weight: 600; text-shadow: none; }
+.home #binds { left: auto; right: 16px; }
+[data-input="pad"].home a:focus { outline: 3px solid #a5e3ea; outline-offset: 3px; }
+#start-pad { margin: 10px 0 0; font-size: 15px; }
 #binds:empty, #intro:not([hidden]) ~ #binds { display: none; }
 #binds kbd { margin-right: 4px; background: #11131ce6; border-color: #ffffff59; color: #eef0f6; font-size: 13px; padding: 2px 7px; border-radius: 6px; text-shadow: none; }
 #binds kbd:last-of-type { margin-right: 7px; }
 #corner:not([hidden]) ~ #binds { left: 16px; }
-[data-input="pad"] :is(.side, #intro) :is(button, summary):focus { outline: 3px solid #a5e3ea; outline-offset: 2px; }
+[data-input="pad"] :is(.side, #intro) :is(button, summary, a):focus { outline: 3px solid #a5e3ea; outline-offset: 2px; }
 
 /* The guide of a level takes the whole page: the demo, and beside it the steps and the tools. */
 #intro:has(#tab-guide:not([hidden])) #words { width: auto; padding: 26px 0 14px; justify-content: flex-start; }
