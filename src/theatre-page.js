@@ -312,15 +312,17 @@ function frame(now) {
     if (cross) use();
   } else if (mode === 'table') {
     // On the gamepad, the cross pad walks through the buttons. Cross presses one, or works with the tool once a tool is chosen.
-    if (padUp || padLeft) step($('table'), -1);
-    if (padDown || padRight) step($('table'), 1);
+    if (padLeft || padRight) step($('table'), padRight ? 1 : -1);
+    if (padUp || padDown) step($('table'), padDown ? 1 : -1, true);
     if (cross) { const on = document.activeElement; if (on?.matches('#table button')) on.click(); else table.press(); }
     if (options) $('ask').click();
     if (table.start && pad && !pad.buttons[0].pressed && !held.has(' ') && !held.has('enter') && padHeld) table.release();
     if (circle) useTable(false);
   } else if (mode === 'robot') {
     const pointing = exposure.pointing;
-    if (pointing) { if (cross) exposure.press(); } else heard.moving = exposure.guard(panel.arm, () => panel.update(dt));
+    if (pad && pad.axes.some((v) => stick(v))) chosen = null; // back to the picture: Cross no longer means the button
+    const onButton = cross && chosen && chosen === document.activeElement;
+    if (pointing) { if (cross && !onButton) exposure.press(); } else heard.moving = exposure.guard(panel.arm, () => panel.update(dt));
     exposure.update(dt, exposure.pointing ? aim(pad) : [0, 0]);
     dissection.update(dt, panel.arm === cart.arms.PSM1);
     Object.assign(heard, dissection.burning);
@@ -328,7 +330,7 @@ function frame(now) {
     if (padRight) pickArm('PSM1');
     if (padUp) pickArm('ECM');
     if (padDown) chosen = step($('robot'), 1);
-    if (cross && !pointing && chosen && chosen === document.activeElement) chosen.click();
+    if (onButton) { chosen.click(); if (exposure.pointing) chosen = null; } // the next Cross answers
     if (options) $($('robot').dataset.phase === '3' ? 'hint-3' : 'hint-2').click();
     if (circle) leaveRobot();
   }

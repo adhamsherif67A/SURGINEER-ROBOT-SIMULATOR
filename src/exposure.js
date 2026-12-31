@@ -17,7 +17,7 @@ export const STEPS = [
   { id: 'gripped', name: 'Neck gripped', hint: 'Take the Maryland. Open the jaws, bring them to the neck of the gallbladder and close them.' },
   { id: 'front', name: 'Front of the triangle seen', hint: 'Pull the neck down and to the patient\'s right. That is left on your screen. Hold it there.' },
   { id: 'back', name: 'Back of the triangle seen', hint: 'Now pull the neck up and to the patient\'s left. That is right on your screen. Hold it there.' },
-  { id: 'landmarks', name: 'Landmarks found', hint: 'Choose "Landmarks" and click each one in the picture.' },
+  { id: 'landmarks', name: 'Landmarks found', hint: 'Choose "Landmarks" and {click|press Cross on} each one in the picture.' },
   { id: 'paused', name: 'Paused and checked', hint: 'Choose "Pause and check" before any dissection.' },
 ];
 

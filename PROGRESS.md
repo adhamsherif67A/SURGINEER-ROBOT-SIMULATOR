@@ -301,4 +301,10 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - In the pages, `data-pad` on an element holds the text for the controller. In the texts of the rules and tasks, `{E|Cross}` holds both.
 - New layout, the same in all four levels: left stick moves left, right, up, down. Right stick goes nearer or away and turns; with R1 held it tilts and leans. R2 closes, L2 opens, and R2 is the current of the hook. L1 is slow. Triangle changes between steering the tool and single joints. Circle leaves, or changes the hand in the watch gears. The D-pad chooses the instrument in the surgery (left, right, up) and walks through the buttons of the panel, Cross presses one. Options gives a hint. Small pushes of a stick move finely.
 - The surgery now starts with tip control, like the lab levels. Before, it started with single joints.
-- Played with a simulated controller only: all four levels, and phase 1 from start to end without mouse and keys. Not yet with a real PS4 controller.
+- Played with a simulated controller only: all four levels, and phase 1 from start to end without mouse and keys. The first real test is below.
+
+## First test with the real PS4 controller (2026-12-31)
+- The owner played the surgery for ten minutes with a PS4 controller over Bluetooth, on the MSI Katana, in Edge. The controller was found, all three phases opened, and phase 1 was finished. The picture ran at a middle frame time of 18 ms on the Intel chip. The three lab levels were not played with it.
+- Its record showed three problems, now fixed. After every use of a tool the D-pad started again at the first button: now it goes on from the last one, and up and down move a whole row. While pointing at landmarks, Cross on a panel button counted as a wrong answer: now it presses the button, until the left stick moves. Texts said "Click": now they name Cross.
+- The triggers have a dead zone, so a worn L2 cannot open the jaws.
+- The menu of the site has no controller support. A mouse is needed there.

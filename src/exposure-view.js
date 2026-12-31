@@ -95,7 +95,7 @@ export class ExposureView {
     if (!on) return;
     markButtons();
     const { wanted } = this.exposure;
-    this.#say('note', wanted ? `Click on ${LANDMARKS[wanted].name}: ${LANDMARKS[wanted].about}.` : 'You found all five.');
+    this.#say('note', wanted ? `{Click|Aim and press Cross} on ${LANDMARKS[wanted].name}: ${LANDMARKS[wanted].about}.` : 'You found all five.');
     this.canvas.focus();
   }
 

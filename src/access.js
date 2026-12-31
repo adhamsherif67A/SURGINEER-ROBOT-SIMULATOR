@@ -78,7 +78,7 @@ export class Access {
     const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
     const middle = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
     const wound = [...middle, length];
-    if (length < 0.004) return { kind: 'note', text: 'Hold the button and draw the knife over the skin.' };
+    if (length < 0.004) return { kind: 'note', text: 'Hold {the button|Cross} and draw the knife over the skin.' };
     if (Math.hypot(...middle) > NEAR) return this.#wrong('opened', 'This cut is not needed. The first opening is at the navel.', { wound });
     if (this.layer > 2) return this.#wrong('opened', 'The knife went through the last thin layer without a view. The bowel is injured.', { critical: true, at: middle, wound });
     if (this.layer) return this.#wrong('opened', 'The skin is already open. Go deeper with the retractors, so you see each layer.', { wound });
@@ -135,7 +135,7 @@ export class Access {
     if (this.gas < GAS.needed) return this.#wrong('looked', 'You see nothing: the wall lies on the lens. Fill the abdomen first.');
     if (!this.scope) {
       this.scope = [0.03, 0.1];
-      return this.#good('The camera is in. Click on the skin to point it at that place.');
+      return this.#good('The camera is in. {Click|Press Cross} on the skin to point it at that place.');
     }
     this.scope = [...at];
     return { kind: 'note', text: 'The camera points there.' };

@@ -21,6 +21,9 @@ const DEAD_ZONE = 0.12; // worn sticks do not rest at exactly zero
 const stick = (v = 0) => (Math.abs(v) < DEAD_ZONE ? 0 : (v - Math.sign(v) * DEAD_ZONE) / (1 - DEAD_ZONE));
 const soft = (v) => v * Math.abs(v); // a small push of the stick is a fine movement
 
+/** A worn trigger never comes back to 0 exactly, and that must not open the jaws. */
+export const trigger = (pad, i) => stick(pad.buttons[i]?.value ?? 0);
+
 /** The same controls on a controller, for the screen. The second name stays empty where one stick does both. */
 export const PAD = {
   yaw: ['L stick ↔', ''],
@@ -46,7 +49,7 @@ export function gamepadSpeeds(pad) {
     roll: second ? x : 0,
     wrist_pitch: second ? y : 0,
     wrist_yaw: second ? 0 : x,
-    jaw: button(6) - button(7),
+    jaw: trigger(pad, 6) - trigger(pad, 7),
   };
 }
 /** Shift, or L1. */

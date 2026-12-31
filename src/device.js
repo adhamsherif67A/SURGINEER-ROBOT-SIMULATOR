@@ -67,11 +67,24 @@ if (globalThis.document) {
   look();
 }
 
-/** The next or previous button of a panel gets the focus. Returns it. */
-export function step(panel, by) {
+/** The place in the nearest row above (by -1) or below (by 1), as close as possible to the same column. boxes: { left, top, bottom }. */
+export function rowStep(boxes, at, by) {
+  const from = boxes[at];
+  const away = (b) => (by > 0 ? b.top - from.bottom : from.top - b.bottom);
+  const there = boxes.map((b, i) => ({ i, away: away(b), aside: Math.abs(b.left - from.left) })).filter((b) => b.away > -4);
+  if (!there.length) return by > 0 ? 0 : boxes.length - 1;
+  const nearest = Math.min(...there.map((b) => b.away));
+  return there.filter((b) => b.away < nearest + 4).sort((a, b) => a.aside - b.aside)[0].i;
+}
+
+let last = null; // the button that had the focus, so that the D-pad goes on from there
+globalThis.document?.addEventListener('focusin', (e) => { if (e.target.matches('button, summary')) last = e.target; });
+
+/** The next or previous button of a panel gets the focus. rows: a whole row up or down. Returns it. */
+export function step(panel, by, rows = false) {
   const buttons = [...panel.querySelectorAll('button:not(.back, :disabled), summary')].filter((b) => b.offsetParent);
-  const at = buttons.indexOf(document.activeElement);
-  const next = buttons.at(at < 0 ? (by > 0 ? 0 : -1) : (at + by) % buttons.length);
+  const at = buttons.indexOf(last);
+  const next = at < 0 ? buttons.at(by > 0 ? 0 : -1) : rows ? buttons[rowStep(buttons.map((b) => b.getBoundingClientRect()), at, by)] : buttons.at((at + by) % buttons.length);
   next?.focus();
   return next;
 }

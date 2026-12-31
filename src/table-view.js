@@ -242,7 +242,7 @@ export class TableView {
     $('tilt').hidden = id !== 'tilt';
     this.#sync();
     if (id in this.tools) {
-      this.#say('note', { knife: 'Hold and draw to cut.', retractors: 'Click in the cut to open one layer.', port: 'Click where the port goes in.', camera: 'Click the port at the navel. After that, click where to point it.' }[id] ?? 'Click the port it belongs to.');
+      this.#say('note', { knife: 'Hold {the button|Cross} and draw to cut.', retractors: '{Click|Aim and press Cross} in the cut to open one layer.', port: '{Click|Aim and press Cross} where the port goes in.', camera: '{Click|Aim and press Cross on} the port at the navel. After that, {click|press Cross} where to point it.' }[id] ?? '{Click|Aim and press Cross on} the port it belongs to.');
       this.canvas.focus({ preventScroll: true });
     } else this.#say('note', id === 'gas' ? 'Set the pressure with + or type it. Then press Start gas.' : 'Choose which end and which side of the table go up.');
   }
