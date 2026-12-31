@@ -327,7 +327,7 @@ The test laptop is faster than a mid-range one, so good speed there does not pro
 - The owner makes the GitHub account, an empty public repository, and sets Settings, Pages, Source to "GitHub Actions". Push only after the owner's yes.
 - No keys, email addresses or paths of the owner's computer are in the files or the history (searched).
 - Names, web search only, no legal check: nothing found with the names PreciNeer or SurgiNeer. PRECISIONEERS is a similar name with US applications, one by Piezosystem Jena for motion and measuring products. The owner decides.
-- Repository: https://github.com/adhamsherif67A/SURGINEER-ROBOT-SIMULATOR. The code is online. GitHub's tests and build passed; the site appears once the owner has set the Pages source.
+- Repository: https://github.com/adhamsherif67A/SURGINEER-ROBOT-SIMULATOR. Live since 2026-12-31: https://adhamsherif67a.github.io/SURGINEER-ROBOT-SIMULATOR/. All 9 pages opened there without errors. Every push to `main` publishes, so ask the owner before a push.
 
 ## Windows program (asked for by the owner on 2026-12-31)
 - `desktop/`: Electron shows the built site from its own files, without internet. How to build it is in `README.md`. The installer, 150 MB, is on the owner's desktop, not in the repository.

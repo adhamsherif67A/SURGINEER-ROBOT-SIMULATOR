@@ -14,6 +14,8 @@ It works with a keyboard and mouse, or a PS4 controller, and shows the keys of t
 
 **No surgeon has reviewed this project.** It is not clinical training, and a result is practice feedback, not proof of skill.
 
+**Open it: https://adhamsherif67a.github.io/SURGINEER-ROBOT-SIMULATOR/**
+
 ## Run it
 
 Needs [Node.js](https://nodejs.org).
